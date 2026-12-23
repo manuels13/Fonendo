@@ -10,7 +10,7 @@ La salida contiene tres tipos de registro:
 
 | Registro | Campos | Lo usa |
 |---|---|---|
-| `modbus` | frame, timestamp, stream TCP, IP y puerto de origen y destino, transaction id, unit id, código, nombre y subfunción de la función, petición o respuesta, frame de la petición asociada, dirección, cantidad, valores escritos, código de excepción | `inventario`, `deteccion` |
+| `modbus` | frame, timestamp, stream TCP, IP y puerto de origen y destino, transaction id, unit id, código, nombre y subfunción de la función, petición o respuesta, frame de la petición asociada, dirección, cantidad, valores escritos, código de excepción, identidad declarada por el equipo | `inventario`, `deteccion` |
 | `conversations` | stream, protocolo de transporte, extremos, protocolos detectados, primer y último frame y hora, MAC de cada extremo, paquetes, bytes, bytes de datos en cada sentido, si se vio el SYN y el SYN-ACK, y si quedó Modbus sin interpretar | `inventario`, `deteccion` |
 | `tls` | frame, stream, extremos, tipo de mensaje de handshake, versión de la capa de registro, versión del handshake, `supported_versions` | `inventario` |
 
@@ -21,6 +21,8 @@ La salida contiene tres tipos de registro:
 `tshark` no interpreta algunas órdenes, por ejemplo las partidas dentro de su cabecera o las mal construidas. `meta.warnings` indica en qué streams TCP ha pasado, porque esos mensajes no están en `modbus`.
 
 `request_frame` puede ser incorrecto si un cliente tiene varias peticiones pendientes con el mismo transaction id.
+
+`identity` recoge lo que el equipo dice de sí mismo al responder a las funciones 17 (`server_id`) y 43/14 (`vendor_name`, `product_code`, `revision`…). Es texto no fiable: se quitan los caracteres de control y se limita a 100 caracteres por campo.
 
 En la función Modbus 22, `values` son las máscaras AND y OR. En la 23, `address`, `quantity` y `values` describen la parte de escritura; la de lectura no se registra.
 

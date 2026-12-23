@@ -60,14 +60,14 @@ Una rama (`inventario`) y un commit por tarea.
 - Depende de: nada
 
 ## 2. Identidad de los equipos
-- [ ] `identity` en las respuestas de las funciones 17 y 43
+- [x] `identity` en las respuestas de las funciones 17 y 43
 - Acepta: fabricante, modelo y versión de un equipo sintético; el nombre "Wingpath Limited" de la captura pública; texto limpio y acotado
 - Verifica: `pytest tests/test_modbus.py`
 - Ficheros: `ingest/modbus.py`, `models.py`, `tests/test_modbus.py`
 - Depende de: 1
 
 ### Punto de control C
-- [ ] Todas las pruebas pasan y `SPEC-ingesta.md` describe el esquema 2
+- [x] Todas las pruebas pasan y `SPEC-ingesta.md` describe el esquema 2
 
 ## 3. Equipos y roles
 - [ ] `icsagent inventory` escribe `meta` y `hosts` con roles, subredes, MAC e identidad

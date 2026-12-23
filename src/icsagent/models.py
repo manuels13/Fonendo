@@ -24,6 +24,7 @@ class ModbusRecord:
     quantity: int | None = None
     values: list[int] | None = None
     exception_code: int | None = None
+    identity: dict[str, str] | None = None
 
 
 @dataclass

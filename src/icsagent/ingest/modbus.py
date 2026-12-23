@@ -1,11 +1,14 @@
 """Normaliza las capas Modbus de la salida `-T ek` de tshark."""
 
+import re
 from collections.abc import Collection
 from dataclasses import replace
 
 from icsagent.ingest import ek
-from icsagent.ingest.modbus_names import FUNCTIONS, SUBFUNCTIONS
+from icsagent.ingest.modbus_names import FUNCTIONS, IDENTITY_OBJECTS, SUBFUNCTIONS
 from icsagent.models import ModbusRecord
+
+MAX_IDENTITY_LENGTH = 100
 
 
 def _optional_int(layer: dict, name: str) -> int | None:
@@ -30,6 +33,34 @@ def _written_values(function: int, layer: dict) -> list[int] | None:
     return None
 
 
+def _clean(text: str) -> str:
+    """El texto lo controla el equipo: se quitan caracteres de control y se limita su tamaño."""
+    printable = "".join(c if c.isprintable() and c != "\ufffd" else " " for c in text)
+    return " ".join(printable.split())[:MAX_IDENTITY_LENGTH]
+
+
+def _identity(function: int, layer: dict) -> dict[str, str] | None:
+    """Lo que el equipo dice de sí mismo al responder a las funciones 17 y 43/14."""
+    found = {}
+    if function == 43:
+        # tshark da los objetos conocidos como texto y los demás, aparte, en hexadecimal.
+        known = iter(ek.as_list(layer.get("modbus_modbus_object_str_value")))
+        others = iter(ek.as_list(layer.get("modbus_modbus_object_value")))
+        for number in map(int, ek.as_list(layer.get("modbus_modbus_object_id"))):
+            if number in IDENTITY_OBJECTS:
+                found[IDENTITY_OBJECTS[number]] = _clean(next(known, ""))
+            else:
+                raw = bytes.fromhex(next(others, "").replace(":", ""))
+                found[f"object_{number}"] = _clean(raw.decode("utf-8", "replace"))
+    elif function == 17:
+        # El formato depende del fabricante: se toma el texto legible más largo.
+        data = bytes.fromhex(layer.get("modbus_modbus_data", "").replace(":", ""))
+        runs = re.findall(rb"[ -~]{4,}", data)
+        if runs:
+            found["server_id"] = _clean(max(runs, key=len).decode("ascii"))
+    return {name: text for name, text in found.items() if text} or None
+
+
 def _first(*values: int | None) -> int | None:
     return next((value for value in values if value is not None), None)
 
@@ -40,6 +71,7 @@ def records(layers: dict, ports: Collection[int]) -> list[ModbusRecord]:
         return []
     ends = ek.endpoints(layers, "tcp")
 
+    is_request = ends["dst_port"] in ports
     result = []
     # Las dos listas van en el mismo orden que las PDU dentro del segmento. Una cabecera de
     # longitud 1 solo trae el unit id: no tiene PDU y descolocaría las siguientes.
@@ -62,7 +94,7 @@ def records(layers: dict, ports: Collection[int]) -> list[ModbusRecord]:
                 function_name=FUNCTIONS.get(function),
                 subfunction=subfunction,
                 subfunction_name=SUBFUNCTIONS.get((function, subfunction)),
-                is_request=ends["dst_port"] in ports,
+                is_request=is_request,
                 request_frame=_optional_int(pdu, "request_frame"),
                 # La función 23 lee y escribe: se registra la parte de escritura.
                 address=_first(
@@ -75,6 +107,7 @@ def records(layers: dict, ports: Collection[int]) -> list[ModbusRecord]:
                 ),
                 values=_written_values(function, pdu),
                 exception_code=_optional_int(pdu, "exception_code"),
+                identity=None if is_request else _identity(function, pdu),
             )
         )
     return result

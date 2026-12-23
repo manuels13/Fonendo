@@ -44,6 +44,7 @@ def test_read_request_and_response(tmp_path, tshark):
         "quantity": 2,
         "values": None,
         "exception_code": None,
+        "identity": None,
     }
     assert response["is_request"] is False
     assert response["request_frame"] == 4
@@ -173,3 +174,64 @@ def test_exception_from_another_unit_is_not_paired(tmp_path, tshark):
     _, response = records(tmp_path, session)
 
     assert response["request_frame"] is None
+
+
+def device_identification(*objects: tuple[int, bytes]) -> bytes:
+    """Respuesta de la función 43/14 con los objetos indicados."""
+    body = b"".join(bytes([number, len(value)]) + value for number, value in objects)
+    return bytes([43, 14, 1, 1, 0, 0, len(objects)]) + body
+
+
+def identity(tmp_path, request_pdu: bytes, response_pdu: bytes) -> dict | None:
+    session = pcaps.TcpSession().handshake()
+    session.request(adu(1, 1, request_pdu)).response(adu(1, 1, response_pdu))
+    request, response = records(tmp_path, session)
+    assert request["identity"] is None
+    return response["identity"]
+
+
+def test_device_identification(tmp_path, tshark):
+    answer = device_identification((0, b"Schneider"), (1, b"BMX P34"), (2, b"v2.5"), (0x80, b"x"))
+
+    assert identity(tmp_path, bytes([43, 14, 1, 0]), answer) == {
+        "vendor_name": "Schneider",
+        "product_code": "BMX P34",
+        "revision": "v2.5",
+        "object_128": "x",
+    }
+
+
+def test_empty_object_does_not_shift_the_others(tmp_path, tshark):
+    answer = device_identification((0, b""), (1, b"BMX P34"), (2, b"v2.5"))
+
+    result = identity(tmp_path, bytes([43, 14, 1, 0]), answer)
+
+    assert result == {"product_code": "BMX P34", "revision": "v2.5"}
+
+
+def test_private_object_does_not_shift_the_others(tmp_path, tshark):
+    answer = device_identification((0, b"Schneider"), (0x80, b"x"), (1, b"BMX P34"))
+
+    result = identity(tmp_path, bytes([43, 14, 1, 0]), answer)
+
+    assert result == {"vendor_name": "Schneider", "object_128": "x", "product_code": "BMX P34"}
+
+
+def test_report_server_id(tmp_path, tshark):
+    content = b"\x00\xffWingpath Limited"
+    answer = bytes([17, len(content)]) + content
+
+    assert identity(tmp_path, bytes([17]), answer) == {"server_id": "Wingpath Limited"}
+
+
+def test_server_id_without_text(tmp_path, tshark):
+    assert identity(tmp_path, bytes([17]), bytes([17, 2, 0, 0xFF])) is None
+
+
+def test_identity_text_is_cleaned_and_limited(tmp_path, tshark):
+    answer = device_identification((0, b"AC\x1b[31m\nME" + b"A" * 200))
+
+    text = identity(tmp_path, bytes([43, 14, 1, 0]), answer)["vendor_name"]
+
+    assert text.isprintable()
+    assert len(text) == 100
