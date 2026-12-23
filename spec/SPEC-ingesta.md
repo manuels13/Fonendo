@@ -1,0 +1,102 @@
+# Spec: ingesta — V1
+
+Estado: aprobada el 2026-12-23.
+
+## Objetivo
+
+Convertir un fichero `.pcap` o `.pcapng` en un JSON estable que consuman los demás módulos. Es el único módulo que lee la captura. No interpreta riesgos.
+
+La salida contiene tres tipos de registro:
+
+| Registro | Campos | Lo usa |
+|---|---|---|
+| `modbus` | frame, timestamp, stream TCP, IP y puerto de origen y destino, transaction id, unit id, código de función, petición o respuesta, frame de la petición asociada, dirección, cantidad, valores escritos, código de excepción | `inventario`, `deteccion` |
+| `conversations` | stream, protocolo de transporte, extremos, protocolo detectado, primer y último frame, paquetes, bytes, si se vio el SYN y el SYN-ACK | `inventario`, `deteccion` |
+| `tls` | frame, stream, extremos, tipo de mensaje de handshake, versión de la capa de registro, versión del handshake, `supported_versions` | `inventario` |
+
+`tls` incluye también los ChangeCipherSpec y las alertas (`content_type` 20 y 21), necesarios para saber si el handshake se completó.
+
+En la función Modbus 22, `values` son las máscaras AND y OR. En la 23, `address`, `quantity` y `values` describen la parte de escritura; la de lectura no se registra.
+
+Un campo que no aparece en la captura vale `null`. No se deduce ni se rellena.
+
+Además: un bloque `meta` con versión del esquema, nombre y SHA-256 del fichero, versión de tshark, número de paquetes, duración y avisos (paquetes truncados o mal formados).
+
+## Stack
+
+- Python 3.11 o superior (instalado: 3.13).
+- `tshark` 4.x como disector (instalado: 4.6.2, en `C:\Program Files\Wireshark`, fuera del PATH).
+- En ejecución, solo la biblioteca estándar.
+- En desarrollo: `pytest`, `ruff`, `scapy` (para generar pcaps de prueba).
+
+## Comandos
+
+```bash
+python -m venv .venv
+.venv/Scripts/pip install -e ".[dev]"
+.venv/Scripts/icsagent ingest captura.pcap --out captura.json
+.venv/Scripts/icsagent ingest captura.pcap --modbus-port 5020
+.venv/Scripts/pytest
+.venv/Scripts/ruff check .
+.venv/Scripts/ruff format .
+```
+
+`tshark` se busca en `--tshark`, después en la variable `ICSAGENT_TSHARK`, en el PATH y en la ruta de instalación habitual.
+
+## Estructura
+
+```
+src/icsagent/cli.py       Punto de entrada
+src/icsagent/ingest/      Ejecución de tshark y normalización
+src/icsagent/models.py    Dataclasses de los registros
+tests/                    Pruebas
+tests/fixtures/           Generadores Scapy y pcaps sintéticos
+spec/                     Especificaciones
+```
+
+## Estilo de código
+
+```python
+@dataclass(frozen=True)
+class ModbusRecord:
+    frame: int
+    unit_id: int
+    function_code: int
+    is_request: bool
+    address: int | None = None
+```
+
+Identificadores en inglés; documentación y mensajes al usuario en español. Anotaciones de tipo en todo el código. `ruff` para formato y lint.
+
+## Pruebas
+
+- Unitarias: normalización a partir de salida de `tshark` guardada, sin necesidad de tenerlo instalado.
+- Integración: pcaps sintéticos generados con Scapy y procesados con `tshark`. Se saltan con un aviso si no está.
+- Los pcaps públicos sirven para probar a mano y no se suben al repositorio.
+
+## Límites
+
+- **Siempre:** ejecutar `tshark` con `-n` (sin resolución de nombres, para no generar tráfico) y con lista de argumentos, sin shell. Tratar el pcap como entrada no fiable.
+- **Preguntar antes:** añadir dependencias o cambiar el esquema de salida una vez que otro módulo lo use.
+- **Nunca:** enviar paquetes a la red, capturar en vivo, subir capturas reales al repositorio, hacer commits o push.
+
+## Criterios de éxito
+
+1. Un pcap sintético con lecturas y escrituras (funciones 3, 5, 6, 15 y 16) y una excepción produce un registro por PDU Modbus, con frame, extremos, unit id, función y dirección correctos.
+2. Cada respuesta apunta al frame de su petición; una respuesta sin petición queda con `null`.
+3. Un handshake TLS 1.0 y uno TLS 1.3 se distinguen por la versión negociada, aunque ambos lleven `0x0301` en la capa de registro.
+4. Las conexiones Telnet y FTP aparecen en `conversations` con su protocolo.
+5. Ante un fichero inexistente, corrupto o la falta de `tshark`, la CLI termina con código distinto de 0 y un mensaje claro, sin traza.
+6. La misma captura produce siempre el mismo JSON.
+7. 100 000 paquetes se procesan en menos de 60 segundos.
+
+## Fuera de alcance
+
+- DNP3, IEC 104, S7 y OPC UA: después de completar Modbus de principio a fin.
+- Captura en vivo desde SPAN: se captura con otra herramienta y se pasa el fichero.
+- Zeek: `tshark` cubre la V1.
+- Seudonimización: corresponde a los módulos que envían datos al modelo.
+
+## Preguntas abiertas
+
+Ninguna.
