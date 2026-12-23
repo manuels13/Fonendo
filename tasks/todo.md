@@ -46,4 +46,72 @@
 - Depende de: 3, 4 y 5
 
 ### Punto de control B
-- [ ] Los siete criterios de la spec se cumplen y el usuario lo revisa
+- [x] Los siete criterios de la spec se cumplen y el usuario lo revisa
+
+# Tareas: inventario
+
+Una rama (`inventario`) y un commit por tarea.
+
+## 1. Campos nuevos en las conversaciones
+- [ ] `protocols`, bytes de datos por sentido, horas, MAC y `undissected`; esquema versión 2
+- Acepta: S7 y MMS se distinguen; un SYN sin respuesta deja `dst_payload_bytes` a 0; 100 000 paquetes en menos de 60 s
+- Verifica: `pytest tests/test_conversations.py tests/test_robustness.py`
+- Ficheros: `ingest/conversations.py`, `ingest/ek.py`, `ingest/runner.py`, `models.py`, pruebas
+- Depende de: nada
+
+## 2. Identidad de los equipos
+- [ ] `identity` en las respuestas de las funciones 17 y 43
+- Acepta: fabricante, modelo y versión de un equipo sintético; el nombre "Wingpath Limited" de la captura pública; texto limpio y acotado
+- Verifica: `pytest tests/test_modbus.py`
+- Ficheros: `ingest/modbus.py`, `models.py`, `tests/test_modbus.py`
+- Depende de: 1
+
+### Punto de control C
+- [ ] Todas las pruebas pasan y `SPEC-ingesta.md` describe el esquema 2
+
+## 3. Equipos y roles
+- [ ] `icsagent inventory` escribe `meta` y `hosts` con roles, subredes, MAC e identidad
+- Acepta: criterios 2 (maestro), 5, 8 y 9 de la spec; un JSON no válido o de otra versión da un mensaje claro
+- Verifica: `pytest tests/test_inventory.py`
+- Ficheros: `cli.py`, `inventory/__init__.py`, `inventory/hosts.py`, `tests/test_inventory.py`
+- Depende de: 2
+
+## 4. Etiquetas con pruebas
+- [ ] Tabla de protocolos y etiquetas
+- Acepta: criterios 1, 2 y 4
+- Verifica: `pytest tests/test_labels.py`
+- Ficheros: `inventory/labels.py`, `inventory/__init__.py`, `tests/test_labels.py`
+- Depende de: 3
+
+## 5. Conexiones, cifrado y TLS
+- [ ] Bloques `links` y `tls`
+- Acepta: criterio 7; cada conexión dice si va cifrada, en claro o no se sabe
+- Verifica: `pytest tests/test_links.py`
+- Ficheros: `inventory/links.py`, `inventory/tls.py`, `inventory/__init__.py`, `tests/test_links.py`
+- Depende de: 3
+
+### Punto de control D
+- [ ] El usuario revisa el inventario de `Plant1`
+
+## 6. `activos.toml`
+- [ ] Lectura con `--assets` y borrador con `--draft-assets`
+- Acepta: criterio 6; el borrador no autoriza a nadie ni sobrescribe un fichero
+- Verifica: `pytest tests/test_assets.py`
+- Ficheros: `cli.py`, `inventory/assets.py`, `inventory/hosts.py`, `tests/test_assets.py`
+- Depende de: 3
+
+## 7. Observaciones
+- [ ] Las tres combinaciones de la spec
+- Acepta: criterio 3
+- Verifica: `pytest tests/test_observations.py`
+- Ficheros: `inventory/observations.py`, `inventory/__init__.py`, `tests/test_observations.py`
+- Depende de: 4, 5 y 6
+
+## 8. Comprobación final
+- [ ] Los diez criterios comprobados, con `Plant1` incluida, y README al día
+- Verifica: `pytest`, `ruff check .` y ejecución sobre `Plant1`
+- Ficheros: `README.md`, `tasks/todo.md`
+- Depende de: 7
+
+### Punto de control E
+- [ ] El usuario revisa el módulo antes de unirlo a `main`

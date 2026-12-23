@@ -1,0 +1,122 @@
+# Spec: inventario — V1
+
+Estado: aprobada el 2026-12-23, con los añadidos de la revisión previa al plan. Hereda de `SPEC-ingesta.md` el stack, el estilo de código y los límites.
+
+## Objetivo
+
+A partir del JSON de `ingesta`, decir qué equipos hay, qué papel tiene cada uno, con quién habla y qué va sin cifrar. No asigna gravedad: eso es de `deteccion`. No lee la captura ni necesita `tshark`.
+
+## Comandos
+
+```bash
+icsagent inventory captura.json --out inventario.json
+icsagent inventory captura.json --assets activos.toml --out inventario.json
+icsagent inventory captura.json --draft-assets activos.toml
+```
+
+`--draft-assets` escribe un borrador con las subredes y los maestros observados, comentados, para que el usuario los revise. No sobrescribe un fichero existente.
+
+## Cambios previos en `ingesta`
+
+| Campo nuevo en `conversations` | Motivo |
+|---|---|
+| `protocols`: todos los protocolos vistos sobre el transporte | `protocol` da `tpkt` tanto para S7 como para MMS y escritorio remoto |
+| `src_payload_bytes`, `dst_payload_bytes` | Saber si el servidor respondió. Sin esto, un escaneo del puerto 502 parecería un PLC |
+| `first_time`, `last_time` | Reconocer escaneos (T0846.001) y ordenar los hechos |
+| `src_macs`, `dst_macs` | Reconocer suplantaciones (T0830) y maestros nuevos |
+| `undissected` | `true` si hubo tráfico Modbus que `tshark` no interpretó. Hoy solo consta en el texto de un aviso |
+
+En `modbus` se añade `identity`: lo que el equipo dice de sí mismo al responder a las funciones 17 y 43 (fabricante, modelo, versión). `conocimiento` lo necesita para buscar CVE. Es texto que controla el equipo, así que se trata como no fiable, también al enviarlo al LLM.
+
+Las técnicas que justifican estos campos están en `docs/ideas/attack-ics.md`.
+
+## Salida
+
+| Bloque | Contenido |
+|---|---|
+| `meta` | versión del esquema, SHA-256 de la captura, avisos heredados de `ingesta` |
+| `hosts` | IP, MAC vistas, subred, zona declarada o `null`, nombre y sistema declarados o `null`, roles, etiquetas con su prueba, unit id que responden, identidad declarada por el propio equipo |
+| `links` | cliente, servidor, protocolo, puerto, número de conversaciones, cifrado (`true`, `false` o `null`), si cruza de subred o de zona |
+| `tls` | por conversación: versión negociada y estado del handshake |
+| `observations` | combinaciones llamativas, con los equipos y frames que las prueban |
+
+### Roles
+
+- `master`: envía peticiones Modbus. `slave`: las responde. Un equipo puede tener ambos.
+- En otros protocolos, `client` y `server`. El servidor es quien recibe el SYN; si no se vio, quien usa el puerto conocido; si tampoco, no se asigna.
+
+### Etiquetas
+
+Solo cuentan los servidores que responden con datos. Un equipo puede tener varias etiquetas o ninguna.
+
+| Etiqueta | Prueba |
+|---|---|
+| `control_device` | sirve Modbus, S7, EtherNet/IP, DNP3, IEC 104, MMS, BACnet, Omron FINS, HART-IP o SICK CoLa; o ISO-TSAP en el puerto 102 |
+| `supervisory` | es cliente de alguno de los anteriores |
+| `camera` | sirve RTSP |
+| `printer` | sirve IPP, o responde en el puerto 9100 |
+| `voip` | habla SIP |
+| `domain_controller` | sirve Kerberos y LDAP |
+| `database` | sirve TDS |
+| `windows` | sirve SMB o escritorio remoto |
+
+### Observaciones de la V1
+
+1. `remote_access_to_supervisory`: escritorio remoto, SSH, Telnet o VNC hacia un equipo `supervisory`.
+2. `unexpected_control_client`: un equipo `camera`, `printer` o `voip` que actúa como cliente de un protocolo industrial.
+3. `cross_zone_control`: protocolo industrial entre zonas declaradas distintas.
+
+### TLS
+
+La versión negociada sale del ServerHello. El handshake está `complete` si hay ChangeCipherSpec en ambos sentidos, `failed` si hay alerta sin haberse completado, `incomplete` en otro caso y `unknown` en TLS 1.3, donde el final va cifrado.
+
+### `activos.toml`
+
+```toml
+[zonas]
+OT = ["10.0.0.0/24"]
+IT = ["192.168.1.0/24"]
+
+[maestros]
+autorizados = ["10.0.0.9"]
+
+[ingenieria]
+estaciones = ["10.0.0.15"]
+
+[[activos]]
+ip = "10.0.0.20"
+nombre = "PLC bombeo"
+sistema = "Windows XP"
+```
+
+Se lee con `tomllib`. Si dos zonas contienen la misma IP, vale la subred más pequeña. Los maestros autorizados y las estaciones de ingeniería pasan a la salida para que los use `deteccion`. Sin este fichero, las subredes se suponen `/24` (`/64` en IPv6) y `meta` lo indica.
+
+## Pruebas
+
+- Unitarias, con JSON de `ingesta` escrito a mano: no necesitan `tshark`.
+- `Plant1.pcap` como prueba manual; no se sube al repositorio.
+
+## Criterios de éxito
+
+1. En `Plant1.pcap`, 33 equipos salen como `control_device`: 13 por Modbus, 12 por el puerto 102, 4 por EtherNet/IP y 4 por SICK.
+2. En `Plant1.pcap`, `141.81.0.10` es el único maestro Modbus y tiene las etiquetas `supervisory` y `windows`.
+3. En `Plant1.pcap` aparece `remote_access_to_supervisory` desde `192.168.113.4` hacia `141.81.0.10`.
+4. Un SYN al puerto 502 sin respuesta no crea ningún `control_device`.
+5. Una conversación capturada a medias, sin SYN, asigna bien cliente y servidor.
+6. Sin `activos.toml`, ninguna zona aparece asignada. Un fichero con errores termina con un mensaje claro, sin traza.
+7. Un handshake TLS 1.0 completo, uno interrumpido por alerta y uno TLS 1.3 se distinguen.
+8. Una IP vista con dos MAC distintas aparece con ambas en `hosts`. Una MAC compartida por varias IP se marca como posible router.
+9. Un equipo que responde a la función 43 aparece con su fabricante, modelo y versión.
+10. La misma entrada produce siempre el mismo JSON.
+
+## Fuera de alcance
+
+- Leer las órdenes de S7, EtherNet/IP y demás: solo se detecta su presencia.
+- Profinet y otros protocolos sin IP: `ingesta` solo registra TCP y UDP.
+- Protocolos que `tshark` no reconoce, como S7comm-plus sin el puerto 102, MELSEC o Fox: el equipo queda sin clasificar.
+- Alertar por un cambio de MAC: `inventario` lo registra y `deteccion` lo valora.
+- Fabricante por MAC, deducción de zonas y dibujo del mapa. `links` ya contiene los datos para dibujarlo.
+
+## Preguntas abiertas
+
+Ninguna.
