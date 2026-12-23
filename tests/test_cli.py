@@ -61,3 +61,12 @@ def test_screen_output_works_on_limited_consoles(tmp_path, monkeypatch, tshark):
 
     console.seek(0)
     assert json.load(console)["meta"]["file_name"] == "planta_Ω.pcap"
+
+
+def test_ingest_reports_the_result(tmp_path, capsys, tshark):
+    capture = pcaps.write(tmp_path / "c.pcap", pcaps.TcpSession().handshake())
+
+    main(["ingest", str(capture), "--out", str(tmp_path / "c.json")])
+
+    first = capsys.readouterr().err.splitlines()[0]
+    assert first == "Correcto: 3 paquetes, 1 conversación, 0 mensajes Modbus, 0 mensajes TLS"

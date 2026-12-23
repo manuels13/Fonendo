@@ -70,7 +70,7 @@ Una rama (`inventario`) y un commit por tarea.
 - [x] Todas las pruebas pasan y `SPEC-ingesta.md` describe el esquema 2
 
 ## 3. Equipos y roles
-- [ ] `icsagent inventory` escribe `meta` y `hosts` con roles, subredes, MAC e identidad
+- [x] `icsagent inventory` escribe `meta` y `hosts` con roles, subredes, MAC e identidad
 - Acepta: criterios 2 (maestro), 5, 8 y 9 de la spec; un JSON no válido o de otra versión da un mensaje claro
 - Verifica: `pytest tests/test_inventory.py`
 - Ficheros: `cli.py`, `inventory/__init__.py`, `inventory/hosts.py`, `tests/test_inventory.py`

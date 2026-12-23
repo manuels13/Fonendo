@@ -29,3 +29,7 @@ Orden: `ingesta` → `inventario` → `deteccion` → `conocimiento` → `inform
 | Validar los identificadores de ATT&CK contra el fichero oficial | `conocimiento` |
 | Seudonimizar lo que se envía al modelo | `conocimiento`, `analista` |
 | Otros protocolos industriales: DNP3, IEC 104, S7, OPC UA | después de la V1 |
+
+## Añadidos para cuando los seis módulos estén terminados
+
+- **Interfaz HTML para ver los informes.** Punto de partida: un solo fichero por informe, sin recursos externos, con avisos, mapa de red y tabla de equipos. El texto que declaran los equipos se muestra como texto, nunca como HTML. Queda por decidir si además hace falta una aplicación web para el chat de `analista`.

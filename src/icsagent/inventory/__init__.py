@@ -1,0 +1,50 @@
+"""Inventario de equipos a partir del JSON de la ingesta."""
+
+import json
+from pathlib import Path
+
+from icsagent.inventory.hosts import build_hosts
+from icsagent.inventory.services import orient
+
+SCHEMA_VERSION = 1
+CAPTURE_SCHEMA_VERSION = 2
+
+
+class InventoryError(Exception):
+    """Error esperado, con un mensaje apto para el usuario."""
+
+
+def build(capture: dict) -> dict:
+    services = list(orient(capture))
+    meta = capture["meta"]
+    return {
+        "meta": {
+            "schema_version": SCHEMA_VERSION,
+            "capture_file_name": meta["file_name"],
+            "capture_sha256": meta["sha256"],
+            "assumed_subnets": True,
+            "warnings": list(meta["warnings"]),
+        },
+        "hosts": build_hosts(capture, services),
+    }
+
+
+def inventory(source: Path) -> dict:
+    """Lee la salida de `ingest` y devuelve el inventario."""
+    if not source.is_file():
+        raise InventoryError(f"no existe el fichero '{source}'")
+    invalid = f"'{source}' no es una salida válida de 'icsagent ingest'"
+    try:
+        capture = json.loads(source.read_text(encoding="utf-8"))
+        version = capture["meta"]["schema_version"]
+    except (ValueError, KeyError, TypeError) as error:
+        raise InventoryError(invalid) from error
+    if version != CAPTURE_SCHEMA_VERSION:
+        raise InventoryError(
+            f"'{source}' usa la versión {version} del esquema y hace falta la "
+            f"{CAPTURE_SCHEMA_VERSION}: vuelve a ejecutar 'icsagent ingest'"
+        )
+    try:
+        return build(capture)
+    except (ValueError, KeyError, TypeError) as error:
+        raise InventoryError(invalid) from error

@@ -98,14 +98,14 @@ Se lee con `tomllib`. Si dos zonas contienen la misma IP, vale la subred más pe
 
 ## Criterios de éxito
 
-1. En `Plant1.pcap`, 33 equipos salen como `control_device`: 13 por Modbus, 12 por el puerto 102, 4 por EtherNet/IP y 4 por SICK.
+1. En `Plant1.pcap`, 32 equipos salen como `control_device`: 13 por Modbus, 12 por S7, 4 por EtherNet/IP y 3 por SICK. `141.81.0.41` queda sin clasificar: usa el puerto de SICK, pero en la captura no llega a responder.
 2. En `Plant1.pcap`, `141.81.0.10` es el único maestro Modbus y tiene las etiquetas `supervisory` y `windows`.
 3. En `Plant1.pcap` aparece `remote_access_to_supervisory` desde `192.168.113.4` hacia `141.81.0.10`.
 4. Un SYN al puerto 502 sin respuesta no crea ningún `control_device`.
 5. Una conversación capturada a medias, sin SYN, asigna bien cliente y servidor.
 6. Sin `activos.toml`, ninguna zona aparece asignada. Un fichero con errores termina con un mensaje claro, sin traza.
 7. Un handshake TLS 1.0 completo, uno interrumpido por alerta y uno TLS 1.3 se distinguen.
-8. Una IP vista con dos MAC distintas aparece con ambas en `hosts`. Una MAC compartida por varias IP se marca como posible router.
+8. Una IP vista con dos MAC distintas aparece con ambas en `hosts`. Si varias IP comparten una MAC, `shared_with` las enumera: entre subredes suele ser un router; en la misma, un equipo con varias IP o una suplantación.
 9. Un equipo que responde a la función 43 aparece con su fabricante, modelo y versión.
 10. La misma entrada produce siempre el mismo JSON.
 
