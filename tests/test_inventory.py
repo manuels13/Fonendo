@@ -27,10 +27,22 @@ def test_modbus_master_and_slave():
     )
 
     assert found["10.0.0.9"]["roles"] == [
-        {"role": "master", "protocol": "modbus", "port": 502, "frame": 4}
+        {
+            "role": "master",
+            "protocol": "modbus",
+            "port": 502,
+            "frame": 4,
+            "recognized_by": "protocol",
+        }
     ]
     assert found["10.0.0.20"]["roles"] == [
-        {"role": "slave", "protocol": "modbus", "port": 502, "frame": 5}
+        {
+            "role": "slave",
+            "protocol": "modbus",
+            "port": 502,
+            "frame": 5,
+            "recognized_by": "protocol",
+        }
     ]
     assert found["10.0.0.20"]["unit_ids"] == [3]
     assert found["10.0.0.9"]["unit_ids"] == []

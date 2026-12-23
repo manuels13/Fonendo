@@ -4,6 +4,7 @@ from collections import defaultdict
 from collections.abc import Iterable
 from ipaddress import ip_address, ip_interface
 
+from icsagent.inventory.labels import build_labels
 from icsagent.inventory.services import Service
 
 BROADCAST_MAC = "ff:ff:ff:ff:ff:ff"
@@ -62,32 +63,44 @@ def _describe_macs(ip: str, macs: dict[str, list[str]]) -> list[dict]:
 
 
 def _roles(services: Iterable[Service], modbus: list[dict]) -> dict[str, list[dict]]:
-    first_frame: dict[tuple, int] = {}
+    found: dict[tuple, dict] = {}
 
-    def add(ip: str, role: str, protocol: str | None, port: int, frame: int) -> None:
-        key = (ip, role, protocol, port)
-        first_frame[key] = min(frame, first_frame.get(key, frame))
+    def add(ip: str, role: str, protocol, port: int, frame: int, recognized_by) -> None:
+        entry = found.setdefault(
+            (ip, role, protocol, port),
+            {
+                "role": role,
+                "protocol": protocol,
+                "port": port,
+                "frame": frame,
+                "recognized_by": recognized_by,
+            },
+        )
+        # Vale la prueba más temprana entre las más sólidas.
+        if recognized_by == "protocol" and entry["recognized_by"] != "protocol":
+            entry.update(frame=frame, recognized_by=recognized_by)
+        elif recognized_by == entry["recognized_by"]:
+            entry["frame"] = min(entry["frame"], frame)
 
     for record in modbus:
-        if record["is_request"]:
-            add(record["src_ip"], "master", "modbus", record["dst_port"], record["frame"])
-        else:
-            add(record["src_ip"], "slave", "modbus", record["src_port"], record["frame"])
+        role, side = ("master", "dst") if record["is_request"] else ("slave", "src")
+        port = record[f"{side}_port"]
+        add(record["src_ip"], role, "modbus", port, record["frame"], "protocol")
     for use in services:
-        if use.service == "modbus":  # ya consta en los registros Modbus
+        # Modbus ya consta en sus registros. Y sin respuesta no hay papel: un escaneo no
+        # convierte a nadie en servidor.
+        if use.service == "modbus" or not use.server_answered:
             continue
         frame = use.conversation["first_frame"]
-        # Sin datos enviados no hay papel: un escaneo no convierte a nadie en servidor.
-        if use.client_sent_data and use.server_answered:
-            add(use.client_ip, "client", use.service, use.port, frame)
-        if use.server_answered:
-            add(use.server_ip, "server", use.service, use.port, frame)
+        add(use.server_ip, "server", use.service, use.port, frame, use.recognized_by)
+        if use.client_sent_data:
+            add(use.client_ip, "client", use.service, use.port, frame, use.recognized_by)
 
     roles: dict[str, list[dict]] = defaultdict(list)
-    for (ip, role, protocol, port), frame in first_frame.items():
-        roles[ip].append({"role": role, "protocol": protocol, "port": port, "frame": frame})
-    for found in roles.values():
-        found.sort(key=lambda r: (r["frame"], r["role"], r["port"]))
+    for (ip, *_), entry in found.items():
+        roles[ip].append(entry)
+    for entries in roles.values():
+        entries.sort(key=lambda r: (r["frame"], r["role"], r["port"]))
     return roles
 
 
@@ -111,6 +124,7 @@ def build_hosts(capture: dict, services: Iterable[Service]) -> list[dict]:
                 "macs": _describe_macs(ip, macs),
                 "subnet": str(ip_interface(f"{ip}/{prefix}").network),
                 "roles": roles.get(ip, []),
+                "labels": build_labels(roles.get(ip, [])),
                 "unit_ids": sorted(unit_ids[ip]),
                 "identity": identities[ip] or None,
             }
