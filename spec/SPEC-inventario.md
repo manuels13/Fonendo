@@ -26,6 +26,8 @@ icsagent inventory captura.json --draft-assets activos.toml
 | `src_macs`, `dst_macs` | Reconocer suplantaciones (T0830) y maestros nuevos |
 | `undissected` | `true` si hubo tráfico Modbus que `tshark` no interpretó. Hoy solo consta en el texto de un aviso |
 
+Se añade también el bloque `systems`: sistema que un equipo declara en NTLM, en SMB o en LLDP, con IP o MAC, origen del dato y frame. Es texto no fiable, igual que `identity`.
+
 En `modbus` se añade `identity`: lo que el equipo dice de sí mismo al responder a las funciones 17 y 43 (fabricante, modelo, versión). `conocimiento` lo necesita para buscar CVE. Es texto que controla el equipo, así que se trata como no fiable, también al enviarlo al LLM.
 
 Las técnicas que justifican estos campos están en `docs/ideas/attack-ics.md`.
@@ -35,7 +37,7 @@ Las técnicas que justifican estos campos están en `docs/ideas/attack-ics.md`.
 | Bloque | Contenido |
 |---|---|
 | `meta` | versión del esquema, SHA-256 de la captura, avisos heredados de `ingesta` |
-| `hosts` | IP, MAC vistas, subred, zona declarada o `null`, nombre y sistema declarados o `null`, roles, etiquetas con su prueba, unit id que responden, identidad declarada por el propio equipo |
+| `hosts` | IP, MAC vistas, subred, zona declarada o `null`, nombre y sistema según `activos.toml` o `null`, sistemas que declara el propio equipo, roles, etiquetas con su prueba, unit id que responden, identidad declarada por el propio equipo |
 | `links` | cliente, servidor, protocolo, puerto, número de conversaciones, cifrado (`true`, `false` o `null`), si cruza de subred o de zona |
 | `tls` | por conversación: versión negociada y estado del handshake |
 | `observations` | combinaciones llamativas, con los equipos y frames que las prueban |
@@ -47,7 +49,7 @@ Las técnicas que justifican estos campos están en `docs/ideas/attack-ics.md`.
 
 ### Etiquetas
 
-Solo cuentan los servidores que responden con datos. Un equipo puede tener varias etiquetas o ninguna.
+Solo cuentan los servidores que responden con datos y los protocolos que `tshark` reconoce: el puerto por sí solo no basta, salvo el 9100 de las impresoras. `recognized_by` distingue en cada papel si se vio el protocolo o solo el puerto. Un equipo puede tener varias etiquetas o ninguna.
 
 | Etiqueta | Prueba |
 |---|---|
@@ -65,6 +67,9 @@ Solo cuentan los servidores que responden con datos. Un equipo puede tener varia
 1. `remote_access_to_supervisory`: escritorio remoto, SSH, Telnet o VNC hacia un equipo `supervisory`.
 2. `unexpected_control_client`: un equipo `camera`, `printer` o `voip` que actúa como cliente de un protocolo industrial.
 3. `cross_zone_control`: protocolo industrial entre zonas declaradas distintas.
+4. `it_ot_direct`: cualquier conversación con respuesta entre un equipo de IT y uno de OT, sin pasar por la DMZ.
+
+Una observación describe lo que se ve; no dice si es indebido. Un acceso remoto puede venir de un servidor de salto legítimo.
 
 ### TLS
 
@@ -74,8 +79,9 @@ La versión negociada sale del ServerHello. El handshake está `complete` si hay
 
 ```toml
 [zonas]
-OT = ["10.0.0.0/24"]
 IT = ["192.168.1.0/24"]
+DMZ = ["172.16.0.0/24"]
+OT = ["10.0.0.0/24"]
 
 [maestros]
 autorizados = ["10.0.0.9"]
@@ -89,7 +95,7 @@ nombre = "PLC bombeo"
 sistema = "Windows XP"
 ```
 
-Se lee con `tomllib`. Si dos zonas contienen la misma IP, vale la subred más pequeña. Los maestros autorizados y las estaciones de ingeniería pasan a la salida para que los use `deteccion`. Sin este fichero, las subredes se suponen `/24` (`/64` en IPv6) y `meta` lo indica.
+Se lee con `tomllib`. `IT`, `DMZ` y `OT` tienen significado propio; se admiten otras zonas, que solo cuentan para `cross_zone_control`. El inventario avisa de que no ver tráfico entre IT y OT no demuestra que estén separadas. Si dos zonas contienen la misma IP, vale la subred más pequeña. Los maestros autorizados y las estaciones de ingeniería pasan a la salida para que los use `deteccion`. Sin este fichero, las subredes se suponen `/24` (`/64` en IPv6) y `meta` lo indica.
 
 ## Pruebas
 
@@ -107,7 +113,9 @@ Se lee con `tomllib`. Si dos zonas contienen la misma IP, vale la subred más pe
 7. Un handshake TLS 1.0 completo, uno interrumpido por alerta y uno TLS 1.3 se distinguen.
 8. Una IP vista con dos MAC distintas aparece con ambas en `hosts`. Si varias IP comparten una MAC, `shared_with` las enumera: entre subredes suele ser un router; en la misma, un equipo con varias IP o una suplantación.
 9. Un equipo que responde a la función 43 aparece con su fabricante, modelo y versión.
-10. La misma entrada produce siempre el mismo JSON.
+10. En `Plant1.pcap`, `141.81.0.10` declara Windows Server 2008 SP2 y `141.81.0.182`, Windows XP (5.1.2600).
+11. Con IT, DMZ y OT declaradas, IT → OT produce `it_ot_direct`; IT → DMZ y DMZ → OT, no.
+12. La misma entrada produce siempre el mismo JSON.
 
 ## Fuera de alcance
 
@@ -115,6 +123,8 @@ Se lee con `tomllib`. Si dos zonas contienen la misma IP, vale la subred más pe
 - Profinet y otros protocolos sin IP: `ingesta` solo registra TCP y UDP.
 - Protocolos que `tshark` no reconoce, como S7comm-plus sin el puerto 102, MELSEC o Fox: el equipo queda sin clasificar.
 - Alertar por un cambio de MAC: `inventario` lo registra y `deteccion` lo valora.
+- BACnet cuando ambos equipos usan el puerto 47808, que es lo habitual: no se sabe cuál es el servidor y quedan sin clasificar.
+- Análisis a fondo de la DMZ y huellas de equipos IT: ver `docs/ideas/dmz-it.md`.
 - Fabricante por MAC, deducción de zonas y dibujo del mapa. `links` ya contiene los datos para dibujarlo.
 
 ## Preguntas abiertas

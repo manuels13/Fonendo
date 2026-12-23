@@ -77,7 +77,7 @@ Una rama (`inventario`) y un commit por tarea.
 - Depende de: 2
 
 ## 4. Etiquetas con pruebas
-- [ ] Tabla de protocolos y etiquetas
+- [x] Tabla de protocolos y etiquetas
 - Acepta: criterios 1, 2 y 4
 - Verifica: `pytest tests/test_labels.py`
 - Ficheros: `inventory/labels.py`, `inventory/__init__.py`, `tests/test_labels.py`
@@ -93,25 +93,32 @@ Una rama (`inventario`) y un commit por tarea.
 ### Punto de control D
 - [ ] El usuario revisa el inventario de `Plant1`
 
-## 6. `activos.toml`
+## 6. Sistema declarado
+- [ ] Bloque `systems` en `ingesta` y su paso a `hosts`
+- Acepta: criterio 10; texto limpio y acotado; el switch SCALANCE de `Plant1` aparece; 100 000 paquetes en menos de 60 s
+- Verifica: `pytest tests/test_systems.py tests/test_inventory.py`
+- Ficheros: `ingest/systems.py`, `ingest/__init__.py`, `ingest/runner.py`, `inventory/hosts.py`, `tests/test_systems.py`
+- Depende de: 3
+
+## 7. `activos.toml`
 - [ ] Lectura con `--assets` y borrador con `--draft-assets`
-- Acepta: criterio 6; el borrador no autoriza a nadie ni sobrescribe un fichero
+- Acepta: criterio 6; zonas IT, DMZ y OT; el borrador no autoriza a nadie ni sobrescribe un fichero
 - Verifica: `pytest tests/test_assets.py`
 - Ficheros: `cli.py`, `inventory/assets.py`, `inventory/hosts.py`, `tests/test_assets.py`
 - Depende de: 3
 
-## 7. Observaciones
-- [ ] Las tres combinaciones de la spec
-- Acepta: criterio 3
+## 8. Observaciones
+- [ ] Las cuatro combinaciones de la spec
+- Acepta: criterios 3 y 11
 - Verifica: `pytest tests/test_observations.py`
 - Ficheros: `inventory/observations.py`, `inventory/__init__.py`, `tests/test_observations.py`
-- Depende de: 4, 5 y 6
+- Depende de: 4, 5 y 7
 
-## 8. Comprobación final
-- [ ] Los diez criterios comprobados, con `Plant1` incluida, y README al día
+## 9. Comprobación final
+- [ ] Los doce criterios comprobados, con `Plant1` incluida, y README al día
 - Verifica: `pytest`, `ruff check .` y ejecución sobre `Plant1`
 - Ficheros: `README.md`, `tasks/todo.md`
-- Depende de: 7
+- Depende de: 8
 
 ### Punto de control E
 - [ ] El usuario revisa el módulo antes de unirlo a `main`

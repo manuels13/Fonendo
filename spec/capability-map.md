@@ -33,3 +33,4 @@ Orden: `ingesta` → `inventario` → `deteccion` → `conocimiento` → `inform
 ## Añadidos para cuando los seis módulos estén terminados
 
 - **Interfaz HTML para ver los informes.** Punto de partida: un solo fichero por informe, sin recursos externos, con avisos, mapa de red y tabla de equipos. El texto que declaran los equipos se muestra como texto, nunca como HTML. Queda por decidir si además hace falta una aplicación web para el chat de `analista`.
+- **Análisis a fondo de la DMZ y huellas de equipos IT.** Ver `docs/ideas/dmz-it.md`. Antes hace falta una captura con una DMZ identificada.
