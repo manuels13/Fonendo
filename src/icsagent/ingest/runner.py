@@ -8,7 +8,7 @@ import tempfile
 from collections.abc import Iterator, Sequence
 from pathlib import Path
 
-LAYERS = "frame ip ipv6 tcp udp mbtcp modbus tls"
+LAYERS = "frame eth ip ipv6 tcp udp mbtcp modbus tls"
 WINDOWS_DEFAULT = Path(r"C:\Program Files\Wireshark\tshark.exe")
 
 

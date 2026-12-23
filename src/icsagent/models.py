@@ -1,6 +1,6 @@
 """Registros que produce la ingesta. Un campo ausente en la captura vale None."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass(frozen=True)
@@ -30,7 +30,9 @@ class ModbusRecord:
 class Conversation:
     """`src` es quien inicia la conexión si se vio el SYN o el SYN-ACK.
 
-    Si no, es quien envía el primer paquete capturado. `bytes` cuenta tramas completas.
+    Si no, es quien envía el primer paquete capturado. `bytes` cuenta tramas completas y
+    `*_payload_bytes`, solo los datos que envía cada extremo. Tras un router, las MAC son las
+    del router. `undissected` solo tiene valor en los puertos Modbus.
     """
 
     transport: str
@@ -40,12 +42,20 @@ class Conversation:
     dst_ip: str
     dst_port: int
     protocol: str | None = None
+    protocols: list[str] = field(default_factory=list)
     first_frame: int = 0
     last_frame: int = 0
+    first_time: str | None = None
+    last_time: str | None = None
+    src_macs: list[str] = field(default_factory=list)
+    dst_macs: list[str] = field(default_factory=list)
     packets: int = 0
     bytes: int = 0
+    src_payload_bytes: int = 0
+    dst_payload_bytes: int = 0
     syn_seen: bool | None = None
     syn_ack_seen: bool | None = None
+    undissected: bool | None = None
 
 
 @dataclass(frozen=True)

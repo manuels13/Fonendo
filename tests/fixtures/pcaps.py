@@ -15,13 +15,14 @@ class TcpSession:
     def __init__(self, client=CLIENT, server=SERVER):
         self.client, self.server = client, server
         self.seq = {client: 1000, server: 5000}
+        self.macs = {client: "02:00:00:00:00:01", server: "02:00:00:00:00:02"}
         self.packets = []
 
     def _add(self, sender, flags: str, payload: bytes = b""):
         receiver = self.server if sender == self.client else self.client
         ack = self.seq[receiver] if "A" in flags else 0
         packet = (
-            Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02")
+            Ether(src=self.macs[sender], dst=self.macs[receiver])
             / IP(src=sender[0], dst=receiver[0])
             / TCP(sport=sender[1], dport=receiver[1], flags=flags, seq=self.seq[sender], ack=ack)
         )

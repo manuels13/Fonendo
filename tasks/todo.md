@@ -53,7 +53,7 @@
 Una rama (`inventario`) y un commit por tarea.
 
 ## 1. Campos nuevos en las conversaciones
-- [ ] `protocols`, bytes de datos por sentido, horas, MAC y `undissected`; esquema versión 2
+- [x] `protocols`, bytes de datos por sentido, horas, MAC y `undissected`; esquema versión 2
 - Acepta: S7 y MMS se distinguen; un SYN sin respuesta deja `dst_payload_bytes` a 0; 100 000 paquetes en menos de 60 s
 - Verifica: `pytest tests/test_conversations.py tests/test_robustness.py`
 - Ficheros: `ingest/conversations.py`, `ingest/ek.py`, `ingest/runner.py`, `models.py`, pruebas

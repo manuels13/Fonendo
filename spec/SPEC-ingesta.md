@@ -11,7 +11,7 @@ La salida contiene tres tipos de registro:
 | Registro | Campos | Lo usa |
 |---|---|---|
 | `modbus` | frame, timestamp, stream TCP, IP y puerto de origen y destino, transaction id, unit id, código, nombre y subfunción de la función, petición o respuesta, frame de la petición asociada, dirección, cantidad, valores escritos, código de excepción | `inventario`, `deteccion` |
-| `conversations` | stream, protocolo de transporte, extremos, protocolo detectado, primer y último frame, paquetes, bytes, si se vio el SYN y el SYN-ACK | `inventario`, `deteccion` |
+| `conversations` | stream, protocolo de transporte, extremos, protocolos detectados, primer y último frame y hora, MAC de cada extremo, paquetes, bytes, bytes de datos en cada sentido, si se vio el SYN y el SYN-ACK, y si quedó Modbus sin interpretar | `inventario`, `deteccion` |
 | `tls` | frame, stream, extremos, tipo de mensaje de handshake, versión de la capa de registro, versión del handshake, `supported_versions` | `inventario` |
 
 `tls` incluye también los ChangeCipherSpec y las alertas (`content_type` 20 y 21), necesarios para saber si el handshake se completó.
@@ -23,6 +23,8 @@ La salida contiene tres tipos de registro:
 `request_frame` puede ser incorrecto si un cliente tiene varias peticiones pendientes con el mismo transaction id.
 
 En la función Modbus 22, `values` son las máscaras AND y OR. En la 23, `address`, `quantity` y `values` describen la parte de escritura; la de lectura no se registra.
+
+El esquema de salida es la versión 2.
 
 Un campo que no aparece en la captura vale `null`. No se deduce ni se rellena.
 

@@ -52,3 +52,16 @@ def stream(layers: dict, transport_name: str) -> int:
 
 def frame_number(layers: dict) -> int:
     return int(layers["frame"]["frame_frame_number"])
+
+
+def macs(layers: dict) -> tuple[str | None, str | None]:
+    """MAC de origen y destino, o None si el enlace no es Ethernet."""
+    ethernet = (as_list(layers.get("eth")) or [{}])[0]
+    return ethernet.get("eth_eth_src"), ethernet.get("eth_eth_dst")
+
+
+def payload_bytes(layers: dict, transport_name: str) -> int:
+    layer = as_list(layers[transport_name])[-1]
+    if transport_name == "tcp":
+        return int(layer.get("tcp_tcp_len", 0))
+    return max(int(layer.get("udp_udp_length", 8)) - 8, 0)  # la cabecera UDP ocupa 8

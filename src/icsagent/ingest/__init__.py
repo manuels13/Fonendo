@@ -8,7 +8,7 @@ from pathlib import Path
 from icsagent.ingest import modbus, runner, tls
 from icsagent.ingest.conversations import ConversationTable
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 MODBUS_PORT = 502
 
 
@@ -34,7 +34,9 @@ def normalize(packets: Iterable[dict], ports: Collection[int], warnings: list[st
         warnings.append(f"paquetes capturados a medias: {truncated}")
     if malformed:
         warnings.append(f"paquetes mal formados: {malformed}")
-    if incomplete := coverage.incomplete_streams():
+    incomplete = coverage.incomplete_streams()
+    conversations.mark_undissected(ports, incomplete)
+    if incomplete:
         streams = ", ".join(map(str, incomplete))
         warnings.append(f"tráfico Modbus sin interpretar en los streams TCP: {streams}")
     return {
