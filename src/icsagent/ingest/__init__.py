@@ -5,7 +5,7 @@ from collections.abc import Collection, Iterable, Sequence
 from dataclasses import asdict
 from pathlib import Path
 
-from icsagent.ingest import ek, modbus, runner, tls
+from icsagent.ingest import modbus, runner, tls
 from icsagent.ingest.conversations import ConversationTable
 
 SCHEMA_VERSION = 1
@@ -17,21 +17,26 @@ def normalize(packets: Iterable[dict], ports: Collection[int], warnings: list[st
     count = truncated = malformed = 0
     first = last = 0.0
     modbus_records, tls_records, conversations = [], [], ConversationTable()
+    coverage = modbus.Coverage(ports)
     for layers in packets:
         frame = layers["frame"]
         time = float(frame["frame_frame_time_relative"])
         first, last = min(first, time), max(last, time)
         count += 1
         truncated += int(frame["frame_frame_cap_len"]) < int(frame["frame_frame_len"])
-        malformed += "_ws.malformed" in ek.protocols(layers)
+        malformed += "_ws_malformed" in layers
         modbus_records += modbus.records(layers, ports)
         tls_records += tls.records(layers)
         conversations.add(layers)
+        coverage.add(layers)
 
     if truncated:
         warnings.append(f"paquetes capturados a medias: {truncated}")
     if malformed:
         warnings.append(f"paquetes mal formados: {malformed}")
+    if incomplete := coverage.incomplete_streams():
+        streams = ", ".join(map(str, incomplete))
+        warnings.append(f"tráfico Modbus sin interpretar en los streams TCP: {streams}")
     return {
         "packets": count,
         "duration_seconds": round(last - first, 6),

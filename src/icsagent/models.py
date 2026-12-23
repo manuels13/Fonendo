@@ -15,7 +15,10 @@ class ModbusRecord:
     transaction_id: int
     unit_id: int
     function_code: int
+    function_name: str | None
     is_request: bool
+    subfunction: int | None = None
+    subfunction_name: str | None = None
     request_frame: int | None = None
     address: int | None = None
     quantity: int | None = None

@@ -35,10 +35,12 @@ El JSON contiene:
 
 - `meta`: fichero, SHA-256, versión de tshark, número de paquetes, duración y avisos.
 - `conversations`: un registro por conexión TCP o UDP, con el protocolo detectado.
-- `modbus`: un registro por mensaje, con el frame de la petición a la que responde.
+- `modbus`: un registro por mensaje, con el nombre de la función y el frame de la petición a la que responde.
 - `tls`: mensajes de handshake en claro, ChangeCipherSpec y alertas.
 
 Un campo que no aparece en la captura vale `null`.
+
+Revisa siempre `meta.warnings`: avisa de paquetes cortados o mal formados y de conexiones con tráfico Modbus que `tshark` no pudo interpretar.
 
 La versión TLS negociada está en el ServerHello (`handshake_type` 2): `supported_versions` si existe y, si no, `handshake_version`. `record_version` no sirve para esto, porque un cliente TLS 1.3 también puede enviar `0x0301`.
 

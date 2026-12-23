@@ -10,11 +10,17 @@ La salida contiene tres tipos de registro:
 
 | Registro | Campos | Lo usa |
 |---|---|---|
-| `modbus` | frame, timestamp, stream TCP, IP y puerto de origen y destino, transaction id, unit id, código de función, petición o respuesta, frame de la petición asociada, dirección, cantidad, valores escritos, código de excepción | `inventario`, `deteccion` |
+| `modbus` | frame, timestamp, stream TCP, IP y puerto de origen y destino, transaction id, unit id, código, nombre y subfunción de la función, petición o respuesta, frame de la petición asociada, dirección, cantidad, valores escritos, código de excepción | `inventario`, `deteccion` |
 | `conversations` | stream, protocolo de transporte, extremos, protocolo detectado, primer y último frame, paquetes, bytes, si se vio el SYN y el SYN-ACK | `inventario`, `deteccion` |
 | `tls` | frame, stream, extremos, tipo de mensaje de handshake, versión de la capa de registro, versión del handshake, `supported_versions` | `inventario` |
 
 `tls` incluye también los ChangeCipherSpec y las alertas (`content_type` 20 y 21), necesarios para saber si el handshake se completó.
+
+`function_name` y `subfunction_name` siguen la nomenclatura oficial de Modbus, en inglés, y valen `null` si el código no está en ella. Las reglas usan los códigos, no los nombres. `subfunction` es el código de diagnóstico en la función 8 y el tipo MEI en la 43.
+
+`tshark` no interpreta algunas órdenes, por ejemplo las partidas dentro de su cabecera o las mal construidas. `meta.warnings` indica en qué streams TCP ha pasado, porque esos mensajes no están en `modbus`.
+
+`request_frame` puede ser incorrecto si un cliente tiene varias peticiones pendientes con el mismo transaction id.
 
 En la función Modbus 22, `values` son las máscaras AND y OR. En la 23, `address`, `quantity` y `values` describen la parte de escritura; la de lectura no se registra.
 

@@ -4,6 +4,7 @@ from collections.abc import Collection
 from dataclasses import replace
 
 from icsagent.ingest import ek
+from icsagent.ingest.modbus_names import FUNCTIONS, SUBFUNCTIONS
 from icsagent.models import ModbusRecord
 
 
@@ -40,12 +41,15 @@ def records(layers: dict, ports: Collection[int]) -> list[ModbusRecord]:
     ends = ek.endpoints(layers, "tcp")
 
     result = []
-    # Las dos listas van en el mismo orden que las PDU dentro del segmento.
-    pairs = zip(ek.as_list(layers["mbtcp"]), ek.as_list(layers["modbus"]), strict=False)
+    # Las dos listas van en el mismo orden que las PDU dentro del segmento. Una cabecera de
+    # longitud 1 solo trae el unit id: no tiene PDU y descolocaría las siguientes.
+    headers = [h for h in ek.as_list(layers["mbtcp"]) if int(h["mbtcp_mbtcp_len"]) > 1]
+    pairs = zip(headers, ek.as_list(layers["modbus"]), strict=False)
     for header, pdu in pairs:
         if "modbus_modbus_func_code" not in pdu:  # PDU cortada
             continue
         function = int(pdu["modbus_modbus_func_code"])
+        subfunction = _first(_optional_int(pdu, "diagnostic_code"), _optional_int(pdu, "mei"))
         result.append(
             ModbusRecord(
                 frame=ek.frame_number(layers),
@@ -55,6 +59,9 @@ def records(layers: dict, ports: Collection[int]) -> list[ModbusRecord]:
                 transaction_id=int(header["mbtcp_mbtcp_trans_id"]),
                 unit_id=int(header["mbtcp_mbtcp_unit_id"]),
                 function_code=function,
+                function_name=FUNCTIONS.get(function),
+                subfunction=subfunction,
+                subfunction_name=SUBFUNCTIONS.get((function, subfunction)),
                 is_request=ends["dst_port"] in ports,
                 request_frame=_optional_int(pdu, "request_frame"),
                 # La función 23 lee y escribe: se registra la parte de escritura.
@@ -90,3 +97,45 @@ def pair_exceptions(records: list[ModbusRecord]) -> list[ModbusRecord]:
                 record = replace(record, request_frame=frame)
         result.append(record)
     return result
+
+
+class Coverage:
+    """Compara los bytes TCP enviados a un puerto Modbus con los que tshark interpretó.
+
+    tshark descarta sin avisar una orden partida dentro de su cabecera, así que la diferencia
+    es la única señal. También la hay si la captura perdió segmentos o empieza a medias.
+    """
+
+    def __init__(self, ports: Collection[int]) -> None:
+        self._ports = ports
+        # (stream, puerto de origen) -> [primer byte, último byte, bytes interpretados]
+        self._directions: dict[tuple[int, int], list[int]] = {}
+
+    def add(self, layers: dict) -> None:
+        if ek.transport(layers) != "tcp":
+            return
+        ends = ek.endpoints(layers, "tcp")
+        tcp = ek.as_list(layers["tcp"])[-1]
+        length = int(tcp.get("tcp_tcp_len", 0))
+        if not length or not {ends["src_port"], ends["dst_port"]} & set(self._ports):
+            return
+        start = int(tcp["tcp_tcp_seq"])
+        key = (ek.stream(layers, "tcp"), ends["src_port"])
+        direction = self._directions.setdefault(key, [start, start, 0])
+        direction[0] = min(direction[0], start)
+        direction[1] = max(direction[1], start + length)
+        # La longitud de la cabecera MBAP no cuenta sus 6 primeros bytes.
+        direction[2] += sum(
+            6 + int(header["mbtcp_mbtcp_len"])
+            for header in ek.as_list(layers.get("mbtcp"))
+            if "mbtcp_mbtcp_len" in header
+        )
+
+    def incomplete_streams(self) -> list[int]:
+        return sorted(
+            {
+                stream
+                for (stream, _), (first, last, parsed) in self._directions.items()
+                if last - first != parsed
+            }
+        )

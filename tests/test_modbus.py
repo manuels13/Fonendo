@@ -35,6 +35,9 @@ def test_read_request_and_response(tmp_path, tshark):
         "transaction_id": 7,
         "unit_id": 3,
         "function_code": 3,
+        "function_name": "Read Holding Registers",
+        "subfunction": None,
+        "subfunction_name": None,
         "is_request": True,
         "request_frame": None,
         "address": 100,
@@ -129,3 +132,44 @@ def test_non_standard_port(tmp_path, tshark):
     out = tmp_path / "out.json"
     assert main(["ingest", str(capture), "--modbus-port", "5020", "--out", str(out)]) == 0
     assert '"dst_port": 5020' in out.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    ("request_pdu", "expected"),
+    [
+        (pdu(8, 1, 0), ("Diagnostics", 1, "Restart Communications Option")),
+        (pdu(8, 4, 0), ("Diagnostics", 4, "Force Listen Only Mode")),
+        (
+            bytes([43, 14, 1, 0]),
+            ("Encapsulated Interface Transport", 14, "Read Device Identification"),
+        ),
+        (pdu(8, 99, 0), ("Diagnostics", 99, None)),
+        (bytes([100, 1]), (None, None, None)),
+    ],
+)
+def test_function_names(tmp_path, tshark, request_pdu, expected):
+    session = pcaps.TcpSession().handshake().request(adu(1, 1, request_pdu))
+
+    (record,) = records(tmp_path, session)
+
+    names = (record["function_name"], record["subfunction"], record["subfunction_name"])
+    assert names == expected
+
+
+def test_empty_header_does_not_shift_the_next_order(tmp_path, tshark):
+    empty = struct.pack(">HHHB", 1, 0, 1, 7)
+    session = pcaps.TcpSession().handshake().request(empty + adu(2, 1, pdu(6, 9, 42)))
+
+    (record,) = records(tmp_path, session)
+
+    assert (record["transaction_id"], record["unit_id"]) == (2, 1)
+
+
+def test_exception_from_another_unit_is_not_paired(tmp_path, tshark):
+    session = pcaps.TcpSession().handshake()
+    session.request(adu(4, 1, pdu(6, 9, 42)))
+    session.response(adu(4, 2, bytes([0x86, 2])))
+
+    _, response = records(tmp_path, session)
+
+    assert response["request_frame"] is None

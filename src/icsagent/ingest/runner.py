@@ -39,18 +39,24 @@ def tshark_version(tshark: str) -> str:
     return words[2]
 
 
+def build_command(tshark: str, capture: Path, modbus_ports: Sequence[int]) -> list[str]:
+    # -n desactiva la resolución de nombres: sin ella tshark podría consultar el DNS.
+    command = [tshark, "-n", "-r", str(capture), "-T", "ek", "-J", LAYERS]
+    for port in modbus_ports:
+        command += ["-d", f"tcp.port=={port},mbtcp"]
+    return command
+
+
 def iter_packets(
     tshark: str, capture: Path, modbus_ports: Sequence[int], warnings: list[str]
 ) -> Iterator[dict]:
     """Devuelve las capas de cada paquete. Añade a `warnings` los fallos no fatales."""
-    command = [tshark, "-n", "-r", str(capture), "-T", "ek", "-J", LAYERS]
-    for port in modbus_ports:
-        command += ["-d", f"tcp.port=={port},mbtcp"]
-
     # stderr va a un fichero para que tshark no se bloquee si escribe mucho.
-    with tempfile.TemporaryFile() as errors:
+    # El perfil vacío evita que los ajustes de Wireshark del usuario cambien el resultado.
+    with tempfile.TemporaryFile() as errors, tempfile.TemporaryDirectory() as profile:
         process = subprocess.Popen(
-            command,
+            build_command(tshark, capture, modbus_ports),
+            env={**os.environ, "WIRESHARK_CONFIG_DIR": profile},
             stdout=subprocess.PIPE,
             stderr=errors,
             encoding="utf-8",
