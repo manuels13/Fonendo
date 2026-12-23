@@ -1,4 +1,6 @@
+import io
 import json
+import sys
 
 from icsagent.cli import main
 from tests.fixtures import pcaps
@@ -38,3 +40,24 @@ def test_missing_tshark(tmp_path, capsys):
 
     assert main(["ingest", str(capture), "--tshark", str(tmp_path / "nada.exe")]) != 0
     assert "tshark" in capsys.readouterr().err
+
+
+def test_output_cannot_overwrite_the_capture(tmp_path, capsys, tshark):
+    capture = pcaps.write(tmp_path / "c.pcap", pcaps.TcpSession().handshake())
+    before = capture.read_bytes()
+
+    assert main(["ingest", str(capture), "--out", str(capture)]) != 0
+
+    assert capture.read_bytes() == before
+    assert "sobrescribir" in capsys.readouterr().err
+
+
+def test_screen_output_works_on_limited_consoles(tmp_path, monkeypatch, tshark):
+    capture = pcaps.write(tmp_path / "planta_Ω.pcap", pcaps.TcpSession().handshake())
+    console = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
+    monkeypatch.setattr(sys, "stdout", console)
+
+    assert main(["ingest", str(capture)]) == 0
+
+    console.seek(0)
+    assert json.load(console)["meta"]["file_name"] == "planta_Ω.pcap"

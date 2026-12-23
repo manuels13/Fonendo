@@ -36,8 +36,11 @@ def _parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
+        if args.out and args.out.exists() and args.out.samefile(args.capture):
+            raise IngestError("la salida no puede sobrescribir la captura")
         document = ingest(args.capture, tshark=args.tshark, modbus_ports=args.modbus_port)
-        text = json.dumps(document, indent=2, ensure_ascii=False) + "\n"
+        # En pantalla se escapan los caracteres que la consola podría no admitir.
+        text = json.dumps(document, indent=2, ensure_ascii=not args.out) + "\n"
         if args.out:
             args.out.write_text(text, encoding="utf-8")
         else:
