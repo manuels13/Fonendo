@@ -1,0 +1,92 @@
+"""Normaliza las capas Modbus de la salida `-T ek` de tshark."""
+
+from collections.abc import Collection
+from dataclasses import replace
+
+from icsagent.ingest import ek
+from icsagent.models import ModbusRecord
+
+
+def _optional_int(layer: dict, name: str) -> int | None:
+    value = layer.get(f"modbus_modbus_{name}")
+    return None if value is None else int(value)
+
+
+def _written_values(function: int, layer: dict) -> list[int] | None:
+    if function == 5 and "modbus_modbus_data" in layer:
+        raw = int(layer["modbus_modbus_data"].replace(":", ""), 16)
+        return [{0xFF00: 1, 0x0000: 0}.get(raw, raw)]
+    if function == 15 and "modbus_modbus_bitval" in layer:
+        return [int(bit) for bit in ek.as_list(layer["modbus_modbus_bitval"])]
+    if function in (6, 16) and "modbus_modbus_regval_uint16" in layer:
+        return [int(word) for word in ek.as_list(layer["modbus_modbus_regval_uint16"])]
+    if function == 22 and "modbus_modbus_or_mask" in layer:
+        return [int(layer["modbus_modbus_and_mask"]), int(layer["modbus_modbus_or_mask"])]
+    # En la respuesta de la 23 los datos son los leídos, no los escritos.
+    if function == 23 and "modbus_modbus_write_reference_num" in layer:
+        data = bytes.fromhex(layer.get("modbus_modbus_data", "").replace(":", ""))
+        return [int.from_bytes(data[i : i + 2]) for i in range(0, len(data), 2)]
+    return None
+
+
+def _first(*values: int | None) -> int | None:
+    return next((value for value in values if value is not None), None)
+
+
+def records(layers: dict, ports: Collection[int]) -> list[ModbusRecord]:
+    """Un registro por PDU Modbus del paquete."""
+    if "modbus" not in layers or ek.transport(layers) != "tcp":
+        return []
+    ends = ek.endpoints(layers, "tcp")
+
+    result = []
+    # Las dos listas van en el mismo orden que las PDU dentro del segmento.
+    pairs = zip(ek.as_list(layers["mbtcp"]), ek.as_list(layers["modbus"]), strict=False)
+    for header, pdu in pairs:
+        if "modbus_modbus_func_code" not in pdu:  # PDU cortada
+            continue
+        function = int(pdu["modbus_modbus_func_code"])
+        result.append(
+            ModbusRecord(
+                frame=ek.frame_number(layers),
+                timestamp=layers["frame"]["frame_frame_time_epoch"],
+                tcp_stream=ek.stream(layers, "tcp"),
+                **ends,
+                transaction_id=int(header["mbtcp_mbtcp_trans_id"]),
+                unit_id=int(header["mbtcp_mbtcp_unit_id"]),
+                function_code=function,
+                is_request=ends["dst_port"] in ports,
+                request_frame=_optional_int(pdu, "request_frame"),
+                # La función 23 lee y escribe: se registra la parte de escritura.
+                address=_first(
+                    _optional_int(pdu, "reference_num"), _optional_int(pdu, "write_reference_num")
+                ),
+                quantity=_first(
+                    _optional_int(pdu, "word_cnt"),
+                    _optional_int(pdu, "bit_cnt"),
+                    _optional_int(pdu, "write_word_cnt"),
+                ),
+                values=_written_values(function, pdu),
+                exception_code=_optional_int(pdu, "exception_code"),
+            )
+        )
+    return result
+
+
+def pair_exceptions(records: list[ModbusRecord]) -> list[ModbusRecord]:
+    """Enlaza las excepciones con su petición, cosa que tshark no hace.
+
+    Coinciden stream, transaction id, unit id y función, y cada petición se usa una vez.
+    """
+    pending: dict[tuple[int, int, int, int], int] = {}
+    result = []
+    for record in records:
+        key = (record.tcp_stream, record.transaction_id, record.unit_id, record.function_code)
+        if record.is_request:
+            pending[key] = record.frame
+        else:
+            frame = pending.pop(key, None)
+            if record.exception_code is not None and record.request_frame is None:
+                record = replace(record, request_frame=frame)
+        result.append(record)
+    return result

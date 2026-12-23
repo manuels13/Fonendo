@@ -1,1 +1,1 @@
-"""Análisis pasivo de capturas de redes industriales."""
+"""Agente auditor de redes ICS."""

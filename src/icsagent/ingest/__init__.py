@@ -1,1 +1,68 @@
-"""Lectura de capturas y parseo de protocolos."""
+"""Ingesta pasiva de capturas."""
+
+import hashlib
+from collections.abc import Collection, Iterable, Sequence
+from dataclasses import asdict
+from pathlib import Path
+
+from icsagent.ingest import ek, modbus, runner, tls
+from icsagent.ingest.conversations import ConversationTable
+
+SCHEMA_VERSION = 1
+MODBUS_PORT = 502
+
+
+def normalize(packets: Iterable[dict], ports: Collection[int], warnings: list[str]) -> dict:
+    """Convierte las capas de tshark en registros. No necesita tshark."""
+    count = truncated = malformed = 0
+    first = last = 0.0
+    modbus_records, tls_records, conversations = [], [], ConversationTable()
+    for layers in packets:
+        frame = layers["frame"]
+        time = float(frame["frame_frame_time_relative"])
+        first, last = min(first, time), max(last, time)
+        count += 1
+        truncated += int(frame["frame_frame_cap_len"]) < int(frame["frame_frame_len"])
+        malformed += "_ws.malformed" in ek.protocols(layers)
+        modbus_records += modbus.records(layers, ports)
+        tls_records += tls.records(layers)
+        conversations.add(layers)
+
+    if truncated:
+        warnings.append(f"paquetes capturados a medias: {truncated}")
+    if malformed:
+        warnings.append(f"paquetes mal formados: {malformed}")
+    return {
+        "packets": count,
+        "duration_seconds": round(last - first, 6),
+        "conversations": [asdict(item) for item in conversations.records()],
+        "modbus": [asdict(item) for item in modbus.pair_exceptions(modbus_records)],
+        "tls": [asdict(item) for item in tls_records],
+    }
+
+
+def ingest(capture: Path, tshark: str | None = None, modbus_ports: Sequence[int] = ()) -> dict:
+    """Lee una captura y devuelve el documento JSON de la ingesta."""
+    if not capture.is_file():
+        raise runner.IngestError(f"no existe el fichero '{capture}'")
+    executable = runner.find_tshark(tshark)
+    version = runner.tshark_version(executable)
+
+    with capture.open("rb") as handle:
+        digest = hashlib.file_digest(handle, "sha256").hexdigest()
+
+    warnings: list[str] = []
+    packets = runner.iter_packets(executable, capture, modbus_ports, warnings)
+    result = normalize(packets, {MODBUS_PORT, *modbus_ports}, warnings)
+    return {
+        "meta": {
+            "schema_version": SCHEMA_VERSION,
+            "file_name": capture.name,
+            "sha256": digest,
+            "tshark_version": version,
+            "packets": result.pop("packets"),
+            "duration_seconds": result.pop("duration_seconds"),
+            "warnings": warnings,
+        },
+        **result,
+    }

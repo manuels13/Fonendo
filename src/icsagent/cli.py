@@ -1,37 +1,52 @@
 """Punto de entrada de la línea de comandos."""
 
-import typer
+import argparse
+import json
+import sys
+from pathlib import Path
 
-app = typer.Typer(
-    help="Análisis pasivo de capturas de redes industriales.",
-    no_args_is_help=True,
-)
-
-
-def _pending(command: str, milestone: str):
-    typer.echo(f"'{command}' no está implementado todavía (llega en el hito {milestone}).")
-    raise typer.Exit(code=1)
+from icsagent.ingest import ingest
+from icsagent.ingest.runner import IngestError
 
 
-@app.command()
-def analyze():
-    """Analiza una captura .pcap o .pcapng."""
-    _pending("analyze", "H3")
+def _port(text: str) -> int:
+    port = int(text)
+    if not 0 < port < 65536:
+        raise argparse.ArgumentTypeError(f"puerto fuera de rango: {port}")
+    return port
 
 
-@app.command()
-def chat():
-    """Pregunta sobre una captura ya analizada."""
-    _pending("chat", "H8")
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="icsagent", description="Auditoría pasiva de redes ICS.")
+    commands = parser.add_subparsers(dest="command", required=True)
+    command = commands.add_parser("ingest", help="convierte una captura en JSON")
+    command.add_argument("capture", type=Path, help="fichero .pcap o .pcapng")
+    command.add_argument("--out", type=Path, help="fichero de salida (por defecto, pantalla)")
+    command.add_argument("--tshark", help="ruta del ejecutable tshark")
+    command.add_argument(
+        "--modbus-port",
+        type=_port,
+        action="append",
+        default=[],
+        help="puerto Modbus adicional al 502 (se puede repetir)",
+    )
+    return parser
 
 
-@app.command()
-def report():
-    """Genera el informe de una captura analizada."""
-    _pending("report", "H5")
+def main(argv: list[str] | None = None) -> int:
+    args = _parser().parse_args(argv)
+    try:
+        document = ingest(args.capture, tshark=args.tshark, modbus_ports=args.modbus_port)
+        text = json.dumps(document, indent=2, ensure_ascii=False) + "\n"
+        if args.out:
+            args.out.write_text(text, encoding="utf-8")
+        else:
+            sys.stdout.write(text)
+    except (IngestError, OSError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
+    return 0
 
 
-@app.command()
-def checklist():
-    """Preguntas al operador para completar el diagnóstico."""
-    _pending("checklist", "H10")
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,131 @@
+import struct
+
+import pytest
+
+from icsagent.cli import main
+from icsagent.ingest import ingest
+from tests.fixtures import pcaps
+from tests.fixtures.pcaps import adu
+
+
+def pdu(function: int, *words: int) -> bytes:
+    return struct.pack(f">B{len(words)}H", function, *words)
+
+
+def records(tmp_path, session, **options) -> list[dict]:
+    capture = pcaps.write(tmp_path / "c.pcap", session)
+    return ingest(capture, **options)["modbus"]
+
+
+def test_read_request_and_response(tmp_path, tshark):
+    session = pcaps.TcpSession().handshake()
+    session.request(adu(7, 3, pdu(3, 100, 2)))
+    session.response(adu(7, 3, bytes([3, 4, 0, 11, 0, 12])))
+
+    request, response = records(tmp_path, session)
+
+    assert request == {
+        "frame": 4,
+        "timestamp": "2023-11-14T22:13:20.030000000Z",
+        "tcp_stream": 0,
+        "src_ip": "10.0.0.9",
+        "src_port": 49152,
+        "dst_ip": "10.0.0.20",
+        "dst_port": 502,
+        "transaction_id": 7,
+        "unit_id": 3,
+        "function_code": 3,
+        "is_request": True,
+        "request_frame": None,
+        "address": 100,
+        "quantity": 2,
+        "values": None,
+        "exception_code": None,
+    }
+    assert response["is_request"] is False
+    assert response["request_frame"] == 4
+    assert response["src_ip"] == "10.0.0.20"
+    # La respuesta de lectura no lleva dirección: no se rellena.
+    assert response["address"] is None
+    assert response["values"] is None
+
+
+def test_two_pdus_in_one_segment(tmp_path, tshark):
+    session = pcaps.TcpSession().handshake()
+    session.request(adu(1, 1, pdu(3, 0, 2)) + adu(2, 1, pdu(1, 10, 3)))
+
+    first, second = records(tmp_path, session)
+
+    assert (first["transaction_id"], first["function_code"], first["address"]) == (1, 3, 0)
+    assert (second["transaction_id"], second["function_code"], second["address"]) == (2, 1, 10)
+    assert (first["quantity"], second["quantity"]) == (2, 3)
+    assert first["frame"] == second["frame"] == 4
+
+
+@pytest.mark.parametrize(
+    ("request_pdu", "address", "quantity", "values"),
+    [
+        (pdu(5, 9, 0xFF00), 9, None, [1]),
+        (pdu(5, 9, 0x0000), 9, None, [0]),
+        (pdu(5, 9, 0x1234), 9, None, [0x1234]),  # valor no válido: se conserva
+        (pdu(6, 9, 42), 9, None, [42]),
+        (struct.pack(">BHHBB", 15, 0, 3, 1, 0b101), 0, 3, [1, 0, 1]),
+        (struct.pack(">BHHBHH", 16, 5, 2, 4, 11, 12), 5, 2, [11, 12]),
+        (pdu(22, 4, 0xF2, 0x25), 4, None, [0xF2, 0x25]),  # máscaras AND y OR
+        (struct.pack(">BHHHHBHH", 23, 3, 6, 14, 2, 4, 255, 254), 14, 2, [255, 254]),
+    ],
+)
+def test_writes(tmp_path, tshark, request_pdu, address, quantity, values):
+    session = pcaps.TcpSession().handshake()
+    session.request(adu(1, 1, request_pdu))
+
+    (record,) = records(tmp_path, session)
+
+    assert record["function_code"] == request_pdu[0]
+    assert (record["address"], record["quantity"], record["values"]) == (address, quantity, values)
+
+
+def test_exception_is_paired_with_its_request(tmp_path, tshark):
+    session = pcaps.TcpSession().handshake()
+    session.request(adu(4, 1, pdu(6, 9, 42)))
+    session.response(adu(4, 1, bytes([0x86, 2])))
+
+    _, response = records(tmp_path, session)
+
+    assert response["function_code"] == 6
+    assert response["exception_code"] == 2
+    assert response["request_frame"] == 4
+
+
+def test_exception_without_request_is_not_paired(tmp_path, tshark):
+    session = pcaps.TcpSession().handshake()
+    session.request(adu(4, 1, pdu(3, 0, 1)))
+    session.response(adu(4, 1, bytes([0x86, 2])))  # otra función
+
+    _, response = records(tmp_path, session)
+
+    assert response["request_frame"] is None
+
+
+def test_response_without_request(tmp_path, tshark):
+    session = pcaps.TcpSession().handshake()
+    session.response(adu(9, 1, bytes([3, 2, 0, 1])))
+
+    (record,) = records(tmp_path, session)
+
+    assert record["is_request"] is False
+    assert record["request_frame"] is None
+
+
+def test_non_standard_port(tmp_path, tshark):
+    session = pcaps.TcpSession(server=("10.0.0.20", 5020)).handshake()
+    session.request(adu(1, 1, pdu(3, 0, 1)))
+    capture = pcaps.write(tmp_path / "c.pcap", session)
+
+    assert ingest(capture)["modbus"] == []
+    (record,) = ingest(capture, modbus_ports=[5020])["modbus"]
+    assert record["is_request"] is True
+
+    out = tmp_path / "out.json"
+    assert main(["ingest", str(capture), "--modbus-port", "5020", "--out", str(out)]) == 0
+    assert '"dst_port": 5020' in out.read_text(encoding="utf-8")
