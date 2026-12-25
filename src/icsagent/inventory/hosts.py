@@ -2,23 +2,11 @@
 
 from collections import defaultdict
 from collections.abc import Iterable
-from ipaddress import ip_address, ip_interface
+from ipaddress import ip_address
 
+from icsagent.inventory.addresses import is_host, sort_key, subnet
 from icsagent.inventory.labels import build_labels
 from icsagent.inventory.services import Service
-
-BROADCAST_MAC = "ff:ff:ff:ff:ff:ff"
-ASSUMED_PREFIX = {4: 24, 6: 64}
-
-
-def _is_host(ip: str, macs: Iterable[str]) -> bool:
-    address = ip_address(ip)
-    return not (
-        address.is_multicast
-        or address.is_unspecified
-        or ip == "255.255.255.255"
-        or BROADCAST_MAC in macs
-    )
 
 
 def _addresses(conversations: list[dict]) -> dict[str, list[str]]:
@@ -26,7 +14,7 @@ def _addresses(conversations: list[dict]) -> dict[str, list[str]]:
     macs: dict[str, list[str]] = {}
     for item in conversations:
         for side in ("src", "dst"):
-            if not _is_host(item[f"{side}_ip"], item[f"{side}_macs"]):
+            if not is_host(item[f"{side}_ip"], item[f"{side}_macs"]):
                 continue
             known = macs.setdefault(item[f"{side}_ip"], [])
             known += [mac for mac in item[f"{side}_macs"] if mac not in known]
@@ -89,7 +77,7 @@ def _roles(services: Iterable[Service], modbus: list[dict]) -> dict[str, list[di
     for use in services:
         # Modbus ya consta en sus registros. Y sin respuesta no hay papel: un escaneo no
         # convierte a nadie en servidor.
-        if use.service == "modbus" or not use.server_answered:
+        if not use.oriented or use.service == "modbus" or not use.server_answered:
             continue
         frame = use.conversation["first_frame"]
         add(use.server_ip, "server", use.service, use.port, frame, use.recognized_by)
@@ -116,13 +104,12 @@ def build_hosts(capture: dict, services: Iterable[Service]) -> list[dict]:
             identities[record["src_ip"]].update(record["identity"] or {})
 
     hosts = []
-    for ip in sorted(macs, key=lambda ip: (ip_address(ip).version, ip_address(ip))):
-        prefix = ASSUMED_PREFIX[ip_address(ip).version]
+    for ip in sorted(macs, key=sort_key):
         hosts.append(
             {
                 "ip": ip,
                 "macs": _describe_macs(ip, macs),
-                "subnet": str(ip_interface(f"{ip}/{prefix}").network),
+                "subnet": subnet(ip),
                 "roles": roles.get(ip, []),
                 "labels": build_labels(roles.get(ip, [])),
                 "unit_ids": sorted(unit_ids[ip]),

@@ -4,7 +4,9 @@ import json
 from pathlib import Path
 
 from icsagent.inventory.hosts import build_hosts
+from icsagent.inventory.links import build_links
 from icsagent.inventory.services import orient
+from icsagent.inventory.tls import build_tls
 
 SCHEMA_VERSION = 1
 CAPTURE_SCHEMA_VERSION = 2
@@ -26,6 +28,8 @@ def build(capture: dict) -> dict:
             "warnings": list(meta["warnings"]),
         },
         "hosts": build_hosts(capture, services),
+        "links": build_links(services),
+        "tls": build_tls(capture, services),
     }
 
 

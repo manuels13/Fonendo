@@ -38,7 +38,7 @@ Las técnicas que justifican estos campos están en `docs/ideas/attack-ics.md`.
 |---|---|
 | `meta` | versión del esquema, SHA-256 de la captura, avisos heredados de `ingesta` |
 | `hosts` | IP, MAC vistas, subred, zona declarada o `null`, nombre y sistema según `activos.toml` o `null`, sistemas que declara el propio equipo, roles, etiquetas con su prueba, unit id que responden, identidad declarada por el propio equipo |
-| `links` | cliente, servidor, protocolo, puerto, número de conversaciones, cifrado (`true`, `false` o `null`), si cruza de subred o de zona |
+| `links` | extremos, si se sabe cuál es el servidor (`oriented`), servicio, puerto, número de conversaciones, si hubo respuesta, cifrado (`true`, `false` o `null`), si cruza de subred o de zona |
 | `tls` | por conversación: versión negociada y estado del handshake |
 | `observations` | combinaciones llamativas, con los equipos y frames que las prueban |
 
@@ -73,7 +73,7 @@ Una observación describe lo que se ve; no dice si es indebido. Un acceso remoto
 
 ### TLS
 
-La versión negociada sale del ServerHello. El handshake está `complete` si hay ChangeCipherSpec en ambos sentidos, `failed` si hay alerta sin haberse completado, `incomplete` en otro caso y `unknown` en TLS 1.3, donde el final va cifrado.
+La versión negociada sale del ServerHello. El handshake está `complete` si hay ChangeCipherSpec en ambos sentidos, `failed` si hay alerta sin haberse completado, `incomplete` en otro caso, `unknown` en TLS 1.3, donde el final va cifrado, y `not_seen` si la captura empezó después.
 
 ### `activos.toml`
 

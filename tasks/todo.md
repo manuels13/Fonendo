@@ -84,7 +84,7 @@ Una rama (`inventario`) y un commit por tarea.
 - Depende de: 3
 
 ## 5. Conexiones, cifrado y TLS
-- [ ] Bloques `links` y `tls`
+- [x] Bloques `links` y `tls`
 - Acepta: criterio 7; cada conexión dice si va cifrada, en claro o no se sabe
 - Verifica: `pytest tests/test_links.py`
 - Ficheros: `inventory/links.py`, `inventory/tls.py`, `inventory/__init__.py`, `tests/test_links.py`

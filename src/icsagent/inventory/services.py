@@ -3,6 +3,8 @@
 from collections.abc import Iterable
 from dataclasses import dataclass
 
+from icsagent.inventory.addresses import sort_key
+
 # Servicio que se espera en cada puerto. Orienta las conversaciones capturadas a medias y da
 # nombre a las que tshark no reconoce.
 PORTS = {
@@ -22,6 +24,7 @@ PORTS = {
     554: "rtsp",
     631: "ipp",
     1433: "mssql",
+    1883: "mqtt",
     2111: "sick-cola",
     2222: "enip",
     2404: "iec104",
@@ -55,6 +58,7 @@ DISSECTORS = {
     "mms": "mms",
     "nbss": "smb",
     "modbus": "modbus",
+    "mqtt": "mqtt",
     "omron": "omron-fins",
     "opcua": "opcua",
     "rdp": "rdp",
@@ -79,16 +83,18 @@ class Service:
     """Uso de un servicio, ya orientado.
 
     `recognized_by` es "protocol" si se vio el protocolo y "port" si solo se supone por el
-    puerto. Los dos campos son None si no se reconoce el servicio.
+    puerto. Los dos campos son None si no se reconoce el servicio. Con `oriented` a False, cliente
+    y servidor son solo los dos extremos, sin orden.
     """
 
     client_ip: str
     server_ip: str
-    port: int
+    port: int | None
     service: str | None
     recognized_by: str | None
     client_sent_data: bool
     server_answered: bool
+    oriented: bool
     conversation: dict
 
 
@@ -115,7 +121,7 @@ def _source_is_client(conversation: dict, modbus_ports: dict[int, int]) -> bool 
 
 
 def orient(capture: dict) -> Iterable[Service]:
-    """Servicios de la captura. Omite las conversaciones que no se pueden orientar."""
+    """Servicio de cada conversación, con su cliente y su servidor si se pueden saber."""
     # Los registros Modbus dicen el puerto del servidor aunque no sea el 502.
     modbus_ports = {
         record["tcp_stream"]: record["dst_port" if record["is_request"] else "src_port"]
@@ -124,6 +130,7 @@ def orient(capture: dict) -> Iterable[Service]:
     for item in capture["conversations"]:
         source_is_client = _source_is_client(item, modbus_ports)
         if source_is_client is None:
+            yield _unoriented(item)
             continue
         client, server = ("src", "dst") if source_is_client else ("dst", "src")
         port = item[f"{server}_port"]
@@ -136,5 +143,24 @@ def orient(capture: dict) -> Iterable[Service]:
             recognized_by=recognized_by,
             client_sent_data=item[f"{client}_payload_bytes"] > 0,
             server_answered=item[f"{server}_payload_bytes"] > 0,
+            oriented=True,
             conversation=item,
         )
+
+
+def _unoriented(item: dict) -> Service:
+    """No se sabe quién sirve a quién: se ordena por dirección y se omite el puerto."""
+    first, second = sorted((item["src_ip"], item["dst_ip"]), key=sort_key)
+    same_port = item["src_port"] == item["dst_port"]
+    service, recognized_by = _recognize(item["protocols"], item["dst_port"] if same_port else 0)
+    return Service(
+        client_ip=first,
+        server_ip=second,
+        port=None,
+        service=service,
+        recognized_by=recognized_by,
+        client_sent_data=item["src_payload_bytes"] > 0,
+        server_answered=item["src_payload_bytes"] > 0 and item["dst_payload_bytes"] > 0,
+        oriented=False,
+        conversation=item,
+    )
