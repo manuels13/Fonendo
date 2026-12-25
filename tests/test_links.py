@@ -55,6 +55,7 @@ def test_repeated_conversations_are_one_link():
             "answered": True,
             "encrypted": False,
             "crosses_subnet": True,
+            "crosses_zone": None,
             "first_frame": 3,
         }
     ]

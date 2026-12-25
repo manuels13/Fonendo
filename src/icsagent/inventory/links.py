@@ -2,7 +2,8 @@
 
 from collections.abc import Iterable
 
-from icsagent.inventory.addresses import is_host, sort_key, subnet
+from icsagent.inventory.addresses import is_host, sort_key
+from icsagent.inventory.assets import Assets
 from icsagent.inventory.services import Service
 
 # Servicios cuyo contenido va en claro si no viajan dentro de TLS. No están los que pueden
@@ -50,7 +51,7 @@ def _merge(states: set[bool | None]) -> bool | None:
     return None if None in states else True
 
 
-def build_links(services: Iterable[Service]) -> list[dict]:
+def build_links(services: Iterable[Service], assets: Assets) -> list[dict]:
     groups: dict[tuple, list[Service]] = {}
     for use in services:
         item = use.conversation
@@ -61,6 +62,7 @@ def build_links(services: Iterable[Service]) -> list[dict]:
 
     links = []
     for (source, target, transport, port, service, oriented), uses in groups.items():
+        zones = assets.zone(source), assets.zone(target)
         by_protocol = any(use.recognized_by == "protocol" for use in uses)
         links.append(
             {
@@ -74,7 +76,8 @@ def build_links(services: Iterable[Service]) -> list[dict]:
                 "conversations": len(uses),
                 "answered": any(use.server_answered for use in uses),
                 "encrypted": _merge({_encrypted(use) for use in uses}),
-                "crosses_subnet": subnet(source) != subnet(target),
+                "crosses_subnet": assets.subnet(source) != assets.subnet(target),
+                "crosses_zone": None if None in zones else zones[0] != zones[1],
                 "first_frame": min(use.conversation["first_frame"] for use in uses),
             }
         )

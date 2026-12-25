@@ -7,7 +7,7 @@ from pathlib import Path
 
 from icsagent.ingest import ingest
 from icsagent.ingest.runner import IngestError
-from icsagent.inventory import InventoryError, inventory
+from icsagent.inventory import InventoryError, draft_assets, inventory
 
 
 def _port(text: str) -> int:
@@ -74,8 +74,18 @@ def _parser() -> argparse.ArgumentParser:
 
     command = commands.add_parser("inventory", help="lista los equipos y sus papeles")
     command.add_argument("source", metavar="json", type=Path, help="salida de 'icsagent ingest'")
-    command.set_defaults(run=lambda args: inventory(args.source), summary=_inventory_summary)
+    command.add_argument("--assets", type=Path, help="activos.toml con lo que declara el usuario")
+    command.add_argument(
+        "--draft-assets",
+        metavar="FICHERO",
+        type=Path,
+        help="escribe un borrador de activos.toml con lo observado y termina",
+    )
+    command.set_defaults(
+        run=lambda args: inventory(args.source, args.assets), summary=_inventory_summary
+    )
 
+    parser.set_defaults(assets=None, draft_assets=None)
     for command in commands.choices.values():
         command.add_argument("--out", type=Path, help="fichero de salida (por defecto, pantalla)")
     return parser
@@ -85,10 +95,22 @@ def _same_file(first: Path, second: Path) -> bool:
     return first.exists() and second.exists() and first.samefile(second)
 
 
+def _write_draft(args: argparse.Namespace) -> None:
+    if args.assets or args.out:
+        raise InventoryError("--draft-assets no se combina con --assets ni con --out")
+    draft_assets(args.source, args.draft_assets)
+    print(f"Borrador guardado en {args.draft_assets}", file=sys.stderr)
+    print("Revísalo y úsalo con --assets: hasta entonces no declara nada", file=sys.stderr)
+
+
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
-        if args.out and _same_file(args.out, args.source):
+        if args.draft_assets:
+            _write_draft(args)
+            return 0
+        inputs = [path for path in (args.source, args.assets) if path]
+        if args.out and any(_same_file(args.out, path) for path in inputs):
             print("error: la salida no puede sobrescribir la entrada", file=sys.stderr)
             return 1
         document = args.run(args)

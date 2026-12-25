@@ -4,7 +4,8 @@ from collections import defaultdict
 from collections.abc import Iterable
 from ipaddress import ip_address
 
-from icsagent.inventory.addresses import is_host, sort_key, subnet
+from icsagent.inventory.addresses import is_host, sort_key
+from icsagent.inventory.assets import Assets
 from icsagent.inventory.labels import build_labels
 from icsagent.inventory.services import Service
 
@@ -92,7 +93,7 @@ def _roles(services: Iterable[Service], modbus: list[dict]) -> dict[str, list[di
     return roles
 
 
-def build_hosts(capture: dict, services: Iterable[Service]) -> list[dict]:
+def build_hosts(capture: dict, services: Iterable[Service], assets: Assets) -> list[dict]:
     macs = _addresses(capture["conversations"])
     roles = _roles(services, capture["modbus"])
 
@@ -110,11 +111,15 @@ def build_hosts(capture: dict, services: Iterable[Service]) -> list[dict]:
 
     hosts = []
     for ip in sorted(macs, key=sort_key):
+        details = assets.details.get(ip, {})
         hosts.append(
             {
                 "ip": ip,
                 "macs": _describe_macs(ip, macs),
-                "subnet": subnet(ip),
+                "subnet": assets.subnet(ip),
+                "zone": assets.zone(ip),
+                "name": details.get("name"),
+                "system": details.get("system"),
                 "roles": roles.get(ip, []),
                 "labels": build_labels(roles.get(ip, [])),
                 "unit_ids": sorted(unit_ids[ip]),

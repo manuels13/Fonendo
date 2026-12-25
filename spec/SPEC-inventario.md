@@ -37,6 +37,7 @@ Las técnicas que justifican estos campos están en `docs/ideas/attack-ics.md`.
 | Bloque | Contenido |
 |---|---|
 | `meta` | versión del esquema, SHA-256 de la captura, avisos heredados de `ingesta` |
+| `declared` | lo que dice `activos.toml`, o `null` si no se usa. En las listas, `null` es "no declarado" y `[]`, "ninguno" |
 | `hosts` | IP, MAC vistas, subred, zona declarada o `null`, nombre y sistema según `activos.toml` o `null`, sistemas que declara el propio equipo, roles, etiquetas con su prueba, unit id que responden, identidad declarada por el propio equipo |
 | `other_systems` | equipos que declaran un sistema pero no aparecen en ninguna conversación, como los switches; la IP, si la hay, es la que ellos anuncian |
 | `links` | extremos, si se sabe cuál es el servidor (`oriented`), servicio, puerto, número de conversaciones, si hubo respuesta, cifrado (`true`, `false` o `null`), si cruza de subred o de zona |
@@ -96,7 +97,7 @@ nombre = "PLC bombeo"
 sistema = "Windows XP"
 ```
 
-Se lee con `tomllib`. `IT`, `DMZ` y `OT` tienen significado propio; se admiten otras zonas, que solo cuentan para `cross_zone_control`. El inventario avisa de que no ver tráfico entre IT y OT no demuestra que estén separadas. Si dos zonas contienen la misma IP, vale la subred más pequeña. Los maestros autorizados y las estaciones de ingeniería pasan a la salida para que los use `deteccion`. Sin este fichero, las subredes se suponen `/24` (`/64` en IPv6) y `meta` lo indica.
+Se lee con `tomllib`. `IT`, `DMZ` y `OT` tienen significado propio; se admiten otras zonas, que solo cuentan para `cross_zone_control`. El inventario avisa de que no ver tráfico entre IT y OT no demuestra que estén separadas. Si dos zonas contienen la misma IP, vale la subred más pequeña. Una dirección suelta asigna una zona, pero no define la subred. Una clave desconocida es un error, para que una errata no pase inadvertida. Los maestros autorizados y las estaciones de ingeniería pasan a la salida para que los use `deteccion`. Sin este fichero, las subredes se suponen `/24` (`/64` en IPv6) y `meta` lo indica.
 
 ## Pruebas
 

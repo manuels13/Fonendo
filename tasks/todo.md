@@ -101,7 +101,7 @@ Una rama (`inventario`) y un commit por tarea.
 - Depende de: 3
 
 ## 7. `activos.toml`
-- [ ] Lectura con `--assets` y borrador con `--draft-assets`
+- [x] Lectura con `--assets` y borrador con `--draft-assets`
 - Acepta: criterio 6; zonas IT, DMZ y OT; el borrador no autoriza a nadie ni sobrescribe un fichero
 - Verifica: `pytest tests/test_assets.py`
 - Ficheros: `cli.py`, `inventory/assets.py`, `inventory/hosts.py`, `tests/test_assets.py`

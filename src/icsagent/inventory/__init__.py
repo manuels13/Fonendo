@@ -3,6 +3,8 @@
 import json
 from pathlib import Path
 
+from icsagent.inventory.assets import Assets, draft, load
+from icsagent.inventory.errors import InventoryError
 from icsagent.inventory.hosts import build_hosts
 from icsagent.inventory.links import build_links
 from icsagent.inventory.services import orient
@@ -12,13 +14,35 @@ SCHEMA_VERSION = 1
 CAPTURE_SCHEMA_VERSION = 3
 
 
-class InventoryError(Exception):
-    """Error esperado, con un mensaje apto para el usuario."""
+__all__ = ["InventoryError", "build", "draft_assets", "inventory"]
 
 
-def build(capture: dict) -> dict:
+def _zone_warnings(assets: Assets, hosts: list[dict], links: list[dict]) -> list[str]:
+    if not assets.zones:
+        return []
+    warnings = []
+    without_zone = sum(host["zone"] is None for host in hosts)
+    if without_zone:
+        warnings.append(f"equipos sin zona declarada: {without_zone}")
+    direct = any(
+        link["answered"]
+        and {assets.zone(link["source_ip"]), assets.zone(link["target_ip"])} == {"IT", "OT"}
+        for link in links
+    )
+    if {"IT", "OT"} <= set(assets.zones.values()) and not direct:
+        warnings.append(
+            "no se ve tráfico directo entre IT y OT, pero eso no demuestra que estén "
+            "separadas: depende de dónde se capturó"
+        )
+    return warnings
+
+
+def build(capture: dict, assets: Assets | None = None) -> dict:
+    declared = assets.as_dict() if assets else None
+    assets = assets or Assets()
     services = list(orient(capture))
-    hosts = build_hosts(capture, services)
+    hosts = build_hosts(capture, services, assets)
+    links = build_links(services, assets)
     seen = {host["ip"] for host in hosts}
     meta = capture["meta"]
     return {
@@ -26,19 +50,23 @@ def build(capture: dict) -> dict:
             "schema_version": SCHEMA_VERSION,
             "capture_file_name": meta["file_name"],
             "capture_sha256": meta["sha256"],
-            "assumed_subnets": True,
-            "warnings": list(meta["warnings"]),
+            # Sin subred declarada se supone /24, o /64 en IPv6.
+            "assumed_subnets": declared is None
+            or any(assets.declared_subnet(ip) is None for ip in seen),
+            "warnings": [*meta["warnings"], *_zone_warnings(assets, hosts, links)],
         },
+        "declared": declared,
         "hosts": hosts,
         # Se anuncian, pero no se les ha visto conversar: suelen ser switches.
         "other_systems": [item for item in capture["systems"] if item["ip"] not in seen],
-        "links": build_links(services),
+        "links": links,
         "tls": build_tls(capture, services),
     }
 
 
-def inventory(source: Path) -> dict:
+def inventory(source: Path, assets: Path | None = None) -> dict:
     """Lee la salida de `ingest` y devuelve el inventario."""
+    declared = load(assets) if assets else None
     if not source.is_file():
         raise InventoryError(f"no existe el fichero '{source}'")
     invalid = f"'{source}' no es una salida válida de 'icsagent ingest'"
@@ -53,6 +81,16 @@ def inventory(source: Path) -> dict:
             f"{CAPTURE_SCHEMA_VERSION}: vuelve a ejecutar 'icsagent ingest'"
         )
     try:
-        return build(capture)
+        return build(capture, declared)
     except (ValueError, KeyError, TypeError) as error:
         raise InventoryError(invalid) from error
+
+
+def draft_assets(source: Path, target: Path) -> None:
+    """Escribe un borrador de `activos.toml`. Nunca sobrescribe un fichero."""
+    text = draft(inventory(source))
+    try:
+        with target.open("x", encoding="utf-8") as handle:
+            handle.write(text)
+    except FileExistsError:
+        raise InventoryError(f"'{target}' ya existe: no se sobrescribe") from None
