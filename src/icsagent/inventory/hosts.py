@@ -103,6 +103,11 @@ def build_hosts(capture: dict, services: Iterable[Service]) -> list[dict]:
             unit_ids[record["src_ip"]].add(record["unit_id"])
             identities[record["src_ip"]].update(record["identity"] or {})
 
+    systems: dict[str, list[dict]] = defaultdict(list)
+    for item in capture["systems"]:
+        entry = {name: item[name] for name in ("source", "declared", "product", "frame")}
+        systems[item["ip"]].append(entry)
+
     hosts = []
     for ip in sorted(macs, key=sort_key):
         hosts.append(
@@ -114,6 +119,7 @@ def build_hosts(capture: dict, services: Iterable[Service]) -> list[dict]:
                 "labels": build_labels(roles.get(ip, [])),
                 "unit_ids": sorted(unit_ids[ip]),
                 "identity": identities[ip] or None,
+                "systems": systems.get(ip, []),
             }
         )
     return hosts

@@ -72,3 +72,13 @@ class TlsRecord:
     record_version: str | None = None
     handshake_version: str | None = None
     supported_versions: list[str] | None = None
+
+
+@dataclass(frozen=True)
+class DeclaredSystem:
+    ip: str | None
+    mac: str | None
+    source: str
+    declared: str
+    product: str | None
+    frame: int

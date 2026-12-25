@@ -26,7 +26,9 @@ La salida contiene tres tipos de registro:
 
 En la función Modbus 22, `values` son las máscaras AND y OR. En la 23, `address`, `quantity` y `values` describen la parte de escritura; la de lectura no se registra.
 
-El esquema de salida es la versión 2.
+`systems` recoge el sistema que cada equipo declara en NTLM, SMB o LLDP: `ip`, `mac` (solo en LLDP), `source`, `declared`, `product` y `frame`. `product` traduce la versión de NTLM a un nombre de Windows; escritorio y servidor comparten versión. Es texto no fiable, limitado a 255 caracteres. Sale de una segunda lectura de la captura, filtrada, porque NTLM viaja dentro de muchos protocolos.
+
+El esquema de salida es la versión 3.
 
 Un campo que no aparece en la captura vale `null`. No se deduce ni se rellena.
 

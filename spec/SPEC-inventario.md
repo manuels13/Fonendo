@@ -38,6 +38,7 @@ Las técnicas que justifican estos campos están en `docs/ideas/attack-ics.md`.
 |---|---|
 | `meta` | versión del esquema, SHA-256 de la captura, avisos heredados de `ingesta` |
 | `hosts` | IP, MAC vistas, subred, zona declarada o `null`, nombre y sistema según `activos.toml` o `null`, sistemas que declara el propio equipo, roles, etiquetas con su prueba, unit id que responden, identidad declarada por el propio equipo |
+| `other_systems` | equipos que declaran un sistema pero no aparecen en ninguna conversación, como los switches; la IP, si la hay, es la que ellos anuncian |
 | `links` | extremos, si se sabe cuál es el servidor (`oriented`), servicio, puerto, número de conversaciones, si hubo respuesta, cifrado (`true`, `false` o `null`), si cruza de subred o de zona |
 | `tls` | por conversación: versión negociada y estado del handshake |
 | `observations` | combinaciones llamativas, con los equipos y frames que las prueban |

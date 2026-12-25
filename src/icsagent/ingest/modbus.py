@@ -6,6 +6,7 @@ from dataclasses import replace
 
 from icsagent.ingest import ek
 from icsagent.ingest.modbus_names import FUNCTIONS, IDENTITY_OBJECTS, SUBFUNCTIONS
+from icsagent.ingest.text import clean
 from icsagent.models import ModbusRecord
 
 MAX_IDENTITY_LENGTH = 100
@@ -34,9 +35,7 @@ def _written_values(function: int, layer: dict) -> list[int] | None:
 
 
 def _clean(text: str) -> str:
-    """El texto lo controla el equipo: se quitan caracteres de control y se limita su tamaño."""
-    printable = "".join(c if c.isprintable() and c != "\ufffd" else " " for c in text)
-    return " ".join(printable.split())[:MAX_IDENTITY_LENGTH]
+    return clean(text, MAX_IDENTITY_LENGTH)
 
 
 def _identity(function: int, layer: dict) -> dict[str, str] | None:

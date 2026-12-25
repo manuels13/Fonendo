@@ -187,7 +187,7 @@ def test_cli_writes_the_inventory(tmp_path):
 
 @pytest.mark.parametrize(
     "content",
-    ["no es json", "[]", '{"meta": {"schema_version": 1}}', '{"meta": {"schema_version": 2}}'],
+    ["no es json", "[]", '{"meta": {"schema_version": 1}}', '{"meta": {"schema_version": 3}}'],
 )
 def test_invalid_input_gives_a_clear_message(tmp_path, capsys, content):
     source = tmp_path / "c.json"
@@ -237,3 +237,39 @@ def test_cli_result_does_not_mix_with_the_json(tmp_path, capsys):
     shown = capsys.readouterr()
     assert json.loads(shown.out)["meta"]["schema_version"] == 1
     assert shown.err.splitlines() == ["Correcto: 2 equipos (0 maestros Modbus, 0 esclavos Modbus)"]
+
+
+def declared(ip: str | None, **changes) -> dict:
+    record = {
+        "ip": ip,
+        "mac": None,
+        "source": "ntlm",
+        "declared": "5.1.2600",
+        "product": "Windows XP",
+        "frame": 7,
+    }
+    record.update(changes)
+    return record
+
+
+def test_declared_systems_go_to_their_host():
+    smb = declared("10.0.0.9", source="smb", declared="Windows 2002 2600", product=None)
+    result = build(capture([conversation(MASTER, PLC)], systems=[declared("10.0.0.9"), smb]))
+
+    systems = {host["ip"]: host["systems"] for host in result["hosts"]}
+    assert systems["10.0.0.9"] == [
+        {"source": "ntlm", "declared": "5.1.2600", "product": "Windows XP", "frame": 7},
+        {"source": "smb", "declared": "Windows 2002 2600", "product": None, "frame": 7},
+    ]
+    assert systems["10.0.0.20"] == []
+    assert result["other_systems"] == []
+
+
+@pytest.mark.parametrize("ip", [None, "10.0.0.250"])
+def test_system_without_a_seen_host_is_listed_apart(ip):
+    switch = declared(ip, mac="02:00:00:00:00:07", source="lldp", declared="SCALANCE")
+
+    result = build(capture([conversation(MASTER, PLC)], systems=[switch]))
+
+    assert result["other_systems"] == [switch]
+    assert ip not in [host["ip"] for host in result["hosts"]]

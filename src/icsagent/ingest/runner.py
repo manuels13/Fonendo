@@ -47,32 +47,59 @@ def build_command(tshark: str, capture: Path, modbus_ports: Sequence[int]) -> li
     return command
 
 
-def iter_packets(
-    tshark: str, capture: Path, modbus_ports: Sequence[int], warnings: list[str]
-) -> Iterator[dict]:
-    """Devuelve las capas de cada paquete. Añade a `warnings` los fallos no fatales."""
+def build_fields_command(
+    tshark: str, capture: Path, fields: Sequence[str], display_filter: str
+) -> list[str]:
+    command = [tshark, "-n", "-r", str(capture), "-Y", display_filter, "-T", "ek"]
+    for field in fields:
+        command += ["-e", field]
+    return command
+
+
+def _run(command: list[str], failures: list[str]) -> Iterator[dict]:
+    """Capas de cada paquete. Si tshark falla, añade el detalle a `failures` al terminar."""
     # stderr va a un fichero para que tshark no se bloquee si escribe mucho.
     # El perfil vacío evita que los ajustes de Wireshark del usuario cambien el resultado.
     with tempfile.TemporaryFile() as errors, tempfile.TemporaryDirectory() as profile:
         process = subprocess.Popen(
-            build_command(tshark, capture, modbus_ports),
+            command,
             env={**os.environ, "WIRESHARK_CONFIG_DIR": profile},
             stdout=subprocess.PIPE,
             stderr=errors,
             encoding="utf-8",
             errors="replace",
         )
-        count = 0
         with process:
             for line in process.stdout:
                 document = json.loads(line)
                 if "layers" in document:
-                    count += 1
                     yield document["layers"]
         if process.returncode:
             errors.seek(0)
-            detail = errors.read().decode("utf-8", "replace").strip()
-            if not count:
-                raise IngestError(f"tshark no pudo leer la captura: {detail}")
-            # El detalle de tshark incluye rutas locales: no va al JSON.
-            warnings.append("captura truncada o dañada: se procesó solo la parte legible")
+            failures.append(errors.read().decode("utf-8", "replace").strip())
+
+
+def iter_packets(
+    tshark: str, capture: Path, modbus_ports: Sequence[int], warnings: list[str]
+) -> Iterator[dict]:
+    """Devuelve las capas de cada paquete. Añade a `warnings` los fallos no fatales."""
+    failures: list[str] = []
+    count = 0
+    for layers in _run(build_command(tshark, capture, modbus_ports), failures):
+        count += 1
+        yield layers
+    if failures:
+        if not count:
+            raise IngestError(f"tshark no pudo leer la captura: {failures[0]}")
+        # El detalle de tshark incluye rutas locales: no va al JSON.
+        warnings.append("captura truncada o dañada: se procesó solo la parte legible")
+
+
+def iter_fields(
+    tshark: str, capture: Path, fields: Sequence[str], display_filter: str
+) -> Iterator[dict]:
+    """Solo los campos pedidos de los paquetes que pasan el filtro.
+
+    Se usa después de `iter_packets`, que ya avisa si la captura está dañada.
+    """
+    yield from _run(build_fields_command(tshark, capture, fields, display_filter), [])

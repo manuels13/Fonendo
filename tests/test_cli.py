@@ -13,7 +13,7 @@ def test_ingest_writes_meta(tmp_path, tshark):
     assert main(["ingest", str(capture), "--out", str(out)]) == 0
 
     meta = json.loads(out.read_text(encoding="utf-8"))["meta"]
-    assert meta["schema_version"] == 2
+    assert meta["schema_version"] == 3
     assert meta["file_name"] == "c.pcap"
     assert meta["packets"] == 3
     assert meta["duration_seconds"] == 0.02

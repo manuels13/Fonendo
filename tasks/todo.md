@@ -94,7 +94,7 @@ Una rama (`inventario`) y un commit por tarea.
 - [ ] El usuario revisa el inventario de `Plant1`
 
 ## 6. Sistema declarado
-- [ ] Bloque `systems` en `ingesta` y su paso a `hosts`
+- [x] Bloque `systems` en `ingesta` y su paso a `hosts`
 - Acepta: criterio 10; texto limpio y acotado; el switch SCALANCE de `Plant1` aparece; 100 000 paquetes en menos de 60 s
 - Verifica: `pytest tests/test_systems.py tests/test_inventory.py`
 - Ficheros: `ingest/systems.py`, `ingest/__init__.py`, `ingest/runner.py`, `inventory/hosts.py`, `tests/test_systems.py`
@@ -114,11 +114,19 @@ Una rama (`inventario`) y un commit por tarea.
 - Ficheros: `inventory/observations.py`, `inventory/__init__.py`, `tests/test_observations.py`
 - Depende de: 4, 5 y 7
 
-## 9. Comprobación final
+## 9. Rendimiento de `ingesta`
+- [ ] Pedir a `tshark` el detalle completo solo de los paquetes Modbus y TLS, y unos pocos campos del resto
+- Punto de partida: 57,7 s con 100 000 paquetes de `Plant1`; casi todo es el volcado de `tshark`
+- Acepta: 100 000 paquetes en menos de 40 s; el JSON de `Plant1`, de la captura Modbus y de las 21 del repositorio ITI no cambia
+- Verifica: todas las pruebas, comparación de los JSON de antes y después, y medición con 100 000 paquetes
+- Ficheros: `ingest/runner.py`, `ingest/__init__.py`, `ingest/conversations.py`, `ingest/ek.py`
+- Depende de: 6
+
+## 10. Comprobación final
 - [ ] Los doce criterios comprobados, con `Plant1` incluida, y README al día
 - Verifica: `pytest`, `ruff check .` y ejecución sobre `Plant1`
 - Ficheros: `README.md`, `tasks/todo.md`
-- Depende de: 8
+- Depende de: 8 y 9
 
 ### Punto de control E
 - [ ] El usuario revisa el módulo antes de unirlo a `main`

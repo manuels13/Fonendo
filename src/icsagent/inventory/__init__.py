@@ -9,7 +9,7 @@ from icsagent.inventory.services import orient
 from icsagent.inventory.tls import build_tls
 
 SCHEMA_VERSION = 1
-CAPTURE_SCHEMA_VERSION = 2
+CAPTURE_SCHEMA_VERSION = 3
 
 
 class InventoryError(Exception):
@@ -18,6 +18,8 @@ class InventoryError(Exception):
 
 def build(capture: dict) -> dict:
     services = list(orient(capture))
+    hosts = build_hosts(capture, services)
+    seen = {host["ip"] for host in hosts}
     meta = capture["meta"]
     return {
         "meta": {
@@ -27,7 +29,9 @@ def build(capture: dict) -> dict:
             "assumed_subnets": True,
             "warnings": list(meta["warnings"]),
         },
-        "hosts": build_hosts(capture, services),
+        "hosts": hosts,
+        # Se anuncian, pero no se les ha visto conversar: suelen ser switches.
+        "other_systems": [item for item in capture["systems"] if item["ip"] not in seen],
         "links": build_links(services),
         "tls": build_tls(capture, services),
     }
