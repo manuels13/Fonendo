@@ -70,3 +70,14 @@ def test_ingest_reports_the_result(tmp_path, capsys, tshark):
 
     first = capsys.readouterr().err.splitlines()[0]
     assert first == "Correcto: 3 paquetes, 1 conversación, 0 mensajes Modbus, 0 mensajes TLS"
+
+
+def test_json_given_as_a_capture_is_a_clear_error(tmp_path, capsys, tshark):
+    source = tmp_path / "captura.json"
+    source.write_text('{"meta": {}}', encoding="utf-8")
+
+    assert main(["ingest", str(source)]) == 1
+
+    shown = capsys.readouterr()
+    assert shown.out == ""
+    assert "no es una captura de red" in shown.err

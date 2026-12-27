@@ -8,7 +8,11 @@ import tempfile
 from collections.abc import Iterator, Sequence
 from pathlib import Path
 
+from icsagent.ingest import ek
+
 LAYERS = "frame eth ip ipv6 tcp udp mbtcp modbus tls"
+# Volcar capas enteras es lo más lento: solo se hace con los paquetes que lo necesitan.
+DETAILED = "mbtcp or modbus or tls"
 WINDOWS_DEFAULT = Path(r"C:\Program Files\Wireshark\tshark.exe")
 
 
@@ -39,18 +43,22 @@ def tshark_version(tshark: str) -> str:
     return words[2]
 
 
+def _decode_as(modbus_ports: Sequence[int]) -> list[str]:
+    return [part for port in modbus_ports for part in ("-d", f"tcp.port=={port},mbtcp")]
+
+
 def build_command(tshark: str, capture: Path, modbus_ports: Sequence[int]) -> list[str]:
     # -n desactiva la resolución de nombres: sin ella tshark podría consultar el DNS.
-    command = [tshark, "-n", "-r", str(capture), "-T", "ek", "-J", LAYERS]
-    for port in modbus_ports:
-        command += ["-d", f"tcp.port=={port},mbtcp"]
-    return command
+    command = [tshark, "-n", "-r", str(capture), "-Y", DETAILED, "-T", "ek", "-J", LAYERS]
+    return command + _decode_as(modbus_ports)
 
 
 def build_fields_command(
-    tshark: str, capture: Path, fields: Sequence[str], display_filter: str
+    tshark: str, capture: Path, fields: Sequence[str], display_filter: str | None = None
 ) -> list[str]:
-    command = [tshark, "-n", "-r", str(capture), "-Y", display_filter, "-T", "ek"]
+    command = [tshark, "-n", "-r", str(capture), "-T", "ek"]
+    if display_filter:
+        command += ["-Y", display_filter]
     for field in fields:
         command += ["-e", field]
     return command
@@ -82,17 +90,39 @@ def _run(command: list[str], failures: list[str]) -> Iterator[dict]:
 def iter_packets(
     tshark: str, capture: Path, modbus_ports: Sequence[int], warnings: list[str]
 ) -> Iterator[dict]:
-    """Devuelve las capas de cada paquete. Añade a `warnings` los fallos no fatales."""
+    """Devuelve las capas de cada paquete. Añade a `warnings` los fallos no fatales.
+
+    Une dos lecturas simultáneas: unos pocos campos de todos los paquetes y las capas enteras
+    de los que llevan Modbus o TLS. Las dos van en el orden de la captura.
+    """
     failures: list[str] = []
+    detail_failures: list[str] = []
+    basic = build_fields_command(tshark, capture, ek.BASIC_FIELDS) + _decode_as(modbus_ports)
+    details = _run(build_command(tshark, capture, modbus_ports), detail_failures)
+    detail = None
     count = 0
-    for layers in _run(build_command(tshark, capture, modbus_ports), failures):
+    for fields in _run(basic, failures):
+        # tshark también abre otros ficheros, como JSON, y los trata como un paquete sin hora.
+        if "frame_time_epoch" not in fields:
+            raise IngestError(f"'{capture}' no es una captura de red o no guarda la hora")
+        if not count:
+            detail = next(details, None)
         count += 1
-        yield layers
+        if detail and detail["frame"]["frame_frame_number"] == fields["frame_number"][0]:
+            yield detail
+            detail = next(details, None)
+        else:
+            yield ek.from_fields(fields)
     if failures:
         if not count:
             raise IngestError(f"tshark no pudo leer la captura: {failures[0]}")
         # El detalle de tshark incluye rutas locales: no va al JSON.
         warnings.append("captura truncada o dañada: se procesó solo la parte legible")
+
+    elif detail or detail_failures:
+        # Sin este control se perdería el Modbus sin avisar.
+        reason = "".join(detail_failures) or "las dos lecturas no coinciden"
+        raise IngestError(f"tshark no pudo leer el detalle de la captura: {reason}")
 
 
 def iter_fields(

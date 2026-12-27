@@ -1,5 +1,50 @@
 """Acceso común a las capas de la salida `-T ek` de tshark."""
 
+from datetime import UTC, datetime
+
+# Campos que se piden de todos los paquetes, por capa.
+_BASIC = {
+    "frame": ("number", "time_relative", "time_epoch", "cap_len", "len", "protocols"),
+    "eth": ("src", "dst"),
+    "ip": ("src", "dst"),
+    "ipv6": ("src", "dst"),
+    "tcp": ("stream", "srcport", "dstport", "len", "seq", "flags.syn", "flags.ack"),
+    "udp": ("stream", "srcport", "dstport", "length"),
+}
+BASIC_FIELDS = [f"{layer}.{name}" for layer, names in _BASIC.items() for name in names]
+BASIC_FIELDS.append("_ws.malformed")
+
+
+def _utc(epoch: str) -> str:
+    """'1700000000.123456789' -> '2023-11-14T22:13:20.123456789Z', como en las capas enteras."""
+    seconds, _, fraction = epoch.partition(".")
+    moment = datetime.fromtimestamp(int(seconds), UTC).strftime("%Y-%m-%dT%H:%M:%S")
+    return f"{moment}.{fraction:0<9}Z"
+
+
+def from_fields(fields: dict) -> dict:
+    """Da a los campos sueltos la forma de las capas enteras.
+
+    Si una cabecera se repite, como en un túnel, se conserva la más interna. En Ethernet, la
+    más externa, que es la del enlace capturado.
+    """
+    layers: dict = {}
+    for layer, names in _BASIC.items():
+        found = {}
+        for name in names:
+            key = f"{layer}_{name.replace('.', '_')}"
+            if key in fields:
+                found[f"{layer}_{key}"] = fields[key][0 if layer == "eth" else -1]
+        if found:
+            layers[layer] = found
+    layers["frame"]["frame_frame_time_epoch"] = _utc(layers["frame"]["frame_frame_time_epoch"])
+    for flag in ("tcp_tcp_flags_syn", "tcp_tcp_flags_ack"):
+        if flag in layers.get("tcp", {}):
+            layers["tcp"][flag] = layers["tcp"][flag] in ("True", "1")
+    if "_ws_malformed" in fields:
+        layers["_ws_malformed"] = {}
+    return layers
+
 
 def as_list(value) -> list:
     """tshark da un valor suelto si hay un elemento y una lista si hay varios."""

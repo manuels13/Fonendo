@@ -115,7 +115,7 @@ Una rama (`inventario`) y un commit por tarea.
 - Depende de: 4, 5 y 7
 
 ## 9. Rendimiento de `ingesta`
-- [ ] Pedir a `tshark` el detalle completo solo de los paquetes Modbus y TLS, y unos pocos campos del resto
+- [x] Pedir a `tshark` el detalle completo solo de los paquetes Modbus y TLS, y unos pocos campos del resto
 - Punto de partida: 57,7 s con 100 000 paquetes de `Plant1`; casi todo es el volcado de `tshark`
 - Acepta: 100 000 paquetes en menos de 40 s; el JSON de `Plant1`, de la captura Modbus y de las 21 del repositorio ITI no cambia
 - Verifica: todas las pruebas, comparación de los JSON de antes y después, y medición con 100 000 paquetes
