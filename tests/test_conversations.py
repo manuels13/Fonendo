@@ -1,7 +1,8 @@
 import pytest
-from scapy.all import DNS, DNSQR, ICMP, IP, TCP, UDP, Ether, wrpcap
+from scapy.all import DNS, DNSQR, ICMP, IP, TCP, UDP, Ether, ICMPv6DestUnreach, IPv6, wrpcap
 
 from icsagent.ingest import ek, ingest
+from icsagent.ingest.conversations import ConversationTable
 from tests.fixtures import pcaps
 
 
@@ -156,3 +157,55 @@ def test_impossible_time_does_not_stop_the_reading():
     fields = {"frame_number": ["1"], "frame_time_epoch": ["1099511627776.000000000"]}
 
     assert ek.from_fields(fields)["frame"]["frame_frame_time_epoch"] is None
+
+
+def fields(protocols: str, **values) -> dict:
+    """Campos sueltos de un paquete, tal como los da tshark."""
+    return {
+        "frame_number": ["1"],
+        "frame_time_epoch": ["1700000000.0"],
+        "frame_len": ["60"],
+        "frame_protocols": [protocols],
+        **{name: list(value) for name, value in values.items()},
+    }
+
+
+def test_unknown_payload_is_not_a_protocol():
+    table = ConversationTable()
+    table.add(
+        ek.from_fields(
+            fields(
+                "eth:ethertype:ip:udp:data",
+                ip_src=["10.0.0.9"],
+                ip_dst=["10.0.0.20"],
+                udp_stream=["0"],
+                udp_srcport=["5000"],
+                udp_dstport=["5001"],
+                udp_length=["12"],
+            )
+        )
+    )
+
+    (item,) = table.records()
+    assert (item.protocol, item.protocols, item.src_payload_bytes) == (None, [], 4)
+
+
+def test_inner_ethernet_of_a_tunnel_does_not_hide_the_captured_link():
+    layers = ek.from_fields(
+        fields(
+            "eth:ethertype:ip:udp:vxlan:eth:ethertype:ip:tcp",
+            eth_src=["02:00:00:00:00:01", "02:00:00:00:00:0a"],
+            eth_dst=["02:00:00:00:00:02", "02:00:00:00:00:0b"],
+        )
+    )
+
+    assert ek.macs(layers) == ("02:00:00:00:00:01", "02:00:00:00:00:02")
+
+
+def test_packet_quoted_inside_an_icmpv6_error_is_not_a_conversation(tmp_path, tshark):
+    quoted = IPv6(src="fd00::1", dst="fd00::2") / UDP(sport=5000, dport=5001) / b"hola"
+    error = Ether() / IPv6(src="fd00::2", dst="fd00::1") / ICMPv6DestUnreach() / quoted
+    capture = tmp_path / "c.pcap"
+    wrpcap(str(capture), [error])
+
+    assert ingest(capture)["conversations"] == []

@@ -1,4 +1,5 @@
 from icsagent.ingest import ingest
+from icsagent.ingest.tls import records
 from tests.fixtures import pcaps
 from tests.fixtures.pcaps import client_hello, server_hello, tls_record
 
@@ -78,3 +79,13 @@ def test_alert(tmp_path, tshark):
     _, alert = tls(tmp_path, session)
 
     assert (alert["content_type"], alert["handshake_type"]) == (21, None)
+
+
+def test_tls_carried_by_udp_is_left_out():
+    layers = {
+        "frame": {"frame_frame_protocols": "eth:ethertype:ip:udp:quic:tls"},
+        "udp": {"udp_udp_stream": "0"},
+        "tls": {"tls_tls_handshake_type": "1"},
+    }
+
+    assert records(layers) == []

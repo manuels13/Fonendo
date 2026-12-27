@@ -121,3 +121,14 @@ def test_tshark_never_resolves_names():
     ):
         assert "-n" in command
         assert "-i" not in command
+
+
+def test_order_lost_by_disordered_segments_is_reported(tmp_path, tshark):
+    session = modbus_session()
+    session.packets[3], session.packets[4] = session.packets[4], session.packets[3]
+
+    result = ingest(pcaps.write(tmp_path / "c.pcap", session))
+
+    # tshark toma por una retransmisión la orden que llega tarde y no la interpreta.
+    assert [message["transaction_id"] for message in result["modbus"]] == [2, 3]
+    assert result["meta"]["warnings"] == ["tráfico Modbus sin interpretar en los streams TCP: 0"]
