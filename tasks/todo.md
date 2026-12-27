@@ -123,7 +123,7 @@ Una rama (`inventario`) y un commit por tarea.
 - Depende de: 6
 
 ## 10. Comprobación final
-- [ ] Los doce criterios comprobados, con `Plant1` incluida, y README al día
+- [x] Los doce criterios comprobados, con `Plant1` incluida, y README al día
 - Verifica: `pytest`, `ruff check .` y ejecución sobre `Plant1`
 - Ficheros: `README.md`, `tasks/todo.md`
 - Depende de: 8 y 9
