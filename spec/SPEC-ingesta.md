@@ -10,8 +10,8 @@ La salida contiene tres tipos de registro:
 
 | Registro | Campos | Lo usa |
 |---|---|---|
-| `modbus` | frame, timestamp, stream TCP, IP y puerto de origen y destino, transaction id, unit id, código, nombre y subfunción de la función, petición o respuesta, frame de la petición asociada, dirección, cantidad, valores escritos, código de excepción | `inventario`, `deteccion` |
-| `conversations` | stream, protocolo de transporte, extremos, protocolo detectado, primer y último frame, paquetes, bytes, si se vio el SYN y el SYN-ACK | `inventario`, `deteccion` |
+| `modbus` | frame, timestamp, stream TCP, IP y puerto de origen y destino, transaction id, unit id, código, nombre y subfunción de la función, petición o respuesta, frame de la petición asociada, dirección, cantidad, valores escritos, código de excepción, identidad declarada por el equipo | `inventario`, `deteccion` |
+| `conversations` | stream, protocolo de transporte, extremos, protocolos detectados, primer y último frame y hora, MAC de cada extremo, paquetes, bytes, bytes de datos en cada sentido, si se vio el SYN y el SYN-ACK, y si quedó Modbus sin interpretar | `inventario`, `deteccion` |
 | `tls` | frame, stream, extremos, tipo de mensaje de handshake, versión de la capa de registro, versión del handshake, `supported_versions` | `inventario` |
 
 `tls` incluye también los ChangeCipherSpec y las alertas (`content_type` 20 y 21), necesarios para saber si el handshake se completó.
@@ -22,7 +22,13 @@ La salida contiene tres tipos de registro:
 
 `request_frame` puede ser incorrecto si un cliente tiene varias peticiones pendientes con el mismo transaction id.
 
+`identity` recoge lo que el equipo dice de sí mismo al responder a las funciones 17 (`server_id`) y 43/14 (`vendor_name`, `product_code`, `revision`…). Es texto no fiable: se quitan los caracteres de control y se limita a 100 caracteres por campo.
+
 En la función Modbus 22, `values` son las máscaras AND y OR. En la 23, `address`, `quantity` y `values` describen la parte de escritura; la de lectura no se registra.
+
+`systems` recoge el sistema que cada equipo declara en NTLM, SMB o LLDP: `ip`, `mac` (solo en LLDP), `source`, `declared`, `product` y `frame`. `product` traduce la versión de NTLM a un nombre de Windows; escritorio y servidor comparten versión. Es texto no fiable, limitado a 255 caracteres. Sale de una segunda lectura de la captura, filtrada, porque NTLM viaja dentro de muchos protocolos.
+
+El esquema de salida es la versión 3.
 
 Un campo que no aparece en la captura vale `null`. No se deduce ni se rellena.
 

@@ -1,18 +1,24 @@
 """Agrupa los paquetes TCP y UDP en conversaciones."""
 
+from collections.abc import Collection, Iterable
+
 from icsagent.ingest import ek
 from icsagent.models import Conversation
 
 NAMES = {"mbtcp": "modbus"}
 
 
-def _protocol(layers: dict, transport: str) -> str | None:
-    """Protocolo situado justo encima del transporte, o None si tshark no lo reconoce."""
+def _protocols(layers: dict, transport: str) -> list[str]:
+    """Protocolos reconocidos sobre el transporte, del más externo al más interno."""
     names = ek.protocols(layers)
     above = names[len(names) - names[::-1].index(transport) :]
-    if not above or above[0] == "data" or above[0].startswith("_ws"):
-        return None
-    return NAMES.get(above[0], above[0])
+    return [NAMES.get(n, n) for n in above if n != "data" and not n.startswith("_ws")]
+
+
+def _add_new(known: list[str], values: Iterable[str | None]) -> None:
+    for value in values:
+        if value is not None and value not in known:
+            known.append(value)
 
 
 class ConversationTable:
@@ -30,10 +36,12 @@ class ConversationTable:
             syn_ack = tcp["tcp_tcp_flags_syn"] and tcp["tcp_tcp_flags_ack"]
 
         number = ek.frame_number(layers)
+        time = layers["frame"]["frame_frame_time_epoch"]
+        ends = ek.endpoints(layers, transport)
+        sender = (ends["src_ip"], ends["src_port"])
         key = (transport, ek.stream(layers, transport))
         item = self._table.get(key)
         if item is None:
-            ends = ek.endpoints(layers, transport)
             if syn_ack:  # quien responde al SYN es el servidor
                 ends = {
                     "src_ip": ends["dst_ip"],
@@ -43,16 +51,39 @@ class ConversationTable:
                 }
             seen = False if transport == "tcp" else None
             item = Conversation(
-                transport, key[1], **ends, first_frame=number, syn_seen=seen, syn_ack_seen=seen
+                transport,
+                key[1],
+                **ends,
+                first_frame=number,
+                first_time=time,
+                syn_seen=seen,
+                syn_ack_seen=seen,
             )
             self._table[key] = item
 
-        item.protocol = item.protocol or _protocol(layers, transport)
+        source_mac, target_mac = ek.macs(layers)
+        payload = ek.payload_bytes(layers, transport)
+        if sender == (item.src_ip, item.src_port):
+            item.src_payload_bytes += payload
+        else:
+            item.dst_payload_bytes += payload
+            source_mac, target_mac = target_mac, source_mac
+        _add_new(item.src_macs, [source_mac])
+        _add_new(item.dst_macs, [target_mac])
+
+        _add_new(item.protocols, _protocols(layers, transport))
+        item.protocol = item.protocols[0] if item.protocols else None
         item.last_frame = number
+        item.last_time = time
         item.packets += 1
         item.bytes += int(layers["frame"]["frame_frame_len"])
         item.syn_seen = item.syn_seen or syn if transport == "tcp" else None
         item.syn_ack_seen = item.syn_ack_seen or syn_ack if transport == "tcp" else None
+
+    def mark_undissected(self, ports: Collection[int], streams: Collection[int]) -> None:
+        for (transport, stream), item in self._table.items():
+            if transport == "tcp" and {item.src_port, item.dst_port} & set(ports):
+                item.undissected = stream in streams
 
     def records(self) -> list[Conversation]:
         return sorted(self._table.values(), key=lambda item: item.first_frame)

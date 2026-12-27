@@ -113,7 +113,11 @@ def test_user_wireshark_profile_is_ignored(tmp_path, monkeypatch, tshark):
 
 
 def test_tshark_never_resolves_names():
-    command = runner.build_command("tshark", Path("c.pcap"), [5020])
+    capture = Path("c.pcap")
 
-    assert "-n" in command
-    assert "-i" not in command
+    for command in (
+        runner.build_command("tshark", capture, [5020]),
+        runner.build_fields_command("tshark", capture, ["frame.number"]),
+    ):
+        assert "-n" in command
+        assert "-i" not in command

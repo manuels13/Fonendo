@@ -42,3 +42,14 @@ SUBFUNCTIONS = {
     (43, 13): "CANopen General Reference",
     (43, 14): "Read Device Identification",
 }
+
+# Objetos de la función 43/14, "Read Device Identification".
+IDENTITY_OBJECTS = {
+    0: "vendor_name",
+    1: "product_code",
+    2: "revision",
+    3: "vendor_url",
+    4: "product_name",
+    5: "model_name",
+    6: "user_application_name",
+}

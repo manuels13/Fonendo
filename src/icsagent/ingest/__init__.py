@@ -5,10 +5,10 @@ from collections.abc import Collection, Iterable, Sequence
 from dataclasses import asdict
 from pathlib import Path
 
-from icsagent.ingest import modbus, runner, tls
+from icsagent.ingest import modbus, runner, systems, tls
 from icsagent.ingest.conversations import ConversationTable
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 3
 MODBUS_PORT = 502
 
 
@@ -34,7 +34,9 @@ def normalize(packets: Iterable[dict], ports: Collection[int], warnings: list[st
         warnings.append(f"paquetes capturados a medias: {truncated}")
     if malformed:
         warnings.append(f"paquetes mal formados: {malformed}")
-    if incomplete := coverage.incomplete_streams():
+    incomplete = coverage.incomplete_streams()
+    conversations.mark_undissected(ports, incomplete)
+    if incomplete:
         streams = ", ".join(map(str, incomplete))
         warnings.append(f"tráfico Modbus sin interpretar en los streams TCP: {streams}")
     return {
@@ -59,6 +61,8 @@ def ingest(capture: Path, tshark: str | None = None, modbus_ports: Sequence[int]
     warnings: list[str] = []
     packets = runner.iter_packets(executable, capture, modbus_ports, warnings)
     result = normalize(packets, {MODBUS_PORT, *modbus_ports}, warnings)
+    declared = runner.iter_fields(executable, capture, systems.FIELDS, systems.FILTER)
+    result["systems"] = [asdict(item) for item in systems.records(declared)]
     return {
         "meta": {
             "schema_version": SCHEMA_VERSION,

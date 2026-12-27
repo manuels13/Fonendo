@@ -1,4 +1,6 @@
-# Plan de implementación: ingesta
+# Planes de implementación
+
+# Ingesta (terminado)
 
 Spec: `spec/SPEC-ingesta.md`. Tareas: `tasks/todo.md`.
 
@@ -36,3 +38,27 @@ Las tareas 4 y 5 dependen de la 2, no de la 3.
 ## Preguntas abiertas
 
 Ninguna.
+
+# Inventario
+
+Spec: `spec/SPEC-inventario.md`. Motivos: `docs/ideas/attack-ics.md`.
+
+## Enfoque
+
+Primero se completa `ingesta`, porque todo lo demás depende de sus campos. Después `inventario` crece por partes que ya se pueden ejecutar: equipos, etiquetas, conexiones, activos y observaciones.
+
+## Decisiones
+
+- **`inventario` es una función pura** de JSON a JSON. Sus pruebas no necesitan `tshark` y son rápidas.
+- **Las etiquetas salen de una tabla de datos**, no de condiciones repartidas por el código.
+- **Orientar cliente y servidor se hace en un solo sitio**, porque de ello dependen roles, etiquetas y conexiones.
+- **El esquema de `ingesta` pasa a la versión 2.** `inventario` rechaza las versiones que no conoce.
+
+## Riesgos
+
+| Riesgo | Impacto | Mitigación |
+|---|---|---|
+| Más de la mitad de las conversaciones de `Plant1` empiezan a medias, sin SYN | Alto | Orientar por puerto conocido; probarlo en la tarea 3 |
+| Los campos nuevos ralentizan la ingesta (36,5 s medidos, límite 60) | Medio | Medir de nuevo en la tarea 1 |
+| El texto de identidad trae caracteres de control o instrucciones para el LLM | Medio | Limpiarlo y limitar su longitud en la tarea 2 |
+| Cámaras, impresoras y teléfonos solo se prueban con tráfico sintético | Bajo | Decirlo en el README |

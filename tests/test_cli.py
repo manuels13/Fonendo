@@ -13,7 +13,7 @@ def test_ingest_writes_meta(tmp_path, tshark):
     assert main(["ingest", str(capture), "--out", str(out)]) == 0
 
     meta = json.loads(out.read_text(encoding="utf-8"))["meta"]
-    assert meta["schema_version"] == 1
+    assert meta["schema_version"] == 3
     assert meta["file_name"] == "c.pcap"
     assert meta["packets"] == 3
     assert meta["duration_seconds"] == 0.02
@@ -61,3 +61,23 @@ def test_screen_output_works_on_limited_consoles(tmp_path, monkeypatch, tshark):
 
     console.seek(0)
     assert json.load(console)["meta"]["file_name"] == "planta_Ω.pcap"
+
+
+def test_ingest_reports_the_result(tmp_path, capsys, tshark):
+    capture = pcaps.write(tmp_path / "c.pcap", pcaps.TcpSession().handshake())
+
+    main(["ingest", str(capture), "--out", str(tmp_path / "c.json")])
+
+    first = capsys.readouterr().err.splitlines()[0]
+    assert first == "Correcto: 3 paquetes, 1 conversación, 0 mensajes Modbus, 0 mensajes TLS"
+
+
+def test_json_given_as_a_capture_is_a_clear_error(tmp_path, capsys, tshark):
+    source = tmp_path / "captura.json"
+    source.write_text('{"meta": {}}', encoding="utf-8")
+
+    assert main(["ingest", str(source)]) == 1
+
+    shown = capsys.readouterr()
+    assert shown.out == ""
+    assert "no es una captura de red" in shown.err

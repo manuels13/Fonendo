@@ -7,6 +7,7 @@ from pathlib import Path
 
 from icsagent.ingest import ingest
 from icsagent.ingest.runner import IngestError
+from icsagent.inventory import InventoryError, draft_assets, inventory
 
 
 def _port(text: str) -> int:
@@ -16,12 +17,49 @@ def _port(text: str) -> int:
     return port
 
 
+def _count(number: int, singular: str, plural: str) -> str:
+    return f"{number} {singular if number == 1 else plural}"
+
+
+def _ingest_summary(document: dict) -> str:
+    return ", ".join(
+        [
+            _count(document["meta"]["packets"], "paquete", "paquetes"),
+            _count(len(document["conversations"]), "conversación", "conversaciones"),
+            _count(len(document["modbus"]), "mensaje Modbus", "mensajes Modbus"),
+            _count(len(document["tls"]), "mensaje TLS", "mensajes TLS"),
+        ]
+    )
+
+
+def _inventory_summary(document: dict) -> str:
+    hosts = document["hosts"]
+
+    def with_role(name: str) -> int:
+        return sum(any(role["role"] == name for role in host["roles"]) for host in hosts)
+
+    masters = _count(with_role("master"), "maestro Modbus", "maestros Modbus")
+    slaves = _count(with_role("slave"), "esclavo Modbus", "esclavos Modbus")
+    observations = _count(len(document["observations"]), "observación", "observaciones")
+    return f"{_count(len(hosts), 'equipo', 'equipos')} ({masters}, {slaves}), {observations}"
+
+
+def _report(summary: str, warnings: list[str], out: Path | None) -> None:
+    """Muestra el resultado por stderr, para no mezclarlo con el JSON de la salida."""
+    status = "Correcto, con avisos" if warnings else "Correcto"
+    print(f"{status}: {summary}", file=sys.stderr)
+    for warning in warnings:
+        print(f"  aviso: {warning}", file=sys.stderr)
+    if out:
+        print(f"Guardado en {out}", file=sys.stderr)
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="icsagent", description="Auditoría pasiva de redes ICS.")
     commands = parser.add_subparsers(dest="command", required=True)
+
     command = commands.add_parser("ingest", help="convierte una captura en JSON")
-    command.add_argument("capture", type=Path, help="fichero .pcap o .pcapng")
-    command.add_argument("--out", type=Path, help="fichero de salida (por defecto, pantalla)")
+    command.add_argument("source", metavar="captura", type=Path, help="fichero .pcap o .pcapng")
     command.add_argument("--tshark", help="ruta del ejecutable tshark")
     command.add_argument(
         "--modbus-port",
@@ -30,22 +68,61 @@ def _parser() -> argparse.ArgumentParser:
         default=[],
         help="puerto Modbus adicional al 502 (se puede repetir)",
     )
+    command.set_defaults(
+        run=lambda args: ingest(args.source, tshark=args.tshark, modbus_ports=args.modbus_port),
+        summary=_ingest_summary,
+    )
+
+    command = commands.add_parser("inventory", help="lista los equipos y sus papeles")
+    command.add_argument("source", metavar="json", type=Path, help="salida de 'icsagent ingest'")
+    command.add_argument("--assets", type=Path, help="activos.toml con lo que declara el usuario")
+    command.add_argument(
+        "--draft-assets",
+        metavar="FICHERO",
+        type=Path,
+        help="escribe un borrador de activos.toml con lo observado y termina",
+    )
+    command.set_defaults(
+        run=lambda args: inventory(args.source, args.assets), summary=_inventory_summary
+    )
+
+    parser.set_defaults(assets=None, draft_assets=None)
+    for command in commands.choices.values():
+        command.add_argument("--out", type=Path, help="fichero de salida (por defecto, pantalla)")
     return parser
+
+
+def _same_file(first: Path, second: Path) -> bool:
+    return first.exists() and second.exists() and first.samefile(second)
+
+
+def _write_draft(args: argparse.Namespace) -> None:
+    if args.assets or args.out:
+        raise InventoryError("--draft-assets no se combina con --assets ni con --out")
+    draft_assets(args.source, args.draft_assets)
+    print(f"Borrador guardado en {args.draft_assets}", file=sys.stderr)
+    print("Revísalo y úsalo con --assets: hasta entonces no declara nada", file=sys.stderr)
 
 
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
-        if args.out and args.out.exists() and args.out.samefile(args.capture):
-            raise IngestError("la salida no puede sobrescribir la captura")
-        document = ingest(args.capture, tshark=args.tshark, modbus_ports=args.modbus_port)
+        if args.draft_assets:
+            _write_draft(args)
+            return 0
+        inputs = [path for path in (args.source, args.assets) if path]
+        if args.out and any(_same_file(args.out, path) for path in inputs):
+            print("error: la salida no puede sobrescribir la entrada", file=sys.stderr)
+            return 1
+        document = args.run(args)
         # En pantalla se escapan los caracteres que la consola podría no admitir.
         text = json.dumps(document, indent=2, ensure_ascii=not args.out) + "\n"
         if args.out:
             args.out.write_text(text, encoding="utf-8")
         else:
             sys.stdout.write(text)
-    except (IngestError, OSError) as error:
+        _report(args.summary(document), document["meta"]["warnings"], args.out)
+    except (IngestError, InventoryError, OSError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
     return 0
