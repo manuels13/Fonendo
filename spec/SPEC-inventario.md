@@ -71,6 +71,8 @@ Solo cuentan los servidores que responden con datos y los protocolos que `tshark
 3. `cross_zone_control`: protocolo industrial entre zonas declaradas distintas.
 4. `it_ot_direct`: cualquier conversación con respuesta entre un equipo de IT y uno de OT, sin pasar por la DMZ.
 
+Solo cuentan los servicios cuyo protocolo se ha reconocido, salvo en `it_ot_direct`, que vale para cualquiera. Una orden industrial cuenta aunque no se vea la respuesta; `answered` lo indica.
+
 Una observación describe lo que se ve; no dice si es indebido. Un acceso remoto puede venir de un servidor de salto legítimo.
 
 ### TLS

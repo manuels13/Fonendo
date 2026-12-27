@@ -7,6 +7,7 @@ from icsagent.inventory.assets import Assets, draft, load
 from icsagent.inventory.errors import InventoryError
 from icsagent.inventory.hosts import build_hosts
 from icsagent.inventory.links import build_links
+from icsagent.inventory.observations import build_observations
 from icsagent.inventory.services import orient
 from icsagent.inventory.tls import build_tls
 
@@ -17,18 +18,14 @@ CAPTURE_SCHEMA_VERSION = 3
 __all__ = ["InventoryError", "build", "draft_assets", "inventory"]
 
 
-def _zone_warnings(assets: Assets, hosts: list[dict], links: list[dict]) -> list[str]:
+def _zone_warnings(assets: Assets, hosts: list[dict], observations: list[dict]) -> list[str]:
     if not assets.zones:
         return []
     warnings = []
     without_zone = sum(host["zone"] is None for host in hosts)
     if without_zone:
         warnings.append(f"equipos sin zona declarada: {without_zone}")
-    direct = any(
-        link["answered"]
-        and {assets.zone(link["source_ip"]), assets.zone(link["target_ip"])} == {"IT", "OT"}
-        for link in links
-    )
+    direct = any(item["type"] == "it_ot_direct" for item in observations)
     if {"IT", "OT"} <= set(assets.zones.values()) and not direct:
         warnings.append(
             "no se ve tráfico directo entre IT y OT, pero eso no demuestra que estén "
@@ -43,6 +40,7 @@ def build(capture: dict, assets: Assets | None = None) -> dict:
     services = list(orient(capture))
     hosts = build_hosts(capture, services, assets)
     links = build_links(services, assets)
+    observations = build_observations(hosts, links, assets)
     seen = {host["ip"] for host in hosts}
     meta = capture["meta"]
     return {
@@ -53,7 +51,7 @@ def build(capture: dict, assets: Assets | None = None) -> dict:
             # Sin subred declarada se supone /24, o /64 en IPv6.
             "assumed_subnets": declared is None
             or any(assets.declared_subnet(ip) is None for ip in seen),
-            "warnings": [*meta["warnings"], *_zone_warnings(assets, hosts, links)],
+            "warnings": [*meta["warnings"], *_zone_warnings(assets, hosts, observations)],
         },
         "declared": declared,
         "hosts": hosts,
@@ -61,6 +59,7 @@ def build(capture: dict, assets: Assets | None = None) -> dict:
         "other_systems": [item for item in capture["systems"] if item["ip"] not in seen],
         "links": links,
         "tls": build_tls(capture, services),
+        "observations": observations,
     }
 
 

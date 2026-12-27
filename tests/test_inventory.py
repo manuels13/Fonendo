@@ -222,7 +222,7 @@ def test_cli_reports_the_result(tmp_path, capsys):
     shown = capsys.readouterr()
     assert shown.out == ""
     assert shown.err.splitlines() == [
-        "Correcto, con avisos: 2 equipos (1 maestro Modbus, 1 esclavo Modbus)",
+        "Correcto, con avisos: 2 equipos (1 maestro Modbus, 1 esclavo Modbus), 0 observaciones",
         "  aviso: paquetes mal formados: 2",
         f"Guardado en {out}",
     ]
@@ -236,7 +236,9 @@ def test_cli_result_does_not_mix_with_the_json(tmp_path, capsys):
 
     shown = capsys.readouterr()
     assert json.loads(shown.out)["meta"]["schema_version"] == 1
-    assert shown.err.splitlines() == ["Correcto: 2 equipos (0 maestros Modbus, 0 esclavos Modbus)"]
+    assert shown.err.splitlines() == [
+        "Correcto: 2 equipos (0 maestros Modbus, 0 esclavos Modbus), 0 observaciones"
+    ]
 
 
 def declared(ip: str | None, **changes) -> dict:

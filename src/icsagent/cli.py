@@ -40,7 +40,8 @@ def _inventory_summary(document: dict) -> str:
 
     masters = _count(with_role("master"), "maestro Modbus", "maestros Modbus")
     slaves = _count(with_role("slave"), "esclavo Modbus", "esclavos Modbus")
-    return f"{_count(len(hosts), 'equipo', 'equipos')} ({masters}, {slaves})"
+    observations = _count(len(document["observations"]), "observación", "observaciones")
+    return f"{_count(len(hosts), 'equipo', 'equipos')} ({masters}, {slaves}), {observations}"
 
 
 def _report(summary: str, warnings: list[str], out: Path | None) -> None:

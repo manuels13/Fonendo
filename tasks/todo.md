@@ -108,7 +108,7 @@ Una rama (`inventario`) y un commit por tarea.
 - Depende de: 3
 
 ## 8. Observaciones
-- [ ] Las cuatro combinaciones de la spec
+- [x] Las cuatro combinaciones de la spec
 - Acepta: criterios 3 y 11
 - Verifica: `pytest tests/test_observations.py`
 - Ficheros: `inventory/observations.py`, `inventory/__init__.py`, `tests/test_observations.py`
