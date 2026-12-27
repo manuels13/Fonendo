@@ -108,30 +108,86 @@ def test_repeated_connections_give_one_role():
 
 def test_macs_and_the_addresses_that_share_them():
     router = "02:00:00:00:00:01"
-    found = hosts(
-        [
-            conversation("192.168.1.5:50000", PLC, src_macs=[router], dst_macs=["02:aa"]),
-            conversation("192.168.1.6:50000", PLC, src_macs=[router], dst_macs=["02:bb"]),
-        ]
+    result = build(
+        capture(
+            [
+                conversation("192.168.1.10:50000", PLC, src_macs=[router], dst_macs=["02:aa"]),
+                conversation("192.168.1.6:50000", PLC, src_macs=[router], dst_macs=["02:bb"]),
+            ]
+        )
     )
 
-    assert found["192.168.1.5"]["macs"] == [{"mac": router, "shared_with": ["192.168.1.6"]}]
-    assert found["10.0.0.20"]["macs"] == [
-        {"mac": "02:aa", "shared_with": []},
-        {"mac": "02:bb", "shared_with": []},
+    assert {host["ip"]: host["macs"] for host in result["hosts"]} == {
+        "10.0.0.20": ["02:aa", "02:bb"],
+        "192.168.1.6": [router],
+        "192.168.1.10": [router],
+    }
+    assert result["shared_macs"] == [{"mac": router, "ips": ["192.168.1.6", "192.168.1.10"]}]
+
+
+@pytest.mark.parametrize("other", ["fd00::1", "fe80::1", "169.254.3.4"])
+def test_normal_addresses_of_one_machine_do_not_count_as_sharing(other):
+    mac = "02:00:00:00:00:01"
+    pairs = [
+        conversation(MASTER, PLC, src_macs=[mac]),
+        conversation(f"{other}:50000", PLC, src_macs=[mac]),
+    ]
+
+    assert build(capture(pairs))["shared_macs"] == []
+
+
+def test_inventory_grows_in_proportion_to_the_hosts_behind_a_router():
+    pairs = [
+        conversation(MASTER, f"20.0.{n // 250}.{n % 250 + 1}:443", stream=n, dst_macs=["02:aa"])
+        for n in range(1000)
+    ]
+
+    assert len(json.dumps(build(capture(pairs)))) < 3_000_000
+
+
+def test_address_that_never_sent_anything_is_marked():
+    silent = conversation(MASTER, PLC, dst_packets=0, dst_payload_bytes=0, syn_ack_seen=False)
+    closed = conversation(MASTER, "10.0.0.21:502", dst_packets=1, dst_payload_bytes=0)
+
+    found = hosts([silent, closed])
+
+    assert {ip: host["seen_sending"] for ip, host in found.items()} == {
+        "10.0.0.9": True,
+        "10.0.0.20": False,
+        "10.0.0.21": True,
+    }
+
+
+def test_cli_counts_silent_addresses_apart(tmp_path, capsys):
+    source = tmp_path / "c.json"
+    scan = [
+        conversation(MASTER, f"10.0.0.{n}:502", stream=n, dst_packets=0, dst_payload_bytes=0)
+        for n in range(20, 50)
+    ]
+    source.write_text(json.dumps(capture(scan)), encoding="utf-8")
+
+    main(["inventory", str(source)])
+
+    assert capsys.readouterr().err.splitlines() == [
+        "Correcto: 1 equipo (0 maestros Modbus, 0 esclavos Modbus), 0 observaciones, "
+        "30 direcciones que no respondieron"
     ]
 
 
-def test_ipv4_and_ipv6_of_one_machine_are_not_compared():
-    mac = "02:00:00:00:00:01"
-    found = hosts(
-        [
-            conversation(MASTER, PLC, src_macs=[mac]),
-            conversation("fe80::1:50000", "fe80::2:502", src_macs=[mac]),
-        ]
-    )
+def test_client_role_needs_data_from_the_client():
+    greeting = conversation(MASTER, "10.0.0.30:21", protocols=["ftp"], src_payload_bytes=0)
 
-    assert found["10.0.0.9"]["macs"] == [{"mac": mac, "shared_with": []}]
+    found = hosts([greeting])
+
+    assert roles(found["10.0.0.9"]) == []
+    assert roles(found["10.0.0.30"]) == [("server", "ftp", 21)]
+
+
+def test_role_keeps_the_earliest_frame():
+    later = conversation("10.0.0.9:50001", "10.0.0.30:22", protocols=["ssh"], first_frame=8)
+    earlier = conversation("10.0.0.9:50002", "10.0.0.30:22", protocols=["ssh"], first_frame=3)
+
+    assert hosts([later, earlier])["10.0.0.30"]["roles"][0]["frame"] == 3
 
 
 def test_multicast_and_broadcast_are_not_hosts():
@@ -148,7 +204,7 @@ def test_multicast_and_broadcast_are_not_hosts():
     assert list(found) == ["10.0.0.9"]
 
 
-def test_identity_is_merged_from_every_answer():
+def test_identity_is_merged_from_every_answer_of_one_unit():
     found = hosts(
         [conversation(MASTER, PLC)],
         [
@@ -157,8 +213,27 @@ def test_identity_is_merged_from_every_answer():
         ],
     )
 
-    assert found["10.0.0.20"]["identity"] == {"vendor_name": "Schneider", "revision": "v2.5"}
-    assert found["10.0.0.9"]["identity"] is None
+    assert found["10.0.0.20"]["identities"] == [
+        {"unit_id": 1, "declared": {"vendor_name": "Schneider", "revision": "v2.5"}}
+    ]
+    assert found["10.0.0.9"]["identities"] == []
+
+
+def test_devices_behind_a_gateway_keep_their_own_identity():
+    first = {"vendor_name": "ACME", "product_code": "A1", "revision": "1.0"}
+    second = {"vendor_name": "OTRO", "revision": "9.9"}
+    found = hosts(
+        [conversation(MASTER, PLC)],
+        [
+            modbus(PLC, MASTER, request=False, unit_id=2, identity=second),
+            modbus(PLC, MASTER, request=False, unit_id=1, identity=first),
+        ],
+    )
+
+    assert found["10.0.0.20"]["identities"] == [
+        {"unit_id": 1, "declared": first},
+        {"unit_id": 2, "declared": second},
+    ]
 
 
 def test_subnets_are_assumed_and_say_so():
@@ -187,7 +262,7 @@ def test_cli_writes_the_inventory(tmp_path):
 
 @pytest.mark.parametrize(
     "content",
-    ["no es json", "[]", '{"meta": {"schema_version": 1}}', '{"meta": {"schema_version": 3}}'],
+    ["no es json", "[]", '{"meta": {"schema_version": 1}}', '{"meta": {"schema_version": 4}}'],
 )
 def test_invalid_input_gives_a_clear_message(tmp_path, capsys, content):
     source = tmp_path / "c.json"

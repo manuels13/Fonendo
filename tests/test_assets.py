@@ -222,3 +222,15 @@ def test_draft_is_not_combined_with_other_outputs(tmp_path, source, option):
 
     assert code == 1
     assert not path.exists()
+
+
+def test_draft_ignores_addresses_that_never_answered(tmp_path):
+    source, path = tmp_path / "c.json", tmp_path / "activos.toml"
+    silent = conversation(f"{MASTER}:50000", "10.7.0.1:502", dst_packets=0, dst_payload_bytes=0)
+    source.write_text(json.dumps(capture([silent])), encoding="utf-8")
+
+    main(["inventory", str(source), "--draft-assets", str(path)])
+
+    text = path.read_text(encoding="utf-8")
+    assert '"10.0.0.0/24"  equipos: 1' in text
+    assert "10.7.0" not in text

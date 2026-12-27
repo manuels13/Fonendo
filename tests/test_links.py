@@ -155,3 +155,27 @@ def test_tls_version_and_handshake(messages, version, handshake):
 
 def test_conversation_without_tls_is_not_listed():
     assert build(capture([conversation(CLIENT, SERVER)]))["tls"] == []
+
+
+def test_one_answer_is_enough_for_the_link_to_be_answered():
+    silent = conversation(CLIENT, "10.0.0.30:443", dst_payload_bytes=0)
+    answered = conversation("10.0.0.9:50001", "10.0.0.30:443", stream=1)
+
+    (link,) = links(silent, answered)
+
+    assert link["answered"] is True
+
+
+def test_last_server_hello_gives_the_version():
+    second = tls_message(SERVER, CLIENT, handshake_type=2, handshake_version="0x0303", frame=9)
+    talk = conversation(CLIENT, SERVER, protocols=["tls"])
+
+    (session,) = build(capture([talk], tls=[HELLO, ANSWER_10, second]))["tls"]
+
+    assert session["version"] == "TLS 1.2"
+
+
+def test_tls_inside_udp_is_not_mixed_with_a_tcp_stream():
+    quic = conversation(CLIENT, SERVER, transport="udp", protocols=["quic", "tls"])
+
+    assert build(capture([quic], tls=[HELLO]))["tls"] == []

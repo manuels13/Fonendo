@@ -64,8 +64,10 @@ class ConversationTable:
         source_mac, target_mac = ek.macs(layers)
         payload = ek.payload_bytes(layers, transport)
         if sender == (item.src_ip, item.src_port):
+            item.src_packets += 1
             item.src_payload_bytes += payload
         else:
+            item.dst_packets += 1
             item.dst_payload_bytes += payload
             source_mac, target_mac = target_mac, source_mac
         _add_new(item.src_macs, [source_mac])

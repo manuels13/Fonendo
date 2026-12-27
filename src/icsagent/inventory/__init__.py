@@ -5,14 +5,14 @@ from pathlib import Path
 
 from icsagent.inventory.assets import Assets, draft, load
 from icsagent.inventory.errors import InventoryError
-from icsagent.inventory.hosts import build_hosts
+from icsagent.inventory.hosts import build_hosts, build_shared_macs
 from icsagent.inventory.links import build_links
 from icsagent.inventory.observations import build_observations
 from icsagent.inventory.services import orient
 from icsagent.inventory.tls import build_tls
 
 SCHEMA_VERSION = 1
-CAPTURE_SCHEMA_VERSION = 3
+CAPTURE_SCHEMA_VERSION = 4
 
 
 __all__ = ["InventoryError", "build", "draft_assets", "inventory"]
@@ -22,7 +22,7 @@ def _zone_warnings(assets: Assets, hosts: list[dict], observations: list[dict]) 
     if not assets.zones:
         return []
     warnings = []
-    without_zone = sum(host["zone"] is None for host in hosts)
+    without_zone = sum(host["zone"] is None and host["seen_sending"] for host in hosts)
     if without_zone:
         warnings.append(f"equipos sin zona declarada: {without_zone}")
     direct = any(item["type"] == "it_ot_direct" for item in observations)
@@ -55,6 +55,7 @@ def build(capture: dict, assets: Assets | None = None) -> dict:
         },
         "declared": declared,
         "hosts": hosts,
+        "shared_macs": build_shared_macs(hosts),
         # Se anuncian, pero no se les ha visto conversar: suelen ser switches.
         "other_systems": [item for item in capture["systems"] if item["ip"] not in seen],
         "links": links,

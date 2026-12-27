@@ -1,7 +1,7 @@
 import pytest
 from scapy.all import DNS, DNSQR, ICMP, IP, TCP, UDP, Ether, wrpcap
 
-from icsagent.ingest import ingest
+from icsagent.ingest import ek, ingest
 from tests.fixtures import pcaps
 
 
@@ -30,6 +30,8 @@ def test_modbus_conversation(tmp_path, tshark):
             "src_macs": ["02:00:00:00:00:01"],
             "dst_macs": ["02:00:00:00:00:02"],
             "packets": 4,
+            "src_packets": 3,
+            "dst_packets": 1,
             "bytes": 54 * 3 + 66,
             "src_payload_bytes": 12,
             "dst_payload_bytes": 0,
@@ -129,3 +131,28 @@ def test_undissected_modbus_is_marked(tmp_path, tshark):
     records = conversations(tmp_path, split, whole)
 
     assert [record["undissected"] for record in records] == [True, False]
+
+
+def test_reset_counts_as_a_packet_from_the_other_side(tmp_path, tshark):
+    session = pcaps.TcpSession()
+    session._add(session.client, "S")
+    session._add(session.server, "RA")
+
+    (item,) = conversations(tmp_path, session)
+
+    assert (item["src_packets"], item["dst_packets"]) == (1, 1)
+
+
+def test_sides_are_right_when_the_capture_starts_with_the_answer(tmp_path, tshark):
+    session = pcaps.TcpSession()
+    session._add(session.server, "SA")
+
+    (item,) = conversations(tmp_path, session)
+
+    assert (item["src_ip"], item["src_packets"], item["dst_packets"]) == ("10.0.0.9", 0, 1)
+
+
+def test_impossible_time_does_not_stop_the_reading():
+    fields = {"frame_number": ["1"], "frame_time_epoch": ["1099511627776.000000000"]}
+
+    assert ek.from_fields(fields)["frame"]["frame_frame_time_epoch"] is None

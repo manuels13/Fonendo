@@ -23,6 +23,7 @@ icsagent inventory captura.json --draft-assets activos.toml
 | `protocols`: todos los protocolos vistos sobre el transporte | `protocol` da `tpkt` tanto para S7 como para MMS y escritorio remoto |
 | `src_payload_bytes`, `dst_payload_bytes` | Saber si el servidor respondió. Sin esto, un escaneo del puerto 502 parecería un PLC |
 | `first_time`, `last_time` | Reconocer escaneos (T0846.001) y ordenar los hechos |
+| `src_packets`, `dst_packets` | Distinguir un equipo de una dirección a la que solo se ha llamado, como en un escaneo |
 | `src_macs`, `dst_macs` | Reconocer suplantaciones (T0830) y maestros nuevos |
 | `undissected` | `true` si hubo tráfico Modbus que `tshark` no interpretó. Hoy solo consta en el texto de un aviso |
 
@@ -38,7 +39,8 @@ Las técnicas que justifican estos campos están en `docs/ideas/attack-ics.md`.
 |---|---|
 | `meta` | versión del esquema, SHA-256 de la captura, avisos heredados de `ingesta` |
 | `declared` | lo que dice `activos.toml`, o `null` si no se usa. En las listas, `null` es "no declarado" y `[]`, "ninguno" |
-| `hosts` | IP, MAC vistas, subred, zona declarada o `null`, nombre y sistema según `activos.toml` o `null`, sistemas que declara el propio equipo, roles, etiquetas con su prueba, unit id que responden, identidad declarada por el propio equipo |
+| `hosts` | IP, si se le ha visto enviar algo (`seen_sending`), MAC vistas, subred, zona declarada o `null`, nombre y sistema según `activos.toml` o `null`, sistemas que declara el propio equipo, roles, etiquetas con su prueba, unit id que responden, identidad que declara cada unit id (detrás de una pasarela hay varios equipos con la misma IP) |
+| `shared_macs` | MAC que comparten varias IP |
 | `other_systems` | equipos que declaran un sistema pero no aparecen en ninguna conversación, como los switches; la IP, si la hay, es la que ellos anuncian |
 | `links` | extremos, si se sabe cuál es el servidor (`oriented`), servicio, puerto, número de conversaciones, si hubo respuesta, cifrado (`true`, `false` o `null`), si cruza de subred o de zona |
 | `tls` | por conversación: versión negociada y estado del handshake |
@@ -115,7 +117,7 @@ Se lee con `tomllib`. `IT`, `DMZ` y `OT` tienen significado propio; se admiten o
 5. Una conversación capturada a medias, sin SYN, asigna bien cliente y servidor.
 6. Sin `activos.toml`, ninguna zona aparece asignada. Un fichero con errores termina con un mensaje claro, sin traza.
 7. Un handshake TLS 1.0 completo, uno interrumpido por alerta y uno TLS 1.3 se distinguen.
-8. Una IP vista con dos MAC distintas aparece con ambas en `hosts`. Si varias IP comparten una MAC, `shared_with` las enumera: entre subredes suele ser un router; en la misma, un equipo con varias IP o una suplantación.
+8. Una IP vista con dos MAC distintas aparece con ambas en `hosts`. Si varias IP comparten una MAC, `shared_macs` las enumera: entre subredes suele ser un router; en la misma, un equipo con varias IP o una suplantación.
 9. Un equipo que responde a la función 43 aparece con su fabricante, modelo y versión.
 10. En `Plant1.pcap`, `141.81.0.10` declara Windows Server 2008 SP2 y `141.81.0.182`, Windows XP (5.1.2600).
 11. Con IT, DMZ y OT declaradas, IT → OT produce `it_ot_direct`; IT → DMZ y DMZ → OT, no.

@@ -51,6 +51,8 @@ class Conversation:
     src_macs: list[str] = field(default_factory=list)
     dst_macs: list[str] = field(default_factory=list)
     packets: int = 0
+    src_packets: int = 0
+    dst_packets: int = 0
     bytes: int = 0
     src_payload_bytes: int = 0
     dst_payload_bytes: int = 0

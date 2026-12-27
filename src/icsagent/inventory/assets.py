@@ -138,7 +138,7 @@ def load(path: Path) -> Assets:
 
 def draft(inventory: dict) -> str:
     """Borrador con lo observado, todo comentado: no declara ni autoriza nada."""
-    hosts = inventory["hosts"]
+    hosts = [host for host in inventory["hosts"] if host["seen_sending"]]
     subnets = Counter(host["subnet"] for host in hosts)
     masters = [h["ip"] for h in hosts if any(role["role"] == "master" for role in h["roles"])]
     return "\n".join(
