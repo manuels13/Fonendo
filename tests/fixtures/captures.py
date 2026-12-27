@@ -21,6 +21,8 @@ def conversation(src: str, dst: str, **changes) -> dict:
         "src_macs": [],
         "dst_macs": [],
         "packets": 9,
+        "src_packets": 5,
+        "dst_packets": 4,
         "bytes": 900,
         "src_payload_bytes": 100,
         "dst_payload_bytes": 100,
@@ -66,7 +68,7 @@ def modbus(src: str, dst: str, *, request: bool, **changes) -> dict:
 def capture(conversations=(), modbus=(), tls=(), systems=(), warnings=()) -> dict:
     return {
         "meta": {
-            "schema_version": 3,
+            "schema_version": 4,
             "file_name": "c.pcap",
             "sha256": "0" * 64,
             "tshark_version": "4.6.2",

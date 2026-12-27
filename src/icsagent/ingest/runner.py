@@ -16,6 +16,9 @@ DETAILED = "mbtcp or modbus or tls"
 WINDOWS_DEFAULT = Path(r"C:\Program Files\Wireshark\tshark.exe")
 
 
+DAMAGED = "captura truncada o dañada: se procesó solo la parte legible"
+
+
 class IngestError(Exception):
     """Error esperado, con un mensaje apto para el usuario."""
 
@@ -117,8 +120,7 @@ def iter_packets(
         if not count:
             raise IngestError(f"tshark no pudo leer la captura: {failures[0]}")
         # El detalle de tshark incluye rutas locales: no va al JSON.
-        warnings.append("captura truncada o dañada: se procesó solo la parte legible")
-
+        warnings.append(DAMAGED)
     elif detail or detail_failures:
         # Sin este control se perdería el Modbus sin avisar.
         reason = "".join(detail_failures) or "las dos lecturas no coinciden"
@@ -126,10 +128,7 @@ def iter_packets(
 
 
 def iter_fields(
-    tshark: str, capture: Path, fields: Sequence[str], display_filter: str
+    tshark: str, capture: Path, fields: Sequence[str], display_filter: str, failures: list[str]
 ) -> Iterator[dict]:
-    """Solo los campos pedidos de los paquetes que pasan el filtro.
-
-    Se usa después de `iter_packets`, que ya avisa si la captura está dañada.
-    """
-    yield from _run(build_fields_command(tshark, capture, fields, display_filter), [])
+    """Solo los campos pedidos de los paquetes que pasan el filtro."""
+    yield from _run(build_fields_command(tshark, capture, fields, display_filter), failures)

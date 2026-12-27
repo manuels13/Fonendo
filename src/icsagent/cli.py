@@ -33,7 +33,8 @@ def _ingest_summary(document: dict) -> str:
 
 
 def _inventory_summary(document: dict) -> str:
-    hosts = document["hosts"]
+    hosts = [host for host in document["hosts"] if host["seen_sending"]]
+    silent = len(document["hosts"]) - len(hosts)
 
     def with_role(name: str) -> int:
         return sum(any(role["role"] == name for role in host["roles"]) for host in hosts)
@@ -41,7 +42,11 @@ def _inventory_summary(document: dict) -> str:
     masters = _count(with_role("master"), "maestro Modbus", "maestros Modbus")
     slaves = _count(with_role("slave"), "esclavo Modbus", "esclavos Modbus")
     observations = _count(len(document["observations"]), "observación", "observaciones")
-    return f"{_count(len(hosts), 'equipo', 'equipos')} ({masters}, {slaves}), {observations}"
+    summary = f"{_count(len(hosts), 'equipo', 'equipos')} ({masters}, {slaves}), {observations}"
+    if silent:
+        addresses = _count(silent, "dirección", "direcciones")
+        summary += f", {addresses} que no {'respondió' if silent == 1 else 'respondieron'}"
+    return summary
 
 
 def _report(summary: str, warnings: list[str], out: Path | None) -> None:

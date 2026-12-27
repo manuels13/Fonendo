@@ -1,9 +1,12 @@
 import struct
+from dataclasses import replace
 
 import pytest
 
 from icsagent.cli import main
 from icsagent.ingest import ingest
+from icsagent.ingest.modbus import pair_exceptions
+from icsagent.models import ModbusRecord
 from tests.fixtures import pcaps
 from tests.fixtures.pcaps import adu
 
@@ -235,3 +238,36 @@ def test_identity_text_is_cleaned_and_limited(tmp_path, tshark):
 
     assert text.isprintable()
     assert len(text) == 100
+
+
+def test_request_is_paired_with_only_one_exception(tmp_path, tshark):
+    session = pcaps.TcpSession().handshake()
+    session.request(adu(1, 1, struct.pack(">BHH", 3, 0, 2)))
+    session.response(adu(1, 1, bytes([0x83, 2])))
+    session.response(adu(1, 1, bytes([0x83, 2])))
+
+    result = ingest(pcaps.write(tmp_path / "c.pcap", session))
+
+    request, first, second = result["modbus"]
+    assert first["request_frame"] == request["frame"]
+    assert second["request_frame"] is None
+
+
+def test_answer_that_tshark_did_not_link_stays_unlinked():
+    request = ModbusRecord(
+        frame=4,
+        timestamp="2023-11-14T22:13:20.000000000Z",
+        tcp_stream=0,
+        src_ip="10.0.0.9",
+        src_port=49152,
+        dst_ip="10.0.0.20",
+        dst_port=502,
+        transaction_id=1,
+        unit_id=1,
+        function_code=3,
+        function_name="Read Holding Registers",
+        is_request=True,
+    )
+    answer = replace(request, frame=5, is_request=False)
+
+    assert pair_exceptions([request, answer]) == [request, answer]

@@ -139,3 +139,12 @@ def test_second_read_never_resolves_names():
 
     assert "-n" in command
     assert "-i" not in command
+
+
+def test_failure_of_this_read_is_reported(tmp_path, monkeypatch, tshark):
+    monkeypatch.setattr(systems, "FILTER", "campo.que.no.existe")
+
+    result = ingest(pcaps.write(tmp_path / "c.pcap", pcaps.TcpSession().handshake()))
+
+    assert result["systems"] == []
+    assert result["meta"]["warnings"] == ["no se pudo leer el sistema que declaran los equipos"]

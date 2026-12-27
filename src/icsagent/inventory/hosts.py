@@ -22,33 +22,19 @@ def _addresses(conversations: list[dict]) -> dict[str, list[str]]:
     return macs
 
 
-def _describe_macs(ip: str, macs: dict[str, list[str]]) -> list[dict]:
-    """MAC de un equipo y qué otras IP la comparten.
+def build_shared_macs(hosts: list[dict]) -> list[dict]:
+    """MAC que comparten varias IP.
 
     Entre subredes suele ser un router. En la misma, un equipo con varias IP o una suplantación.
     No se comparan IPv4 con IPv6 ni direcciones locales de enlace: es normal que coincidan.
     """
-    address = ip_address(ip)
-
-    def comparable(other: str) -> bool:
-        candidate = ip_address(other)
-        return (
-            other != ip
-            and candidate.version == address.version
-            and not candidate.is_link_local
-            and not address.is_link_local
-        )
-
-    return [
-        {
-            "mac": mac,
-            "shared_with": sorted(
-                (other for other, known in macs.items() if mac in known and comparable(other)),
-                key=ip_address,
-            ),
-        }
-        for mac in macs[ip]
-    ]
+    groups: dict[tuple[str, int], list[str]] = defaultdict(list)
+    for host in hosts:
+        address = ip_address(host["ip"])
+        if not address.is_link_local:
+            for mac in host["macs"]:
+                groups[mac, address.version].append(host["ip"])
+    return [{"mac": mac, "ips": ips} for (mac, _), ips in groups.items() if len(ips) > 1]
 
 
 def _roles(services: Iterable[Service], modbus: list[dict]) -> dict[str, list[dict]]:
@@ -98,11 +84,21 @@ def build_hosts(capture: dict, services: Iterable[Service], assets: Assets) -> l
     roles = _roles(services, capture["modbus"])
 
     unit_ids: dict[str, set[int]] = defaultdict(set)
-    identities: dict[str, dict[str, str]] = defaultdict(dict)
+    # Por unit id: detrás de una pasarela hay varios equipos con la misma IP.
+    identities: dict[str, dict[int, dict[str, str]]] = defaultdict(dict)
     for record in capture["modbus"]:
         if not record["is_request"]:
             unit_ids[record["src_ip"]].add(record["unit_id"])
-            identities[record["src_ip"]].update(record["identity"] or {})
+            if record["identity"]:
+                known = identities[record["src_ip"]].setdefault(record["unit_id"], {})
+                known.update(record["identity"])
+
+    senders = {
+        item[f"{side}_ip"]
+        for item in capture["conversations"]
+        for side in ("src", "dst")
+        if item[f"{side}_packets"]
+    }
 
     systems: dict[str, list[dict]] = defaultdict(list)
     for item in capture["systems"]:
@@ -115,7 +111,9 @@ def build_hosts(capture: dict, services: Iterable[Service], assets: Assets) -> l
         hosts.append(
             {
                 "ip": ip,
-                "macs": _describe_macs(ip, macs),
+                # Falso si solo se le ha visto como destino, por ejemplo en un escaneo.
+                "seen_sending": ip in senders,
+                "macs": macs[ip],
                 "subnet": assets.subnet(ip),
                 "zone": assets.zone(ip),
                 "name": details.get("name"),
@@ -123,7 +121,10 @@ def build_hosts(capture: dict, services: Iterable[Service], assets: Assets) -> l
                 "roles": roles.get(ip, []),
                 "labels": build_labels(roles.get(ip, [])),
                 "unit_ids": sorted(unit_ids[ip]),
-                "identity": identities[ip] or None,
+                "identities": [
+                    {"unit_id": unit_id, "declared": declared}
+                    for unit_id, declared in sorted(identities[ip].items())
+                ],
                 "systems": systems.get(ip, []),
             }
         )

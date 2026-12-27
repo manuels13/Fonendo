@@ -1,6 +1,6 @@
 """Acceso común a las capas de la salida `-T ek` de tshark."""
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 # Campos que se piden de todos los paquetes, por capa.
 _BASIC = {
@@ -15,11 +15,17 @@ BASIC_FIELDS = [f"{layer}.{name}" for layer, names in _BASIC.items() for name in
 BASIC_FIELDS.append("_ws.malformed")
 
 
-def _utc(epoch: str) -> str:
-    """'1700000000.123456789' -> '2023-11-14T22:13:20.123456789Z', como en las capas enteras."""
+def _utc(epoch: str) -> str | None:
+    """'1700000000.123456789' -> '2023-11-14T22:13:20.123456789Z', como en las capas enteras.
+
+    None si la fecha es imposible: un paquete dañado no debe detener la lectura.
+    """
     seconds, _, fraction = epoch.partition(".")
-    moment = datetime.fromtimestamp(int(seconds), UTC).strftime("%Y-%m-%dT%H:%M:%S")
-    return f"{moment}.{fraction:0<9}Z"
+    try:
+        moment = datetime(1970, 1, 1, tzinfo=UTC) + timedelta(seconds=int(seconds))
+    except (OverflowError, ValueError):
+        return None
+    return f"{moment:%Y-%m-%dT%H:%M:%S}.{fraction:0<9}Z"
 
 
 def from_fields(fields: dict) -> dict:

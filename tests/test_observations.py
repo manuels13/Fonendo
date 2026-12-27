@@ -150,3 +150,24 @@ def test_order_between_zones_counts_without_knowing_the_server():
     zones = {items[0]["source_ip"]: items[0]["source_zone"]}
     zones[items[0]["target_ip"]] = items[0]["target_zone"]
     assert zones == {OFFICE: "IT", PLC: "OT"}
+
+
+def without_direction(first: str, second: str, port: int, protocol: str, **changes) -> dict:
+    changes = {"syn_seen": False, "syn_ack_seen": False, "protocols": [protocol], **changes}
+    return conversation(f"{first}:{port}", f"{second}:{port}", **changes)
+
+
+def test_remote_access_needs_to_know_who_connects():
+    # Sin sentido conocido se ordenan por dirección: el supervisor queda como destino.
+    assert kinds(CONTROL, without_direction("10.0.0.1", MASTER, 22, "ssh")) == []
+
+
+def test_unexpected_client_needs_to_know_who_connects():
+    camera = use(OFFICE, "10.0.0.1", 554, "rtsp")
+    peers = without_direction("10.0.0.1", PLC, 47808, "bacnet", transport="udp")
+
+    assert kinds(camera, peers) == []
+
+
+def test_known_port_alone_is_not_an_industrial_protocol():
+    assert kinds(use(JUMP, PLC, 502), assets=ZONES) == []

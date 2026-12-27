@@ -2,6 +2,8 @@ import io
 import json
 import sys
 
+import pytest
+
 from icsagent.cli import main
 from tests.fixtures import pcaps
 
@@ -13,7 +15,7 @@ def test_ingest_writes_meta(tmp_path, tshark):
     assert main(["ingest", str(capture), "--out", str(out)]) == 0
 
     meta = json.loads(out.read_text(encoding="utf-8"))["meta"]
-    assert meta["schema_version"] == 3
+    assert meta["schema_version"] == 4
     assert meta["file_name"] == "c.pcap"
     assert meta["packets"] == 3
     assert meta["duration_seconds"] == 0.02
@@ -81,3 +83,20 @@ def test_json_given_as_a_capture_is_a_clear_error(tmp_path, capsys, tshark):
     shown = capsys.readouterr()
     assert shown.out == ""
     assert "no es una captura de red" in shown.err
+
+
+@pytest.mark.parametrize("port", ["0", "65536", "-1", "http"])
+def test_impossible_modbus_port_is_rejected(port):
+    with pytest.raises(SystemExit) as caught:
+        main(["ingest", "c.pcap", f"--modbus-port={port}"])
+
+    assert caught.value.code == 2
+
+
+def test_accents_are_readable_in_the_file(tmp_path, tshark):
+    capture = pcaps.write(tmp_path / "c.pcap", pcaps.TcpSession().handshake())
+    capture.write_bytes(capture.read_bytes()[:-10])
+
+    main(["ingest", str(capture), "--out", str(tmp_path / "c.json")])
+
+    assert "captura truncada o dañada" in (tmp_path / "c.json").read_text(encoding="utf-8")
