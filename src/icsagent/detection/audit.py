@@ -59,8 +59,17 @@ class Audit:
         return self.exception(request) == GATEWAY_TIMEOUT
 
     @cached_property
-    def undissected(self) -> bool:
-        return any(item["undissected"] for item in self.capture["conversations"])
+    def undissected_streams(self) -> set[int]:
+        """Conexiones TCP con tráfico Modbus que no se pudo interpretar."""
+        return {
+            item["stream"]
+            for item in self.capture["conversations"]
+            if item["transport"] == "tcp" and item["undissected"]
+        }
+
+    @cached_property
+    def subnets(self) -> dict[str, str]:
+        return {host["ip"]: host["subnet"] for host in self.inventory["hosts"]}
 
     @cached_property
     def _declared(self) -> dict:
@@ -88,7 +97,7 @@ Need = Callable[[Audit], str | None]
 def modbus(audit: Audit) -> str | None:
     if audit.capture["modbus"]:
         return None
-    if audit.undissected:
+    if audit.undissected_streams:
         return "hay tráfico Modbus, pero no se pudo interpretar"
     return "no hay tráfico Modbus"
 
@@ -97,6 +106,12 @@ def tcp(audit: Audit) -> str | None:
     if any(item["transport"] == "tcp" for item in audit.capture["conversations"]):
         return None
     return "no hay conexiones TCP"
+
+
+def mac_addresses(audit: Audit) -> str | None:
+    if any(host["macs"] for host in audit.inventory["hosts"]):
+        return None
+    return "la captura no guarda direcciones MAC"
 
 
 def declared_masters(audit: Audit) -> str | None:
@@ -113,7 +128,7 @@ class Rule:
         reasons = [reason for need in self.needs if (reason := need(audit))]
         if reasons:
             state, reason = "not_checked", "; ".join(reasons)
-        elif modbus in self.needs and audit.undissected:
+        elif modbus in self.needs and audit.undissected_streams:
             state, reason = "partial", "hay conexiones con tráfico Modbus sin interpretar"
         else:
             state, reason = "checked", None

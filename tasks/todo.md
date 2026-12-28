@@ -164,10 +164,10 @@ Cada tarea termina con todas las pruebas y `ruff` en verde.
 - Depende de: 3
 
 ### Punto de control F
-- [ ] El usuario revisa los hallazgos de las dos capturas reales
+- [x] El usuario revisa los hallazgos de las dos capturas reales
 
 ## 5. Suplantación y secuencia
-- [ ] `mac_change`, `shared_mac`, `unsolicited_response` y `transaction_id_jump`
+- [x] `mac_change`, `shared_mac`, `unsolicited_response` y `transaction_id_jump`
 - Acepta: las 3 respuestas del arranque de `Plant1` no son hallazgos; `shared_mac` aparece entre `10.0.0.8` y `10.0.0.9`
 - Verifica: `pytest tests/test_detection_spoofing.py`
 - Ficheros: `detection/rules/spoofing.py`, `tests/test_detection_spoofing.py`

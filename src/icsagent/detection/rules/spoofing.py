@@ -1,0 +1,138 @@
+"""Quién se hace pasar por otro: direcciones y secuencias que no encajan."""
+
+from collections.abc import Iterator
+from ipaddress import ip_address
+from itertools import pairwise
+
+from icsagent.detection.audit import Audit, Rule, group, mac_addresses, modbus
+from icsagent.detection.findings import MAX_EVIDENCE, Finding
+from icsagent.detection.thresholds import SEQUENCE_REGULARITY, SEQUENCE_REQUESTS
+from icsagent.inventory.addresses import is_host
+
+IDENTIFIERS = 2**16
+
+
+def _own_macs(audit: Audit) -> dict[str, dict[str, int]]:
+    """Para cada IP, sus MAC y el frame inicial de la primera conversación en que aparecen.
+
+    Solo cuentan las conversaciones dentro de una subred: entre subredes, la MAC es la de un
+    router, y es normal que varíe o que la compartan muchos equipos.
+    """
+    subnets = audit.subnets
+    seen: dict[str, dict[str, int]] = {}
+    for item in audit.capture["conversations"]:
+        ends = item["src_ip"], item["dst_ip"]
+        if subnets.get(ends[0]) != subnets.get(ends[1]):
+            continue
+        for ip, macs in zip(ends, (item["src_macs"], item["dst_macs"]), strict=True):
+            if not is_host(ip, macs):
+                continue
+            known = seen.setdefault(ip, {})
+            for mac in macs:
+                known[mac] = min(item["first_frame"], known.get(mac, item["first_frame"]))
+    return seen
+
+
+def mac_change(audit: Audit) -> Iterator[Finding]:
+    for ip, macs in _own_macs(audit).items():
+        if len(macs) > 1:
+            yield Finding(
+                rule="mac_change",
+                severity="medium",
+                status="unconfirmed",
+                techniques=("T0830",),
+                source_ip=ip,
+                details={"macs": sorted(macs)},
+                count=len(macs),
+                frames=macs.values(),
+            )
+
+
+def shared_mac(audit: Audit) -> Iterator[Finding]:
+    owners: dict[tuple[str, str], dict[str, int]] = {}
+    for ip, macs in _own_macs(audit).items():
+        # Un equipo suele tener varias direcciones IPv6.
+        if ip_address(ip).version == 4:
+            for mac, frame in macs.items():
+                owners.setdefault((mac, audit.subnets[ip]), {})[ip] = frame
+    for (mac, subnet), ips in owners.items():
+        if len(ips) > 1:
+            yield Finding(
+                rule="shared_mac",
+                severity="low",
+                status="unconfirmed",
+                techniques=("T0830",),
+                target_ips=ips,
+                details={"mac": mac, "subnet": subnet},
+                count=len(ips),
+                frames=ips.values(),
+            )
+
+
+def _complete(audit: Audit, messages: list[dict]) -> list[dict]:
+    """Sin las conexiones donde falta tráfico: ahí un hueco no significa nada."""
+    return [item for item in messages if item["tcp_stream"] not in audit.undissected_streams]
+
+
+def unsolicited_response(audit: Audit) -> Iterator[Finding]:
+    answers = [item for item in audit.capture["modbus"] if not item["is_request"]]
+    # Antes de la primera pareja, la petición pudo ser anterior a la captura.
+    started: dict[int, int] = {}
+    for item in answers:
+        if item["request_frame"] is not None:
+            started.setdefault(item["tcp_stream"], item["frame"])
+    orphans = [
+        item
+        for item in _complete(audit, answers)
+        if item["request_frame"] is None
+        and item["frame"] > started.get(item["tcp_stream"], item["frame"])
+    ]
+    for (source, target), found in group(orphans, "src_ip", "dst_ip").items():
+        yield Finding(
+            rule="unsolicited_response",
+            severity="low",
+            status="unconfirmed",
+            source_ip=source,
+            target_ips=[target],
+            count=len(found),
+            frames=[item["frame"] for item in found],
+        )
+
+
+def transaction_id_jump(audit: Audit) -> Iterator[Finding]:
+    for (stream,), requests in group(_complete(audit, audit.requests), "tcp_stream").items():
+        if len(requests) < SEQUENCE_REQUESTS:
+            continue
+        steps = list(pairwise(requests))
+        jumps = [
+            (before, after)
+            for before, after in steps
+            if (after["transaction_id"] - before["transaction_id"]) % IDENTIFIERS != 1
+        ]
+        regular = len(steps) - len(jumps)
+        if not jumps or regular * 100 < len(steps) * SEQUENCE_REGULARITY:
+            continue
+        yield Finding(
+            rule="transaction_id_jump",
+            severity="low",
+            status="unconfirmed",
+            source_ip=requests[0]["src_ip"],
+            target_ips=[requests[0]["dst_ip"]],
+            details={
+                "tcp_stream": stream,
+                "jumps": [
+                    {"from": before["transaction_id"], "to": after["transaction_id"]}
+                    for before, after in jumps[:MAX_EVIDENCE]
+                ],
+            },
+            count=len(jumps),
+            frames=[after["frame"] for _, after in jumps],
+        )
+
+
+RULES = (
+    Rule("mac_change", (mac_addresses,), mac_change),
+    Rule("shared_mac", (mac_addresses,), shared_mac),
+    Rule("unsolicited_response", (modbus,), unsolicited_response),
+    Rule("transaction_id_jump", (modbus,), transaction_id_jump),
+)

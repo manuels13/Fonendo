@@ -22,3 +22,6 @@ ADDRESS_SWEEP = Threshold(50, 60)
 ILLEGAL_ADDRESSES = 5
 # Medido: 0.
 PORT_SCAN = Threshold(10, 60)
+# Para decir que un maestro numera de uno en uno: peticiones y porcentaje de pasos regulares.
+SEQUENCE_REQUESTS = 20
+SEQUENCE_REGULARITY = 90

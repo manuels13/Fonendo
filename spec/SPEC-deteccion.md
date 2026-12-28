@@ -79,10 +79,10 @@ Una orden que el equipo rechaza con una excepción baja un nivel, y `details` lo
 
 | Regla | Salta cuando | Gravedad | Técnica |
 |---|---|---|---|
-| `mac_change` | una IP usa dos o más MAC | `medium`, `unconfirmed` | T0830 |
-| `shared_mac` | varias IP de la misma subred comparten una MAC | `low`, `unconfirmed` | T0830 |
+| `mac_change` | una IP usa dos o más MAC en conversaciones dentro de su subred | `medium`, `unconfirmed` | T0830 |
+| `shared_mac` | varias IPv4 de la misma subred comparten una MAC en conversaciones dentro de ella | `low`, `unconfirmed` | T0830 |
 | `unsolicited_response` | respuesta sin petición, después de la primera pareja completa de esa conexión y sin tráfico sin interpretar en ella | `low`, `unconfirmed` | — |
-| `transaction_id_jump` | en una conexión que suma siempre 1 (20 peticiones o más, 90 % de los pasos), un salto distinto | `low`, `unconfirmed` | — |
+| `transaction_id_jump` | en una conexión que suma siempre 1 (20 peticiones o más, 90 % de los pasos) y sin tráfico sin interpretar, un salto distinto | `low`, `unconfirmed` | — |
 | `control_from_other_subnet` | un protocolo industrial llega desde otra subred. No salta si el origen está autorizado | `medium`; `low` si las subredes se suponen | — |
 | `remote_access_to_supervisory` | observación de `inventario` | `medium`, `unconfirmed` | T0886 |
 | `remote_access_to_control_device` | escritorio remoto, SSH, Telnet o VNC, con respuesta, hacia un `control_device` que no es `supervisory` | `medium`, `unconfirmed` | T0886 |
@@ -160,6 +160,7 @@ Cada regla es una función que recibe la captura y el inventario, y devuelve sus
 
 ## Fuera de alcance
 
+- Suplantar al router: entre subredes, la MAC que se ve es la suya, y varía por motivos normales.
 - Órdenes de S7, EtherNet/IP y demás: solo se detecta su presencia. T0843 y T0858 quedan para después de la V1.
 - Aprender el comportamiento normal de una red y avisar de lo que cambie: necesita varias capturas.
 - Decir si el valor escrito es peligroso: haría falta conocer el proceso.
