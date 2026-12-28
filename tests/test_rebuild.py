@@ -3,7 +3,7 @@
 import struct
 
 import pytest
-from scapy.all import ICMP, IP, TCP, Ether, IPv6, RawPcapWriter, raw, wrpcap
+from scapy.all import ICMP, IP, TCP, IPv6, RawPcapWriter, raw, wrpcap
 
 from icsagent import detection, inventory
 from icsagent.ingest import ingest
@@ -218,8 +218,10 @@ def test_date_beyond_32_bits(tmp_path, tshark):
 @pytest.mark.parametrize(
     "outer",
     [
-        Ether() / IPv6(src="fd00::1", dst="fd00::2"),
-        Ether() / IP(src="1.1.1.1", dst="2.2.2.2", proto=41) / IPv6(src="fd00::1", dst="fd00::2"),
+        pcaps.ETHERNET / IPv6(src="fd00::1", dst="fd00::2"),
+        pcaps.ETHERNET
+        / IP(src="1.1.1.1", dst="2.2.2.2", proto=41)
+        / IPv6(src="fd00::1", dst="fd00::2"),
     ],
     ids=["ipv6", "ipv6_en_ipv4"],
 )
@@ -255,7 +257,7 @@ def test_segment_quoted_in_an_icmp_error_is_not_traffic(tmp_path, tshark):
     quoted = session.packets[3][IP].copy()
     quoted[TCP].remove_payload()
     # Cita otro contenido: si contara, cambiaría la orden.
-    error = Ether() / IP(src="10.0.0.20", dst="10.0.0.9") / ICMP(type=3, code=3)
+    error = pcaps.ETHERNET / IP(src="10.0.0.20", dst="10.0.0.9") / ICMP(type=3, code=3)
     error = error / quoted / WRITE.replace(WRITE[-2:], b"\x00\x07")
     error.time = session.packets[2].time
     session.packets.insert(3, error)
@@ -373,7 +375,7 @@ def test_connection_joined_halfway_is_read_even_if_its_end_was_lost(tmp_path, ts
 def test_close_quoted_in_an_icmp_error_is_not_a_close(tmp_path, tshark):
     session = pcaps.TcpSession().handshake().request(WRITE[:5])
     session._add(session.client, "FA")
-    error = Ether() / IP(src="10.0.0.20", dst="10.0.0.9") / ICMP(type=3, code=3)
+    error = pcaps.ETHERNET / IP(src="10.0.0.20", dst="10.0.0.9") / ICMP(type=3, code=3)
     error = error / session.packets[4][IP].copy()
     error[TCP].seq = 6  # tshark no la hace relativa: así coincide con el final de los datos
     error.time = session.packets[4].time

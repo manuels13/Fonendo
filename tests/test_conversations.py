@@ -1,5 +1,5 @@
 import pytest
-from scapy.all import DNS, DNSQR, ICMP, IP, TCP, UDP, Ether, ICMPv6DestUnreach, IPv6, wrpcap
+from scapy.all import DNS, DNSQR, ICMP, IP, TCP, UDP, ICMPv6DestUnreach, IPv6, wrpcap
 
 from icsagent.ingest import ek, ingest
 from icsagent.ingest.conversations import ConversationTable
@@ -78,14 +78,14 @@ def test_unanswered_syn(tmp_path, tshark):
 
 def test_udp_and_quoted_packets_in_icmp(tmp_path, tshark):
     query = (
-        Ether()
+        pcaps.ETHERNET
         / IP(src="10.0.0.9", dst="10.0.0.53")
         / UDP(sport=5000, dport=53)
         / DNS(qd=DNSQR(qname="plc.local"))
     )
     # Un error ICMP cita la cabecera TCP original: no es una conversación.
     quoted = IP(src="10.0.0.9", dst="10.0.0.20") / TCP(sport=1, dport=502)
-    error = Ether() / IP(src="10.0.0.1", dst="10.0.0.9") / ICMP(type=3, code=1) / quoted
+    error = pcaps.ETHERNET / IP(src="10.0.0.1", dst="10.0.0.9") / ICMP(type=3, code=1) / quoted
     path = tmp_path / "c.pcap"
     wrpcap(str(path), [query, error])
 
@@ -206,7 +206,7 @@ def test_inner_ethernet_of_a_tunnel_does_not_hide_the_captured_link():
 
 def test_packet_quoted_inside_an_icmpv6_error_is_not_a_conversation(tmp_path, tshark):
     quoted = IPv6(src="fd00::1", dst="fd00::2") / UDP(sport=5000, dport=5001) / b"hola"
-    error = Ether() / IPv6(src="fd00::2", dst="fd00::1") / ICMPv6DestUnreach() / quoted
+    error = pcaps.ETHERNET / IPv6(src="fd00::2", dst="fd00::1") / ICMPv6DestUnreach() / quoted
     capture = tmp_path / "c.pcap"
     wrpcap(str(capture), [error])
 

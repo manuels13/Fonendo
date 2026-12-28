@@ -7,6 +7,7 @@ from scapy.all import IP, TCP, Ether, wrpcap
 
 CLIENT = ("10.0.0.9", 49152)
 SERVER = ("10.0.0.20", 502)
+ETHERNET = Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02")
 
 
 class TcpSession:
