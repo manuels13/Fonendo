@@ -181,7 +181,7 @@ Cada tarea termina con todas las pruebas y `ruff` en verde.
 - Depende de: 1
 
 ## 7. Tráfico sin proteger
-- [ ] `cleartext_control`, `cleartext_login`, `old_tls` e `incomplete_audit`
+- [x] `cleartext_control`, `cleartext_login`, `old_tls` e `incomplete_audit`
 - Acepta: criterios 2 y 4
 - Verifica: `pytest tests/test_detection_exposure.py`
 - Ficheros: `detection/rules/exposure.py`, `tests/test_detection_exposure.py`

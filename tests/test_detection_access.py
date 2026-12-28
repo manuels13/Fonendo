@@ -184,7 +184,8 @@ def test_other_protocols_may_come_from_another_subnet(changes):
 def test_change_of_zone_is_not_reported_again_as_a_change_of_subnet():
     result = detect(conversations=[use(JUMP, PLC, 102, "s7comm")], assets=ZONES)
 
-    assert [item["rule"] for item in result["findings"]] == ["cross_zone_control"]
+    assert len(found(result, "cross_zone_control")) == 1
+    assert found(result, "control_from_other_subnet") == []
 
 
 def test_zone_rules_need_zones():

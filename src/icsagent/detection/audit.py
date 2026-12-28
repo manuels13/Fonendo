@@ -126,6 +126,19 @@ def control(audit: Audit) -> str | None:
     return "no se reconoce ningún protocolo industrial"
 
 
+def tls_versions(audit: Audit) -> str | None:
+    if any(session["version"] for session in audit.inventory["tls"]):
+        return None
+    return "no se ve negociar ninguna versión de TLS"
+
+
+def modbus_connections(audit: Audit) -> str | None:
+    # `undissected` solo tiene valor en los puertos Modbus.
+    if any(item["undissected"] is not None for item in audit.capture["conversations"]):
+        return None
+    return "no hay conexiones Modbus"
+
+
 def declared_zones(audit: Audit) -> str | None:
     return None if len(audit.zones) > 1 else "no se declararon dos zonas"
 

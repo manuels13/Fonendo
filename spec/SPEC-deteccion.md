@@ -96,8 +96,8 @@ Una orden que el equipo rechaza con una excepción baja un nivel, y `details` lo
 |---|---|---|---|
 | `cleartext_control` | hay protocolos industriales sin cifrar. Un hallazgo por protocolo | `low` | — |
 | `cleartext_login` | Telnet o FTP, con respuesta. Un hallazgo por servidor | `medium` | — |
-| `old_tls` | versión negociada SSL 3.0, TLS 1.0 o TLS 1.1 | `medium` | — |
-| `incomplete_audit` | una conexión tiene Modbus sin interpretar: pudo haber órdenes que no se ven | `low` | — |
+| `old_tls` | versión negociada SSL 3.0, TLS 1.0 o TLS 1.1. Un hallazgo por servidor, puerto y versión | `medium` | — |
+| `incomplete_audit` | hay conexiones entre dos equipos con Modbus sin interpretar: pudo haber órdenes que no se ven | `low` | — |
 
 El tráfico industrial en claro es lo normal en estas redes, así que lleva gravedad `low`. Su remedio suele ser segmentar.
 
