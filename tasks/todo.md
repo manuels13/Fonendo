@@ -174,7 +174,7 @@ Cada tarea termina con todas las pruebas y `ruff` en verde.
 - Depende de: 1
 
 ## 6. Accesos y zonas
-- [ ] Las seis reglas de accesos remotos, subredes, zonas y clientes inesperados
+- [x] Las seis reglas de accesos remotos, subredes, zonas y clientes inesperados
 - Acepta: `Plant1` da `remote_access_to_supervisory` desde `192.168.113.4`; sin zonas, las reglas de zona figuran como no comprobadas
 - Verifica: `pytest tests/test_detection_access.py`
 - Ficheros: `detection/rules/access.py`, `tests/test_detection_access.py`

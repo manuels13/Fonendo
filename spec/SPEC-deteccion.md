@@ -41,7 +41,7 @@ Por stderr sale un resumen con los hallazgos de cada gravedad y las reglas que n
 | `count` | cuántas veces ocurre |
 | `evidence` | hasta 10 frames de la captura que lo prueban |
 
-Lo que se repite se agrupa: mil órdenes iguales son un hallazgo con `count: 1000`. Una misma orden puede dar dos hallazgos si cumple dos reglas.
+Lo que se repite se agrupa: mil órdenes iguales son un hallazgo con `count: 1000`, y un acceso a varios equipos es uno por origen y servicio. Si no se sabe quién inició la conexión, `source_ip` es `null` y `target_ips` lleva los dos extremos. Una misma orden puede dar dos hallazgos si cumple dos reglas.
 
 ## Reglas
 
@@ -83,7 +83,7 @@ Una orden que el equipo rechaza con una excepción baja un nivel, y `details` lo
 | `shared_mac` | varias IPv4 de la misma subred comparten una MAC en conversaciones dentro de ella | `low`, `unconfirmed` | T0830 |
 | `unsolicited_response` | respuesta sin petición, después de la primera pareja completa de esa conexión y sin tráfico sin interpretar en ella | `low`, `unconfirmed` | — |
 | `transaction_id_jump` | en una conexión que suma siempre 1 (20 peticiones o más, 90 % de los pasos) y sin tráfico sin interpretar, un salto distinto | `low`, `unconfirmed` | — |
-| `control_from_other_subnet` | un protocolo industrial llega desde otra subred. No salta si el origen está autorizado | `medium`; `low` si las subredes se suponen | — |
+| `control_from_other_subnet` | un protocolo industrial llega desde otra subred. No salta si el origen está autorizado, ni entre zonas distintas, que ya señala `cross_zone_control` | `medium`; `low` si las subredes se suponen | — |
 | `remote_access_to_supervisory` | observación de `inventario` | `medium`, `unconfirmed` | T0886 |
 | `remote_access_to_control_device` | escritorio remoto, SSH, Telnet o VNC, con respuesta, hacia un `control_device` que no es `supervisory` | `medium`, `unconfirmed` | T0886 |
 | `unexpected_control_client` | observación de `inventario` | `high` | — |

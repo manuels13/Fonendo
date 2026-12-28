@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from functools import cached_property
 
 from icsagent.detection.findings import Finding
+from icsagent.inventory.labels import CONTROL
 
 # Excepciones que no rechazan la orden. La 5 dice que se aceptó y sigue en curso. La 11 la
 # envía una pasarela cuando el equipo calla: tras "Force Listen Only Mode" es lo esperado.
@@ -79,6 +80,10 @@ class Audit:
     def masters_declared(self) -> bool:
         return self._declared.get("authorized_masters") is not None
 
+    @cached_property
+    def zones(self) -> set[str]:
+        return set(self._declared.get("zones") or {})
+
     def is_engineering_station(self, ip: str) -> bool:
         return ip in (self._declared.get("engineering_stations") or [])
 
@@ -112,6 +117,21 @@ def mac_addresses(audit: Audit) -> str | None:
     if any(host["macs"] for host in audit.inventory["hosts"]):
         return None
     return "la captura no guarda direcciones MAC"
+
+
+def control(audit: Audit) -> str | None:
+    for link in audit.inventory["links"]:
+        if link["service"] in CONTROL and link["recognized_by"] == "protocol":
+            return None
+    return "no se reconoce ningún protocolo industrial"
+
+
+def declared_zones(audit: Audit) -> str | None:
+    return None if len(audit.zones) > 1 else "no se declararon dos zonas"
+
+
+def it_and_ot(audit: Audit) -> str | None:
+    return None if {"IT", "OT"} <= audit.zones else "no se declararon las zonas IT y OT"
 
 
 def declared_masters(audit: Audit) -> str | None:

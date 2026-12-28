@@ -1,6 +1,12 @@
 """Todas las reglas, reunidas."""
 
 from icsagent.detection.audit import Rule
-from icsagent.detection.rules import discovery, masters, orders, spoofing
+from icsagent.detection.rules import access, discovery, masters, orders, spoofing
 
-RULES: tuple[Rule, ...] = (*masters.RULES, *orders.RULES, *discovery.RULES, *spoofing.RULES)
+RULES: tuple[Rule, ...] = (
+    *masters.RULES,
+    *orders.RULES,
+    *discovery.RULES,
+    *spoofing.RULES,
+    *access.RULES,
+)
