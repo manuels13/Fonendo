@@ -226,7 +226,7 @@ Una rama (`datos-de-red`) y un commit por tarea.
 - Depende de: 1
 
 ## 4. Barridos con ARP o ping
-- [ ] Regla `host_sweep`
+- [x] Regla `host_sweep`
 - Acepta: criterio 1; no cuentan las IP de fuera de la subred por ARP ni los pings a Internet; un origen autorizado baja a `low`
 - Verifica: `pytest tests/test_detection_discovery.py`
 - Ficheros: `detection/rules/discovery.py`, `detection/thresholds.py`, `detection/audit.py`, pruebas

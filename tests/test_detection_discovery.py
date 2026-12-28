@@ -1,7 +1,9 @@
+from ipaddress import ip_network
+
 import pytest
 
 from icsagent.inventory.assets import Assets
-from tests.fixtures.captures import conversation
+from tests.fixtures.captures import arp, conversation, icmp
 from tests.test_detection import MASTER, OTHER, PLC, PLC_2, STATION, ask, coverage, detect, found
 from tests.test_detection_orders import answer, at
 
@@ -268,6 +270,114 @@ def test_port_scan_does_not_need_modbus():
     assert state == ("not_checked", "no hay conexiones TCP")
 
 
+def asked(number: int, source=OTHER, target="10.0.0.{}", kind=arp, step=1.0, **changes) -> list:
+    """Preguntas por IP que no dan señales de vida."""
+    return [
+        kind(source, target.format(n + 100), first_time=at(n * step), first_frame=n + 1, **changes)
+        for n in range(number)
+    ]
+
+
+def sweep(assets=None, conversations=None, **blocks) -> list[dict]:
+    return found(detect(assets=assets, conversations=conversations, **blocks), "host_sweep")
+
+
+def test_host_sweep_threshold():
+    assert sweep(arp=asked(9)) == []
+
+    (finding,) = sweep(arp=asked(10))
+
+    assert (finding["severity"], finding["status"]) == ("medium", "confirmed")
+    assert finding["techniques"] == ["T0846"]
+    assert finding["source_ip"] == OTHER
+    assert finding["target_ips"] == [f"10.0.0.{n}" for n in range(100, 110)]
+    assert finding["details"] == {
+        "asked": 10,
+        "peak": 10,
+        "threshold": 10,
+        "window_seconds": 600,
+    }
+    assert (finding["count"], finding["evidence"]) == (10, list(range(1, 11)))
+
+
+def test_slow_host_sweep():
+    assert len(sweep(arp=asked(40, step=15))) == 1
+    assert sweep(arp=asked(40, step=70)) == []
+
+
+def test_asking_for_equipment_that_exists_is_not_a_sweep():
+    """Un router pregunta cada pocos minutos por todos los equipos de su subred."""
+    questions = asked(60)
+    live = [question["dst_ip"] for question in questions]
+    talks = [conversation(f"{ip}:5000", f"{PLC}:502", stream=n) for n, ip in enumerate(live)]
+    answers = [conversation(f"{PLC}:5000", f"{ip}:80", stream=n) for n, ip in enumerate(live)]
+
+    assert sweep(arp=questions, conversations=talks) == []
+    assert sweep(arp=questions, conversations=answers) == []
+    assert sweep(arp=[*questions, *[arp(ip, OTHER, request=False) for ip in live]]) == []
+    assert sweep(arp=questions, icmp=[icmp(ip, OTHER, 0) for ip in live]) == []
+
+
+def test_calling_an_address_does_not_prove_that_it_exists():
+    questions = asked(10)
+    calls = [
+        conversation(f"{OTHER}:5000", f"{item['dst_ip']}:80", stream=n, dst_packets=0)
+        for n, item in enumerate(questions)
+    ]
+
+    (finding,) = sweep(arp=[*questions, arp(OTHER, PLC)], conversations=calls)
+
+    # El PLC existe solo si se le ve enviar algo.
+    assert finding["details"]["asked"] == 11
+
+
+def test_only_questions_about_its_own_subnet_count():
+    # Durante macof, un equipo legítimo pregunta por cientos de IP inventadas.
+    assert sweep(arp=asked(50, target="77.8.9.{}")) == []
+
+    wide = Assets(zones={ip_network("10.0.0.0/16"): "OT"})
+    assert sweep(arp=asked(50, target="10.0.7.{}")) == []
+    assert len(sweep(arp=asked(50, target="10.0.7.{}"), assets=wide)) == 1
+
+
+def test_announcements_and_answers_are_not_questions():
+    assert sweep(arp=asked(50, request=False)) == []
+    assert sweep(arp=[arp(f"10.0.0.{n}", f"10.0.0.{n}") for n in range(50)]) == []
+
+    (finding,) = sweep(arp=[*asked(10), arp(OTHER, OTHER)])
+    assert finding["details"]["asked"] == 10
+
+
+def test_ping_sweep():
+    (finding,) = sweep(icmp=asked(10, kind=icmp, target="10.9.9.{}"))
+    assert finding["source_ip"] == OTHER
+
+    assert sweep(icmp=asked(10, kind=icmp, target="8.8.8.{}")) == []  # Internet
+    assert sweep(icmp=asked(10, kind=icmp, code=1)) != []
+    unreachable = [icmp(OTHER, f"10.0.0.{n}", 3) for n in range(50)]
+    assert sweep(icmp=unreachable) == []
+
+
+def test_the_same_host_asked_both_ways_counts_once():
+    assert sweep(arp=asked(9), icmp=asked(9, kind=icmp)) == []
+
+    (finding,) = sweep(arp=asked(6), icmp=asked(6, kind=icmp, target="10.0.1.{}"))
+    assert finding["count"] == 12
+
+
+def test_host_sweep_of_different_origins_is_not_added_up():
+    others = asked(9, source=PLC_2, kind=icmp, target="10.0.1.{}")
+
+    assert sweep(arp=asked(9), icmp=others) == []
+
+
+def test_host_sweep_coverage():
+    assert coverage(detect(arp=asked(1)), "host_sweep") == ("checked", None)
+    assert coverage(detect(icmp=[icmp(OTHER, PLC)]), "host_sweep") == ("checked", None)
+    reason = "la captura no recoge ARP ni pings"
+    assert coverage(detect(), "host_sweep") == ("not_checked", reason)
+
+
 def test_a_request_that_proves_both_things_counts_once():
     (finding,) = found(detect(*rejected(*range(50))), "address_sweep")
 
@@ -283,10 +393,11 @@ def test_exploring_is_less_serious_from_an_authorized_origin(source):
     calls = [attempt(n, src_ip=source) for n in range(10)]
 
     def judged(assets):
-        result = detect(*records, *units, conversations=calls, assets=assets)
+        questions = asked(10, source=source)
+        result = detect(*records, *units, conversations=calls, assets=assets, arp=questions)
         return {
             rule: (found(result, rule)[0]["severity"], found(result, rule)[0]["status"])
-            for rule in ("address_sweep", "unit_id_sweep", "port_scan")
+            for rule in ("address_sweep", "unit_id_sweep", "port_scan", "host_sweep")
         }
 
     assert set(judged(KNOWN).values()) == {("low", "unconfirmed")}

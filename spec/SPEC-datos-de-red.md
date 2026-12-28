@@ -24,7 +24,8 @@ Ver tres cosas que hoy se escapan:
 
 | Señal | Con ataque | Sin ataque |
 |---|---|---|
-| IP de su subred por las que pregunta un equipo con ARP en 10 min | 127 en ocho barridos de Cyber4OT; 24 en los dos más lentos; 30 en el incidente de CybICS | 18 como máximo |
+| IP de su subred por las que pregunta un equipo con ARP en 10 min | 127 en ocho barridos de Cyber4OT; 24 en los dos más lentos; 30 en el incidente de CybICS | 19 como máximo |
+| De ellas, las que nunca envían nada en la captura | 116 o más en los ocho; 22 y 23 en los lentos; 27 en CybICS | 4 como máximo |
 | Destinos de ping de un equipo en 10 min | sin capturas para medirlo | 4 como máximo |
 | IP mudas nuevas de una MAC en 10 s | 2000 o más, en 16 capturas | 1 como máximo |
 
@@ -64,9 +65,10 @@ Tres listas nuevas. Lo que ya existe no cambia.
 
 | Regla | Salta cuando | Gravedad | Técnica |
 |---|---|---|---|
-| `host_sweep` | un equipo pregunta con ARP por 20 o más IP de su subred, o hace ping a 20 o más IP, en 10 min | `medium`; `low`, `unconfirmed` si el origen está autorizado | T0846 |
+| `host_sweep` | en 10 min, un equipo pregunta por 10 o más IP que nunca dan señales de vida, con ARP dentro de su subred o con ping | `medium`; `low`, `unconfirmed` si el origen está autorizado | T0846 |
 | `forged_addresses` | una MAC aparece en `forged_addresses` del inventario | `medium`, `unconfirmed` | — |
 
+- `host_sweep` solo cuenta las IP que no envían nada en toda la captura. Un router pregunta cada pocos minutos por todos sus equipos; quien explora, sobre todo por IP sin dueño. `details` guarda también el total en `asked`.
 - `forged_addresses` no rellena `source_ip`. `details` lleva la MAC y las IP reales que la usan, y el texto de la spec y del README explica que la MAC puede estar copiada.
 - Como en `port_scan`, los pings a Internet desde una IP privada no cuentan.
 - La subred es la declarada en `activos.toml` o, si no la hay, la supuesta (/24).
@@ -86,7 +88,9 @@ Estos exámenes no son a ciegas: los umbrales salen de las mismas capturas. Har�
 
 ## Límites conocidos
 
-- El umbral de `host_sweep` tiene poco margen: 18 el máximo normal y 24 el barrido más lento. Un maestro que controle más de 20 equipos de su subred puede hacerlo saltar; declararlo lo baja a `low`.
+- Un maestro que llame a 10 equipos apagados puede hacer saltar `host_sweep`; declararlo lo baja a `low`.
+- Si alguien explora la subred desde fuera, quien pregunta con ARP es el router, y `host_sweep` lo señala a él.
+- Un barrido de una subred casi llena, con menos de 10 IP libres, no se ve.
 - El barrido por ping no se ha podido medir con un ataque real. Usa el mismo umbral que ARP por prudencia.
 - Las preguntas ARP solo se ven si la captura recibe la difusión de esa subred.
 - Si la captura solo recoge un sentido del tráfico, ninguna IP parece dialogar. Detrás de un router, eso podría dar una falsa alarma, aunque los equipos que envían más de un paquete siguen en el inventario.

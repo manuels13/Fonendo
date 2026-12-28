@@ -29,6 +29,9 @@ UNIT_ID_SWEEP = Threshold(20, 60)
 # Medido: 4 en toda la captura. La ventana es larga porque hay escaneos lentos a propósito, de
 # un puerto cada 15 segundos.
 PORT_SCAN = Threshold(10, 600)
+# IP por las que se pregunta y que no dan señales de vida. Medido: 4. Los barridos más lentos,
+# de una IP cada 15 segundos, llegan a 22.
+HOST_SWEEP = Threshold(10, 600)
 # Para decir que un maestro numera de uno en uno: peticiones y porcentaje de pasos regulares.
 SEQUENCE_REQUESTS = 20
 SEQUENCE_REGULARITY = 90

@@ -17,10 +17,10 @@ def ask(src: str, dst: str = PLC, **changes) -> dict:
     return modbus(f"{src}:50000", f"{dst}:502", request=True, **changes)
 
 
-def detect(*records, assets=None, conversations=None) -> dict:
+def detect(*records, assets=None, conversations=None, **blocks) -> dict:
     if conversations is None:
         conversations = [conversation(f"{MASTER}:50000", f"{PLC}:502", protocols=["mbtcp"])]
-    document = capture(conversations, records)
+    document = capture(conversations, records, **blocks)
     return build(document, build_inventory(document, assets))
 
 
