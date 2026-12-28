@@ -6,22 +6,22 @@ from datetime import datetime
 from icsagent.detection.thresholds import Threshold
 
 
-def _seconds(message: dict) -> float:
-    return datetime.fromisoformat(message["timestamp"]).timestamp()
-
-
-def busiest(messages: Iterable[dict], threshold: Threshold) -> list[dict]:
+def busiest(messages: Iterable[dict], threshold: Threshold, time: str = "timestamp") -> list[dict]:
     """Los mensajes de la ventana con más, o ninguno si no llega al umbral.
 
     Los que no tienen hora se ignoran.
     """
     timed = sorted(
-        ((_seconds(message), message) for message in messages if message["timestamp"]),
+        (
+            (datetime.fromisoformat(message[time]).timestamp(), message)
+            for message in messages
+            if message[time]
+        ),
         key=lambda pair: pair[0],
     )
     start = best_start = best_end = 0
-    for end, (time, _) in enumerate(timed, 1):
-        while time - timed[start][0] >= threshold.seconds:
+    for end, (now, _) in enumerate(timed, 1):
+        while now - timed[start][0] >= threshold.seconds:
             start += 1
         if end - start > best_end - best_start:
             best_start, best_end = start, end

@@ -1,8 +1,8 @@
 """Qué se ordena: órdenes que paran un equipo o lo saturan."""
 
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterator
 
-from icsagent.detection.audit import Audit, Rule, modbus
+from icsagent.detection.audit import Audit, Rule, group, modbus
 from icsagent.detection.findings import SEVERITIES, Finding
 from icsagent.detection.thresholds import REPEATED_WRITES, REQUEST_FLOOD
 from icsagent.detection.windows import busiest, window_details
@@ -12,13 +12,6 @@ from icsagent.inventory.addresses import sort_key
 DIAGNOSTICS = 8
 RESTART = 1
 LISTEN_ONLY = 4
-
-
-def _group(requests: Iterable[dict], *names: str) -> dict[tuple, list[dict]]:
-    groups: dict[tuple, list[dict]] = {}
-    for request in requests:
-        groups.setdefault(tuple(request[name] for name in names), []).append(request)
-    return groups
 
 
 def _severity(severity: str, rejected: int, requests: list[dict]) -> str:
@@ -36,9 +29,7 @@ def _diagnostic(
         for request in audit.requests
         if (request["function_code"], request["subfunction"]) == (DIAGNOSTICS, subfunction)
     ]
-    for (source, target, unit_id), requests in _group(
-        orders, "src_ip", "dst_ip", "unit_id"
-    ).items():
+    for (source, target, unit_id), requests in group(orders, "src_ip", "dst_ip", "unit_id").items():
         rejected = sum(map(audit.rejected, requests))
         yield Finding(
             rule=rule,
@@ -69,9 +60,7 @@ def listen_only(audit: Audit) -> Iterator[Finding]:
 
 
 def repeated_writes(audit: Audit) -> Iterator[Finding]:
-    points = _group(
-        write_requests(audit), "src_ip", "dst_ip", "unit_id", "function_code", "address"
-    )
+    points = group(write_requests(audit), "src_ip", "dst_ip", "unit_id", "function_code", "address")
     for (source, target, unit_id, function, address), requests in points.items():
         peak = busiest(requests, REPEATED_WRITES)
         if not peak:
@@ -97,7 +86,7 @@ def repeated_writes(audit: Audit) -> Iterator[Finding]:
 
 
 def request_flood(audit: Audit) -> Iterator[Finding]:
-    for (target,), requests in _group(audit.requests, "dst_ip").items():
+    for (target,), requests in group(audit.requests, "dst_ip").items():
         peak = busiest(requests, REQUEST_FLOOD)
         if not peak:
             continue

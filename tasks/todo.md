@@ -157,7 +157,7 @@ Cada tarea termina con todas las pruebas y `ruff` en verde.
 - Depende de: 1
 
 ## 4. Exploración
-- [ ] `device_identification`, `address_sweep` y `port_scan`
+- [x] `device_identification`, `address_sweep` y `port_scan`
 - Acepta: `Plant1` no da ningún hallazgo; cada umbral se prueba justo por debajo y justo en él
 - Verifica: `pytest tests/test_detection_discovery.py`
 - Ficheros: `detection/rules/discovery.py`, `detection/thresholds.py`, `tests/test_detection_discovery.py`

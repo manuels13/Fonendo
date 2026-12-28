@@ -1,0 +1,205 @@
+import pytest
+
+from icsagent.inventory.assets import Assets
+from tests.fixtures.captures import conversation
+from tests.test_detection import MASTER, OTHER, PLC, PLC_2, STATION, ask, coverage, detect, found
+from tests.test_detection_orders import answer, at
+
+KNOWN = Assets(authorized_masters=[MASTER], engineering_stations=[STATION])
+
+
+def test_asking_what_an_equipment_is():
+    result = detect(
+        ask(OTHER, function_code=43, subfunction=14, frame=9),
+        ask(OTHER, PLC_2, function_code=17, frame=5),
+        assets=KNOWN,
+    )
+
+    (finding,) = found(result, "device_identification")
+    assert (finding["severity"], finding["status"]) == ("low", "confirmed")
+    assert finding["techniques"] == ["T0888"]
+    assert (finding["source_ip"], finding["target_ips"]) == (OTHER, [PLC, PLC_2])
+    assert finding["details"] == {"functions": [17, 43]}
+    assert (finding["count"], finding["evidence"]) == (2, [5, 9])
+
+
+def test_engineering_station_may_ask_what_an_equipment_is():
+    def sources(assets):
+        records = [ask(source, function_code=17) for source in (MASTER, STATION)]
+        findings = found(detect(*records, assets=assets), "device_identification")
+        return [finding["source_ip"] for finding in findings]
+
+    assert sources(KNOWN) == [MASTER]
+    assert sources(None) == [MASTER, STATION]
+
+
+@pytest.mark.parametrize("order", [(43, 13), (3, None), (8, 14)])
+def test_other_functions_do_not_identify(order):
+    function, subfunction = order
+    record = ask(OTHER, function_code=function, subfunction=subfunction)
+
+    assert found(detect(record), "device_identification") == []
+
+
+def read(address: int, seconds: float = 0, **changes) -> dict:
+    order = {"function_code": 3, "address": address, "quantity": 1, "frame": 10 * address + 1}
+    return ask(OTHER, **order | {"timestamp": at(seconds)} | changes)
+
+
+def test_address_sweep_threshold():
+    def sweep(number):
+        return found(detect(*[read(n, n) for n in range(number)]), "address_sweep")
+
+    assert sweep(49) == []
+    (finding,) = sweep(50)
+    assert (finding["severity"], finding["status"]) == ("medium", "confirmed")
+    assert finding["techniques"] == ["T0861"]
+    assert (finding["source_ip"], finding["target_ips"]) == (OTHER, [PLC])
+    assert finding["details"] == {
+        "unit_id": 1,
+        "illegal_addresses": 0,
+        "illegal_addresses_threshold": 5,
+        "peak": 50,
+        "threshold": 50,
+        "window_seconds": 60,
+    }
+    assert finding["count"] == 50
+
+
+def test_slow_reading_is_not_a_sweep():
+    assert found(detect(*[read(n, n * 2) for n in range(100)]), "address_sweep") == []
+
+
+def test_polling_many_addresses_is_not_a_sweep():
+    # Un maestro normal lee siempre lo mismo: cada rango se repite.
+    records = [read(n, turn * 5) for turn in range(2) for n in range(80)]
+
+    assert found(detect(*records), "address_sweep") == []
+
+
+def test_the_same_address_with_another_size_or_function_is_another_range():
+    records = [
+        read(n, quantity=q, function_code=f) for n in range(13) for q in (1, 2) for f in (3, 4)
+    ]
+
+    (finding,) = found(detect(*records), "address_sweep")
+
+    assert finding["details"]["peak"] == 52
+
+
+@pytest.mark.parametrize("change", [{"dst_ip": PLC_2}, {"unit_id": 2}, {"src_ip": MASTER}])
+def test_ranges_of_different_equipment_are_not_added_up(change):
+    records = [read(n, **(change if n % 2 else {})) for n in range(98)]
+
+    assert found(detect(*records), "address_sweep") == []
+
+
+def rejected(*addresses: int, code: int = 2, **changes) -> list[dict]:
+    requests = [read(address, **changes) for address in addresses]
+    return requests + [answer(request, code) for request in requests]
+
+
+def test_asking_for_addresses_that_do_not_exist():
+    assert found(detect(*rejected(1, 2, 3, 4)), "address_sweep") == []
+
+    (finding,) = found(detect(*rejected(1, 2, 3, 4, 5)), "address_sweep")
+
+    assert finding["severity"] == "medium"
+    assert finding["details"] == {
+        "unit_id": 1,
+        "illegal_addresses": 5,
+        "illegal_addresses_threshold": 5,
+    }
+    assert (finding["count"], finding["evidence"]) == (5, [11, 21, 31, 41, 51])
+
+
+def test_insisting_on_one_wrong_address_is_a_mistake_not_a_sweep():
+    records = [record for turn in range(20) for record in rejected(7, frame=100 + 2 * turn)]
+
+    assert found(detect(*records), "address_sweep") == []
+
+
+def test_only_the_illegal_address_exception_counts():
+    assert found(detect(*rejected(1, 2, 3, 4, 5, 6, code=4)), "address_sweep") == []
+
+
+def test_writes_are_not_reads():
+    records = [read(n, function_code=6) for n in range(60)]
+
+    assert found(detect(*records), "address_sweep") == []
+
+
+def attempt(number: int, **changes) -> dict:
+    """Conexión a un puerto distinto cada vez, sin respuesta."""
+    options = {
+        "first_frame": number + 1,
+        "first_time": at(number),
+        "dst_payload_bytes": 0,
+        "stream": number,
+    }
+    return conversation(f"{OTHER}:50000", f"{PLC}:{number + 1}", **options | changes)
+
+
+def scan(*conversations) -> list[dict]:
+    return found(detect(conversations=list(conversations)), "port_scan")
+
+
+def test_port_scan_threshold():
+    assert scan(*[attempt(n) for n in range(9)]) == []
+
+    (finding,) = scan(*[attempt(n) for n in range(10)])
+
+    assert (finding["severity"], finding["status"]) == ("medium", "confirmed")
+    assert finding["techniques"] == ["T0846.001"]
+    assert (finding["source_ip"], finding["target_ips"]) == (OTHER, [PLC])
+    assert finding["details"] == {
+        "hosts": 1,
+        "ports": 10,
+        "peak": 10,
+        "threshold": 10,
+        "window_seconds": 60,
+    }
+    assert (finding["count"], finding["evidence"]) == (10, list(range(1, 11)))
+
+
+def test_the_same_port_on_many_hosts_is_a_scan():
+    (finding,) = scan(*[attempt(n, dst_ip=f"10.0.0.{n + 100}", dst_port=502) for n in range(10)])
+
+    assert (finding["details"]["hosts"], finding["details"]["ports"]) == (10, 1)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"dst_payload_bytes": 1},  # hubo respuesta
+        {"syn_seen": False},  # no se sabe quién llamó
+        {"transport": "udp"},
+        {"src_ip": MASTER},
+    ],
+)
+def test_connections_that_do_not_count_as_a_scan(change):
+    assert scan(*[attempt(n, **(change if n % 2 else {})) for n in range(18)]) == []
+
+
+def test_retrying_the_same_destination_is_not_a_scan():
+    assert scan(*[attempt(n, dst_port=502) for n in range(40)]) == []
+
+
+def test_attempts_spread_over_time_are_not_a_scan():
+    assert scan(*[attempt(n, first_time=at(n * 60)) for n in range(40)]) == []
+
+
+def test_port_scan_does_not_need_modbus():
+    state = coverage(detect(conversations=[attempt(1)]), "port_scan")
+    assert state == ("checked", None)
+
+    udp = conversation(f"{OTHER}:50000", f"{PLC}:53", transport="udp")
+    state = coverage(detect(conversations=[udp]), "port_scan")
+    assert state == ("not_checked", "no hay conexiones TCP")
+
+
+def test_a_request_that_proves_both_things_counts_once():
+    (finding,) = found(detect(*rejected(*range(50))), "address_sweep")
+
+    assert (finding["details"]["illegal_addresses"], finding["details"]["peak"]) == (50, 50)
+    assert finding["count"] == 50

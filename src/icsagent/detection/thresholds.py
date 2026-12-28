@@ -16,3 +16,9 @@ class Threshold:
 REPEATED_WRITES = Threshold(50, 10)
 # Medido: 32.
 REQUEST_FLOOD = Threshold(200, 1)
+# Medido: 24 en toda la captura.
+ADDRESS_SWEEP = Threshold(50, 60)
+# Direcciones distintas que el equipo dice no tener. Medido: 0.
+ILLEGAL_ADDRESSES = 5
+# Medido: 0.
+PORT_SCAN = Threshold(10, 60)

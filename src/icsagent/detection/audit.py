@@ -23,6 +23,13 @@ def _exchange(message: dict, frame: int | None) -> tuple:
     )
 
 
+def group(records: Iterable[dict], *names: str) -> dict[tuple, list[dict]]:
+    groups: dict[tuple, list[dict]] = {}
+    for record in records:
+        groups.setdefault(tuple(record[name] for name in names), []).append(record)
+    return groups
+
+
 @dataclass(frozen=True)
 class Audit:
     capture: dict
@@ -40,14 +47,16 @@ class Audit:
             if message["exception_code"] is not None
         }
 
+    def exception(self, request: dict) -> int | None:
+        return self._exceptions.get(_exchange(request, request["frame"]))
+
     def rejected(self, request: dict) -> bool:
         """Una excepción dice que la orden no tuvo efecto."""
-        code = self._exceptions.get(_exchange(request, request["frame"]))
-        return code not in (None, ACKNOWLEDGE, GATEWAY_TIMEOUT)
+        return self.exception(request) not in (None, ACKNOWLEDGE, GATEWAY_TIMEOUT)
 
     def gateway_timeout(self, request: dict) -> bool:
         """No se sabe si la orden tuvo efecto."""
-        return self._exceptions.get(_exchange(request, request["frame"])) == GATEWAY_TIMEOUT
+        return self.exception(request) == GATEWAY_TIMEOUT
 
     @cached_property
     def undissected(self) -> bool:
@@ -82,6 +91,12 @@ def modbus(audit: Audit) -> str | None:
     if audit.undissected:
         return "hay tráfico Modbus, pero no se pudo interpretar"
     return "no hay tráfico Modbus"
+
+
+def tcp(audit: Audit) -> str | None:
+    if any(item["transport"] == "tcp" for item in audit.capture["conversations"]):
+        return None
+    return "no hay conexiones TCP"
 
 
 def declared_masters(audit: Audit) -> str | None:
