@@ -87,3 +87,40 @@ class DeclaredSystem:
     declared: str
     product: str | None
     frame: int
+
+
+@dataclass(frozen=True)
+class Sender:
+    """Una MAC y las IPv4 que usa como origen. Las mudas pueden ser miles: solo se cuentan."""
+
+    mac: str
+    first_frame: int
+    packets: int
+    ips: list[str]
+    silent_ips: int
+    silent_peak: int
+    silent_frames: list[int]
+
+
+@dataclass
+class ArpExchange:
+    src_mac: str | None
+    src_ip: str
+    dst_ip: str
+    is_request: bool
+    packets: int
+    first_frame: int
+    first_time: str | None
+    last_time: str | None
+
+
+@dataclass
+class IcmpExchange:
+    src_ip: str
+    dst_ip: str
+    type: int
+    code: int
+    packets: int
+    first_frame: int
+    first_time: str | None
+    last_time: str | None

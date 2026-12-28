@@ -1,6 +1,6 @@
 import pytest
 
-from tests.fixtures.captures import conversation, modbus
+from tests.fixtures.captures import conversation, modbus, sender
 from tests.test_detection import MASTER, OTHER, PLC, ask, coverage, detect, found
 
 REMOTE, REMOTE_2 = "192.168.1.5", "192.168.1.6"
@@ -231,6 +231,41 @@ def test_missing_traffic_explains_a_jump():
 
     assert len(jumps(*records, conversations=[LINE])) == 1
     assert jumps(*records, conversations=[LINE | {"undissected": True}]) == []
+
+
+def test_many_forged_addresses_behind_one_mac():
+    senders = [sender(MAC, [PLC, MASTER], silent=120), sender(MAC_2, [OTHER], silent=1)]
+
+    (finding,) = found(detect(senders=senders), "forged_addresses")
+
+    assert (finding["severity"], finding["status"]) == ("medium", "unconfirmed")
+    assert finding["techniques"] == []
+    # La MAC puede estar copiada: no se acusa a quien la usa.
+    assert (finding["source_ip"], finding["target_ips"]) == (None, [])
+    assert finding["details"] == {
+        "mac": MAC,
+        "ips": [MASTER, PLC],
+        "peak": 120,
+        "threshold": 100,
+        "window_seconds": 10,
+    }
+    assert (finding["count"], finding["evidence"]) == (120, list(range(1, 11)))
+
+
+def test_router_with_many_real_addresses_is_not_forging():
+    clients = [f"10.1.{n // 250}.{n % 250 + 1}" for n in range(500)]
+
+    assert found(detect(senders=[sender(MAC, clients)]), "forged_addresses") == []
+
+
+def test_forged_addresses_are_checked_even_if_no_equipment_is_left():
+    result = detect(conversations=[], senders=[sender(MAC, silent=120)])
+
+    assert len(found(result, "forged_addresses")) == 1
+    assert coverage(result, "forged_addresses") == ("checked", None)
+
+    reason = "no hay paquetes IPv4 con dirección MAC"
+    assert coverage(detect(), "forged_addresses") == ("not_checked", reason)
 
 
 def test_capture_without_mac_addresses():

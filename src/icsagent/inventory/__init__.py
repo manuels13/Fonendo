@@ -5,14 +5,15 @@ from pathlib import Path
 
 from icsagent.inventory.assets import Assets, draft, load
 from icsagent.inventory.errors import InventoryError
+from icsagent.inventory.forged import find_forged, forged_ips
 from icsagent.inventory.hosts import build_hosts, build_shared_macs
 from icsagent.inventory.links import build_links
 from icsagent.inventory.observations import build_observations
 from icsagent.inventory.services import orient
 from icsagent.inventory.tls import build_tls
 
-SCHEMA_VERSION = 1
-CAPTURE_SCHEMA_VERSION = 5
+SCHEMA_VERSION = 2
+CAPTURE_SCHEMA_VERSION = 6
 
 
 __all__ = ["InventoryError", "build", "draft_assets", "inventory"]
@@ -34,11 +35,18 @@ def _zone_warnings(assets: Assets, hosts: list[dict], observations: list[dict]) 
     return warnings
 
 
+def _forged_warnings(ips: set[str]) -> list[str]:
+    return [f"IP que parecen inventadas, fuera del inventario: {len(ips)}"] if ips else []
+
+
 def build(capture: dict, assets: Assets | None = None) -> dict:
     declared = assets.as_dict() if assets else None
     assets = assets or Assets()
     services = list(orient(capture))
-    hosts = build_hosts(capture, services, assets)
+    forged = find_forged(capture["senders"])
+    fake = forged_ips(capture, forged, assets)
+    hosts = [host for host in build_hosts(capture, services, assets) if host["ip"] not in fake]
+    services = [use for use in services if not {use.client_ip, use.server_ip} & fake]
     links = build_links(services, assets)
     observations = build_observations(hosts, links, assets)
     seen = {host["ip"] for host in hosts}
@@ -51,11 +59,16 @@ def build(capture: dict, assets: Assets | None = None) -> dict:
             # Sin subred declarada se supone /24, o /64 en IPv6.
             "assumed_subnets": declared is None
             or any(assets.declared_subnet(ip) is None for ip in seen),
-            "warnings": [*meta["warnings"], *_zone_warnings(assets, hosts, observations)],
+            "warnings": [
+                *meta["warnings"],
+                *_forged_warnings(fake),
+                *_zone_warnings(assets, hosts, observations),
+            ],
         },
         "declared": declared,
         "hosts": hosts,
         "shared_macs": build_shared_macs(hosts),
+        "forged_addresses": forged,
         # Se anuncian, pero no se les ha visto conversar: suelen ser switches.
         "other_systems": [item for item in capture["systems"] if item["ip"] not in seen],
         "links": links,

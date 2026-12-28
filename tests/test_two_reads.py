@@ -3,12 +3,11 @@
 import struct
 
 import pytest
-from scapy.all import ICMP, IP, TCP, UDP, Dot1Q, Ether, IPv6, Raw, RawPcapWriter, raw, wrpcap
+from scapy.all import ICMP, IP, TCP, UDP, Dot1Q, IPv6, Raw, RawPcapWriter, raw, wrpcap
 
 from icsagent.ingest import ingest, runner
 from tests.fixtures import pcaps
 
-ETHERNET = Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02")
 INNER = (
     IP(src="10.0.0.9", dst="10.0.0.20") / TCP(sport=50000, dport=80, flags="PA", seq=5) / b"hola"
 )
@@ -23,14 +22,16 @@ def both_ways(capture, monkeypatch) -> tuple[dict, dict]:
 @pytest.mark.parametrize(
     "packet",
     [
-        ETHERNET / INNER,
-        ETHERNET / Dot1Q(vlan=5) / INNER,
-        ETHERNET / IP(src="1.1.1.1", dst="2.2.2.2") / INNER,
-        ETHERNET / IPv6(src="fd00::1", dst="fd00::2") / INNER,
-        ETHERNET / IPv6(src="fd00::1", dst="fd00::2") / UDP(sport=5000, dport=5001) / b"x",
-        ETHERNET / IP(src="10.0.0.20", dst="10.0.0.9") / ICMP(type=3, code=3) / INNER,
-        ETHERNET / IP(src="10.0.0.9", dst="10.0.0.20") / TCP(sport=50000, dport=80, flags="S"),
-        ETHERNET / Raw(b"\x00" * 50),
+        pcaps.ETHERNET / INNER,
+        pcaps.ETHERNET / Dot1Q(vlan=5) / INNER,
+        pcaps.ETHERNET / IP(src="1.1.1.1", dst="2.2.2.2") / INNER,
+        pcaps.ETHERNET / IPv6(src="fd00::1", dst="fd00::2") / INNER,
+        pcaps.ETHERNET / IPv6(src="fd00::1", dst="fd00::2") / UDP(sport=5000, dport=5001) / b"x",
+        pcaps.ETHERNET / IP(src="10.0.0.20", dst="10.0.0.9") / ICMP(type=3, code=3) / INNER,
+        pcaps.ETHERNET
+        / IP(src="10.0.0.9", dst="10.0.0.20")
+        / TCP(sport=50000, dport=80, flags="S"),
+        pcaps.ETHERNET / Raw(b"\x00" * 50),
     ],
     ids=["tcp", "vlan", "tunel", "4en6", "udp6", "icmp", "syn", "sin-ip"],
 )
@@ -46,7 +47,7 @@ def test_same_result(tmp_path, monkeypatch, tshark, packet):
 
 def test_same_result_with_packets_cut_at_any_point(tmp_path, monkeypatch, tshark):
     capture = tmp_path / "c.pcap"
-    data = raw(ETHERNET / INNER)
+    data = raw(pcaps.ETHERNET / INNER)
     with RawPcapWriter(str(capture), linktype=1) as writer:
         writer.write_header(None)
         for size in range(1, len(data) + 1):

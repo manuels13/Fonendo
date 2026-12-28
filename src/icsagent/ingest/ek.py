@@ -10,7 +10,12 @@ _BASIC = {
     "ipv6": ("src", "dst"),
     "tcp": ("stream", "srcport", "dstport", "len", "seq", "flags.syn", "flags.ack"),
     "udp": ("stream", "srcport", "dstport", "length"),
+    "arp": ("opcode", "src.proto_ipv4", "dst.proto_ipv4"),
+    "icmp": ("type", "code"),
 }
+# Si estas cabeceras se repiten vale la más externa: la MAC es la del enlace capturado, y un
+# error ICMP cita dentro otro paquete.
+_OUTERMOST = {"eth", "icmp"}
 BASIC_FIELDS = [f"{layer}.{name}" for layer, names in _BASIC.items() for name in names]
 BASIC_FIELDS.append("_ws.malformed")
 
@@ -33,8 +38,8 @@ def _utc(epoch: str) -> str | None:
 def from_fields(fields: dict) -> dict:
     """Da a los campos sueltos la forma de las capas enteras.
 
-    Si una cabecera se repite, como en un túnel, se conserva la más interna. En Ethernet, la
-    más externa, que es la del enlace capturado.
+    Si una cabecera se repite, como en un túnel, se conserva la más interna, salvo en las de
+    `_OUTERMOST`. Las direcciones IPv4 se guardan además todas, en `ipv4`.
     """
     layers: dict = {}
     for layer, names in _BASIC.items():
@@ -42,9 +47,12 @@ def from_fields(fields: dict) -> dict:
         for name in names:
             key = f"{layer}_{name.replace('.', '_')}"
             if key in fields:
-                found[f"{layer}_{key}"] = fields[key][0 if layer == "eth" else -1]
+                found[f"{layer}_{key}"] = fields[key][0 if layer in _OUTERMOST else -1]
         if found:
             layers[layer] = found
+    # En una cabecera cortada puede faltar el destino.
+    pairs = zip(fields.get("ip_src", []), fields.get("ip_dst", []), strict=False)
+    layers["ipv4"] = list(pairs)
     layers["frame"]["frame_frame_time_epoch"] = _utc(layers["frame"]["frame_frame_time_epoch"])
     for flag in ("tcp_tcp_flags_syn", "tcp_tcp_flags_ack"):
         if flag in layers.get("tcp", {}):
@@ -111,6 +119,32 @@ def macs(layers: dict) -> tuple[str | None, str | None]:
     """MAC de origen y destino, o None si el enlace no es Ethernet."""
     ethernet = (as_list(layers.get("eth")) or [{}])[0]
     return ethernet.get("eth_eth_src"), ethernet.get("eth_eth_dst")
+
+
+def _ipv4(layers: dict) -> list[tuple[str, str]]:
+    """Origen y destino de cada cabecera IPv4 completa, de fuera adentro."""
+    if "ipv4" in layers:
+        return layers["ipv4"]
+    return [
+        (header["ip_ip_src"], header["ip_ip_dst"])
+        for header in as_list(layers.get("ip"))
+        if "ip_ip_dst" in header
+    ]
+
+
+def outer_ipv4(layers: dict) -> tuple[str, str] | None:
+    """La cabecera IPv4 más externa, que es la que corresponde a las MAC."""
+    names = protocols(layers)
+    if "ip" not in names or "ipv6" in names[: names.index("ip")]:
+        return None
+    return next(iter(_ipv4(layers)), None)
+
+
+def icmp_ipv4(layers: dict) -> tuple[str, str] | None:
+    """La cabecera IPv4 que lleva el ICMP: fuera puede haber un túnel, y dentro, una cita."""
+    names = protocols(layers)
+    outside = names[: names.index("icmp")].count("ip")
+    return (_ipv4(layers)[:outside] or [None])[-1]
 
 
 def payload_bytes(layers: dict, transport_name: str) -> int:

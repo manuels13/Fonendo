@@ -78,8 +78,9 @@ Una orden que el equipo rechaza con una excepción baja un nivel, y `details` lo
 | `function_scan` | el equipo rechaza 5 o más funciones distintas con la excepción 1 | `medium` | T0888 |
 | `port_scan` | 10 o más destinos TCP (IP y puerto) distintos en 10 min, con SYN y sin datos de respuesta. No cuentan los destinos de Internet si el origen tiene una IP privada | `medium` | T0846.001 |
 | `unit_id_sweep` | 20 o más unit id de un mismo equipo a los que se pregunta una sola vez en 60 s | `medium` | T0846 |
+| `host_sweep` | en 10 min, un equipo pregunta por 10 o más IP que nunca envían nada en la captura, con ARP dentro de su subred o con ping. No cuentan los pings a Internet si el origen tiene una IP privada | `medium` | T0846 |
 
-`address_sweep`, `function_scan`, `port_scan` y `unit_id_sweep` bajan a `low`, `unconfirmed`, si el origen está autorizado: un maestro que llama a equipos apagados o una estación que lee un equipo entero hacen lo mismo que quien explora.
+`address_sweep`, `function_scan`, `port_scan`, `unit_id_sweep` y `host_sweep` bajan a `low`, `unconfirmed`, si el origen está autorizado: un maestro que llama a equipos apagados o una estación que lee un equipo entero hacen lo mismo que quien explora.
 
 ### Qué no encaja en la red
 
@@ -87,6 +88,7 @@ Una orden que el equipo rechaza con una excepción baja un nivel, y `details` lo
 |---|---|---|---|
 | `mac_change` | una IP usa dos o más MAC en conversaciones dentro de su subred | `medium`, `unconfirmed` | T0830 |
 | `shared_mac` | varias IPv4 de la misma subred comparten una MAC en conversaciones dentro de ella | `low`, `unconfirmed` | T0830 |
+| `forged_addresses` | tras una MAC aparecen 100 o más IP nuevas en 10 s que nunca contestan. `source_ip` es `null`: la MAC puede estar copiada | `medium`, `unconfirmed` | — |
 | `unsolicited_response` | respuesta sin petición, después de la primera pareja completa de esa conexión y sin tráfico sin interpretar en ella | `low`, `unconfirmed` | — |
 | `transaction_id_jump` | en una conexión que suma siempre 1 (20 peticiones o más, 90 % de los pasos) y sin tráfico sin interpretar, la cuenta retrocede. Si solo avanza de más, puede ser un contador compartido entre conexiones | `low`, `unconfirmed` | — |
 | `control_from_other_subnet` | un protocolo industrial llega desde otra subred. No salta si el origen está autorizado, ni entre zonas distintas, que ya señala `cross_zone_control` | `medium`; `low` si las subredes se suponen | — |
@@ -123,10 +125,12 @@ Son constantes en un solo fichero, medidas sobre capturas reales y puestas por e
 | Funciones distintas rechazadas por un equipo | 0; 1 en otra captura | 5 |
 | Destinos TCP con SYN y sin datos | 0; 4 como mucho en otras capturas sin ataque, en total | 10 en 10 min |
 | Unit id por equipo | 1: no hay pasarelas, así que este umbral es una estimación | 20 en 60 s |
+| IP sin señales de vida por las que pregunta un equipo | 4 | 10 en 10 min |
+| IP nuevas de una MAC que nunca contestan | 1 | 100 en 10 s |
 
 `request_flood` guarda en `requests_by_source` cuántas peticiones envía cada equipo en el momento de más carga, de más a menos: el maestro legítimo puede aparecer junto a quien satura.
 
-`request_flood` no salta con saturaciones lentas: en las capturas públicas de Coímbra, dos ataques llegan a 91 y 105 peticiones por segundo. No se baja el umbral para aprobar ese examen: con los maestros declarados salta `rogue_master`. La saturación por ping tampoco se ve, porque `ingesta` no guarda ICMP.
+`request_flood` no salta con saturaciones lentas: en las capturas públicas de Coímbra, dos ataques llegan a 91 y 105 peticiones por segundo. No se baja el umbral para aprobar ese examen: con los maestros declarados salta `rogue_master`. La saturación por ping desde una sola IP tampoco se ve: no hay regla para ella.
 
 `repeated_writes` empezó en 50, y una segunda instalación sin ataques lo superaba. Los ataques medidos llegan a 740, 2738 y 11 854 escrituras en 10 s.
 
@@ -184,7 +188,7 @@ Cada regla es una función que recibe la captura y el inventario, y devuelve sus
 
 - Suplantar al router: entre subredes, la MAC que se ve es la suya, y varía por motivos normales.
 - Órdenes de S7, EtherNet/IP y demás: solo se detecta su presencia. T0843 y T0858 quedan para después de la V1.
-- Barridos con ping o ARP e inundación de un switch con MAC falsas: `ingesta` solo guarda TCP y UDP.
+- Saturación con pings desde una sola IP: solo hay una captura, y sus IP son inventadas.
 - Datos escondidos en lecturas que parecen normales: haría falta saber qué lee cada maestro.
 - Respuestas falsas pero bien construidas, enviadas por un equipo comprometido: su formato es correcto.
 - Aprender el comportamiento normal de una red y avisar de lo que cambie: necesita varias capturas.

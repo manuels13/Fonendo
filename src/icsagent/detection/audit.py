@@ -3,8 +3,10 @@
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from functools import cached_property
+from ipaddress import ip_address, ip_network
 
 from icsagent.detection.findings import Finding
+from icsagent.inventory.assets import Assets
 from icsagent.inventory.labels import CONTROL
 
 # Excepciones que no rechazan la orden. La 5 dice que se aceptó y sigue en curso. La 11 la
@@ -82,6 +84,26 @@ class Audit:
         return {host["ip"]: host["subnet"] for host in self.inventory["hosts"]}
 
     @cached_property
+    def active(self) -> set[str]:
+        """IP que envían algo, sea lo que sea."""
+        talking = {
+            item[f"{side}_ip"]
+            for item in self.capture["conversations"]
+            for side in ("src", "dst")
+            if item[f"{side}_packets"]
+        }
+        return talking | {item["src_ip"] for item in [*self.capture["arp"], *self.capture["icmp"]]}
+
+    @cached_property
+    def _zones(self) -> Assets:
+        zones = self._declared.get("zones") or {}
+        return Assets(zones={ip_network(n): name for name, nets in zones.items() for n in nets})
+
+    def same_subnet(self, one: str, other: str) -> bool:
+        """Vale también para IP que no están en el inventario."""
+        return ip_address(other) in ip_network(self._zones.subnet(one))
+
+    @cached_property
     def _declared(self) -> dict:
         return self.inventory["declared"] or {}
 
@@ -120,6 +142,17 @@ def tcp(audit: Audit) -> str | None:
     if any(item["transport"] == "tcp" for item in audit.capture["conversations"]):
         return None
     return "no hay conexiones TCP"
+
+
+def arp_or_ping(audit: Audit) -> str | None:
+    if audit.capture["arp"] or audit.capture["icmp"]:
+        return None
+    return "la captura no recoge ARP ni pings"
+
+
+def senders(audit: Audit) -> str | None:
+    # No vale mirar los equipos: si todas las IP son inventadas, no queda ninguno.
+    return None if audit.capture["senders"] else "no hay paquetes IPv4 con dirección MAC"
 
 
 def mac_addresses(audit: Audit) -> str | None:

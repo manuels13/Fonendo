@@ -4,6 +4,7 @@ import json
 import struct
 
 import pytest
+from scapy.all import ARP, Ether
 
 from icsagent.cli import main
 from tests.fixtures import pcaps
@@ -55,6 +56,13 @@ def attack() -> list[pcaps.TcpSession]:
         attempt.handshake()
         del attempt.packets[1:]
 
+    questions = session(ATTACKER, 1000, 54000)
+    for number in range(100, 110):
+        ask = ARP(op=1, hwsrc=MACS[ATTACKER], psrc=ATTACKER, pdst=f"10.0.0.{number}")
+        packet = Ether(src=MACS[ATTACKER], dst="ff:ff:ff:ff:ff:ff") / ask
+        packet.time = 1_700_000_000 + number
+        questions.packets.append(packet)
+
     remote = session(ATTACKER, 22, 52000).handshake()
     remote.request(b"SSH-2.0-cliente\r\n").response(b"SSH-2.0-servidor\r\n")
 
@@ -62,7 +70,7 @@ def attack() -> list[pcaps.TcpSession]:
     for packet in impostor.packets:
         if packet["IP"].src == PLC:
             packet["Ether"].src = MACS[ATTACKER]
-    return [line, *scan, remote, impostor]
+    return [line, *scan, questions, remote, impostor]
 
 
 def audit(folder, *sessions: pcaps.TcpSession) -> dict:
@@ -94,6 +102,7 @@ def attacked(tmp_path_factory, tshark) -> dict:
         ("T0888", "device_identification", ATTACKER),
         ("T0861", "address_sweep", ATTACKER),
         ("T0846.001", "port_scan", ATTACKER),
+        ("T0846", "host_sweep", ATTACKER),
         ("T0886", "remote_access_to_control_device", ATTACKER),
         ("T0830", "mac_change", PLC),
     ],

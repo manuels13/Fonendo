@@ -67,10 +67,39 @@ def modbus(src: str, dst: str, *, request: bool, **changes) -> dict:
     return record
 
 
-def capture(conversations=(), modbus=(), tls=(), systems=(), warnings=()) -> dict:
+def _exchange(changes: dict) -> dict:
+    time = "2023-11-14T22:13:20.000000000Z"
+    return {"packets": 1, "first_frame": 1, "first_time": time, "last_time": time} | changes
+
+
+def arp(src_ip: str, dst_ip: str, *, request: bool = True, **changes) -> dict:
+    ends = {"src_mac": "02:00:00:00:00:66", "src_ip": src_ip, "dst_ip": dst_ip}
+    return ends | {"is_request": request} | _exchange(changes)
+
+
+def icmp(src_ip: str, dst_ip: str, kind: int = 8, **changes) -> dict:
+    return {"src_ip": src_ip, "dst_ip": dst_ip, "type": kind, "code": 0} | _exchange(changes)
+
+
+def sender(mac: str, ips=(), silent: int = 0) -> dict:
+    """Una MAC con las IP que dialogan y el número de IP mudas."""
+    return {
+        "mac": mac,
+        "first_frame": 1,
+        "packets": 9,
+        "ips": list(ips),
+        "silent_ips": silent,
+        "silent_peak": silent,
+        "silent_frames": list(range(1, min(silent, 10) + 1)),
+    }
+
+
+def capture(
+    conversations=(), modbus=(), tls=(), systems=(), arp=(), icmp=(), senders=(), warnings=()
+) -> dict:
     return {
         "meta": {
-            "schema_version": 5,
+            "schema_version": 6,
             "file_name": "c.pcap",
             "sha256": "0" * 64,
             "tshark_version": "4.6.2",
@@ -82,4 +111,7 @@ def capture(conversations=(), modbus=(), tls=(), systems=(), warnings=()) -> dic
         "modbus": list(modbus),
         "tls": list(tls),
         "systems": list(systems),
+        "arp": list(arp),
+        "icmp": list(icmp),
+        "senders": list(senders),
     }

@@ -63,7 +63,7 @@ Primero se completa `ingesta`, porque todo lo demás depende de sus campos. Desp
 | El texto de identidad trae caracteres de control o instrucciones para el LLM | Medio | Limpiarlo y limitar su longitud en la tarea 2 |
 | Cámaras, impresoras y teléfonos solo se prueban con tráfico sintético | Bajo | Decirlo en el README |
 
-# Detección
+# Detección (terminado)
 
 Spec: `spec/SPEC-deteccion.md`. Técnicas: `docs/ideas/attack-ics.md`.
 
@@ -87,3 +87,27 @@ La primera tarea monta el camino completo con dos reglas: comando, lectura, hall
 | Una regla no salta y nadie lo nota | Alto | Dos pruebas por regla, y romper el código a propósito en la tarea 8 |
 | Los umbrales salen de una sola planta | Medio | Guardar en cada hallazgo el umbral aplicado; revisarlos cuando haya otra captura |
 | Contar en ventanas de tiempo es lento con muchas peticiones | Medio | Una sola pasada sobre datos ordenados; medir en la tarea 8 |
+
+# Datos de red
+
+Spec: `spec/SPEC-datos-de-red.md`.
+
+## Enfoque
+
+Los datos avanzan en el orden en que se usan: `ingest`, `inventory` y `detect`. Primero va lo más incierto, que es decidir qué IP son mudas leyendo una sola vez y sin ralentizar la lectura.
+
+## Decisiones
+
+- **Un solo fichero nuevo en `ingest`, `network.py`**, con las tres listas. `conversations.py` no cambia.
+- **Una IP muda se decide en una pasada**, con el conjunto de las IP que ya han recibido algo. Si una de ellas envía, deja de ser muda.
+- **El umbral de IP inventadas está en `inventory`**, porque también decide qué equipos se apartan. `detect` solo lee `forged_addresses`, como hace con las observaciones.
+- **`host_sweep` reutiliza `busiest`, `_judgement` y `goes_to_internet`**, igual que `port_scan`.
+
+## Riesgos
+
+| Riesgo | Impacto | Mitigación |
+|---|---|---|
+| Apartar del inventario un equipo real | Alto | Solo si es muda y todas sus MAC están señaladas; pruebas con router y con equipo declarado |
+| Los campos nuevos ralentizan `ingest` | Medio | Medir en la tarea 1, antes de seguir |
+| Más de 100 000 IP inventadas ocupan mucha memoria | Medio | Guardar solo la IP y la hora; medir con `Cyber4OT_096` |
+| Un ICMP o un túnel lleva varias cabeceras IP y se cuenta la que no es | Medio | Para `senders` y ARP vale la cabecera externa; pruebas con ambos casos |

@@ -3,10 +3,11 @@
 from collections import Counter
 from collections.abc import Iterator
 
-from icsagent.detection.audit import Audit, Rule, group, modbus, tcp
+from icsagent.detection.audit import Audit, Rule, arp_or_ping, group, modbus, tcp
 from icsagent.detection.findings import Finding
 from icsagent.detection.thresholds import (
     ADDRESS_SWEEP,
+    HOST_SWEEP,
     ILLEGAL_ADDRESSES,
     ILLEGAL_FUNCTIONS,
     PORT_SCAN,
@@ -18,6 +19,7 @@ from icsagent.inventory.addresses import goes_to_internet
 READS = frozenset({1, 2, 3, 4})
 ILLEGAL_FUNCTION = 1
 ILLEGAL_ADDRESS = 2
+PING = 8
 
 
 def _judgement(audit: Audit, source: str) -> dict:
@@ -161,10 +163,48 @@ def port_scan(audit: Audit) -> Iterator[Finding]:
         )
 
 
+def _questions(audit: Audit) -> Iterator[dict]:
+    """Los intentos de averiguar si un equipo existe."""
+    for item in audit.capture["arp"]:
+        # Quien pregunta por sí mismo se está anunciando. Y a un equipo le pueden hacer creer que
+        # hay IP inventadas en su red: si pregunta por ellas, no es él quien explora.
+        source, target = item["src_ip"], item["dst_ip"]
+        if item["is_request"] and source != target and audit.same_subnet(source, target):
+            yield item
+    for item in audit.capture["icmp"]:
+        if item["type"] == PING and not goes_to_internet(item["src_ip"], item["dst_ip"]):
+            yield item
+
+
+def host_sweep(audit: Audit) -> Iterator[Finding]:
+    questions = sorted(_questions(audit), key=lambda item: item["first_frame"])
+    for (source,), asked in group(questions, "src_ip").items():
+        first = [items[0] for items in group(asked, "dst_ip").values()]
+        # Un router pregunta por todos sus equipos; quien explora, sobre todo por IP sin dueño.
+        peak = busiest(
+            (item for item in first if item["dst_ip"] not in audit.active),
+            HOST_SWEEP,
+            time="first_time",
+        )
+        if not peak:
+            continue
+        yield Finding(
+            rule="host_sweep",
+            techniques=("T0846",),
+            source_ip=source,
+            **_judgement(audit, source),
+            target_ips=[item["dst_ip"] for item in peak],
+            details={"asked": len(first), **window_details(peak, HOST_SWEEP)},
+            count=len(peak),
+            frames=[item["first_frame"] for item in peak],
+        )
+
+
 RULES = (
     Rule("device_identification", (modbus,), device_identification),
     Rule("address_sweep", (modbus,), address_sweep),
     Rule("function_scan", (modbus,), function_scan),
     Rule("unit_id_sweep", (modbus,), unit_id_sweep),
     Rule("port_scan", (tcp,), port_scan),
+    Rule("host_sweep", (arp_or_ping,), host_sweep),
 )

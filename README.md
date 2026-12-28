@@ -47,6 +47,8 @@ Convierte la captura en JSON. Con `--modbus-port 5020` interpreta también ese p
 - `modbus`: un registro por mensaje, con el nombre de la función y el frame de la petición a la que responde.
 - `tls`: mensajes de handshake en claro, ChangeCipherSpec y alertas.
 - `systems`: sistema que cada equipo declara en NTLM, SMB o LLDP.
+- `arp` e `icmp`: quién pregunta por quién, y los pings.
+- `senders`: qué IP usa cada MAC y cuántas de ellas nunca contestan.
 
 Un campo que no aparece en la captura vale `null`.
 
@@ -61,12 +63,13 @@ Trabaja sobre el JSON anterior, sin volver a leer la captura.
 - `tls`: versión negociada y estado del handshake.
 - `observations`: accesos remotos al equipo que controla la planta, cámaras o impresoras que envían órdenes, y cruces de zona.
 - `other_systems`: equipos que se anuncian pero no conversan, como los switches.
+- `forged_addresses`: MAC tras las que aparecen cientos de IP que nunca contestan. Esas IP parecen inventadas y no se cuentan como equipos.
 
 Ante la duda, un equipo queda sin clasificar. Una observación describe lo que se ve; no dice si es indebido.
 
 ### `detect`
 
-Aplica 30 reglas fijas a los dos JSON anteriores. No usa ningún modelo de lenguaje: la misma entrada da siempre la misma salida.
+Aplica 32 reglas fijas a los dos JSON anteriores. No usa ningún modelo de lenguaje: la misma entrada da siempre la misma salida.
 
 - `findings`: los hallazgos, de mayor a menor gravedad (`high`, `medium`, `low`, `info`). Cada uno lleva los frames que lo prueban y, si corresponde, su técnica de MITRE ATT&CK for ICS.
 - `writes`: todas las escrituras Modbus, agrupadas: quién escribe, dónde, cuántas veces y si está autorizado.
@@ -76,12 +79,14 @@ Aplica 30 reglas fijas a los dos JSON anteriores. No usa ningún modelo de lengu
 |---|---|
 | Quién manda | maestros y escrituras no autorizados, varios equipos que escriben en el mismo sitio, esclavos que dan órdenes |
 | Qué se ordena | reinicios, órdenes de dejar de responder, escrituras repetidas, exceso de peticiones o de conexiones |
-| Quién explora | escaneos de puertos, barridos de direcciones, de unit id y de funciones, preguntas de identificación |
-| Quién suplanta | IP que cambian de MAC o la comparten, respuestas sin petición, saltos de secuencia |
+| Quién explora | barridos de la red con ARP o ping, escaneos de puertos, barridos de direcciones, de unit id y de funciones, preguntas de identificación |
+| Quién suplanta | IP que cambian de MAC o la comparten, avalanchas de IP inventadas, respuestas sin petición, saltos de secuencia |
 | Quién entra | accesos remotos, cruces de subred y de zona, tráfico directo entre IT y OT |
 | Qué va sin proteger | protocolos industriales y contraseñas en claro, TLS antiguo, mensajes que no cumplen el formato de Modbus, tráfico que no se pudo leer |
 
 Un hallazgo dice que algo ha ocurrido y merece revisión, no que haya un ataque. Con `status: unconfirmed` falta información para saber si es indebido. Sin maestros ni zonas declarados, las reglas que dependen de ellos no se aplican.
+
+`forged_addresses` da la MAC desde la que salen las IP inventadas, pero no acusa a su dueño: herramientas como `macof` copian la MAC de otro equipo, por ejemplo la del PLC atacado.
 
 ### Zonas y equipos conocidos
 
@@ -112,7 +117,8 @@ nombre = "PLC bombeo"
 ## Límites
 
 - Solo se interpretan las órdenes de Modbus/TCP. De S7, EtherNet/IP, DNP3, IEC 104 y otros se detecta su presencia.
-- No se ve Profinet ni otros protocolos sin IP. Tampoco los barridos con ping o ARP: solo se guardan TCP y UDP.
+- No se ve Profinet ni otros protocolos sin IP, salvo ARP.
+- Los barridos con ARP solo se ven si la captura recibe la difusión de esa subred. La detección de barridos con ping solo se ha probado con tráfico sintético.
 - Los umbrales de `detect` se ajustaron con pocas instalaciones: en otra red pueden sobrar o faltar avisos. Cada hallazgo indica el umbral aplicado.
 - El reconocimiento de cámaras, impresoras y teléfonos solo se ha probado con tráfico sintético.
 - La identidad y el sistema de un equipo son lo que él declara: pueden ser falsos.
