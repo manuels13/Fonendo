@@ -6,4 +6,6 @@ __pycache__/
 *.pcap
 *.pcapng
 captura*.json
+inventario*.json
+hallazgos*.json
 activos*.toml

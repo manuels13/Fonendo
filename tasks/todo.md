@@ -136,7 +136,7 @@ Una rama (`inventario`) y un commit por tarea.
 Cada tarea termina con todas las pruebas y `ruff` en verde.
 
 ## 1. Comando y primeras reglas
-- [ ] `icsagent detect` de principio a fin, con `rogue_master`, `masters_not_declared` y `coverage`
+- [x] `icsagent detect` de principio a fin, con `rogue_master`, `masters_not_declared` y `coverage`
 - Acepta: criterios 6 y 8; el SHA-256 de los dos ficheros coincide; el resumen sale por stderr; `--out` no puede pisar una entrada
 - Verifica: `pytest tests/test_detection.py tests/test_cli.py`
 - Ficheros: `cli.py`, `detection/__init__.py`, `detection/findings.py`, `detection/rules/masters.py`, `tests/test_detection.py`

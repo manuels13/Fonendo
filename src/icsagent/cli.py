@@ -5,6 +5,7 @@ import json
 import sys
 from pathlib import Path
 
+from icsagent.detection import DetectionError, detect
 from icsagent.ingest import ingest
 from icsagent.ingest.runner import IngestError
 from icsagent.inventory import InventoryError, draft_assets, inventory
@@ -46,6 +47,35 @@ def _inventory_summary(document: dict) -> str:
     if silent:
         addresses = _count(silent, "dirección", "direcciones")
         summary += f", {addresses} que no {'respondió' if silent == 1 else 'respondieron'}"
+    return summary
+
+
+SEVERITY_NAMES = {
+    "high": ("alto", "altos"),
+    "medium": ("medio", "medios"),
+    "low": ("bajo", "bajos"),
+    "info": ("informativo", "informativos"),
+}
+
+
+def _detection_summary(document: dict) -> str:
+    found = [item["severity"] for item in document["findings"]]
+    summary = _count(len(found), "hallazgo", "hallazgos")
+    if found:
+        counts = [
+            _count(found.count(severity), *names)
+            for severity, names in SEVERITY_NAMES.items()
+            if severity in found
+        ]
+        summary += f" ({', '.join(counts)})"
+    # Sin esto, "0 hallazgos" se leería como "sin problemas".
+    pending: dict[tuple[str, str], list[str]] = {}
+    for item in document["coverage"]:
+        if item["state"] != "checked":
+            state = "comprobado en parte" if item["state"] == "partial" else "sin comprobar"
+            pending.setdefault((state, item["reason"]), []).append(item["rule"])
+    for (state, reason), rules in pending.items():
+        summary += f"\n  {state}: {', '.join(rules)} ({reason})"
     return summary
 
 
@@ -91,7 +121,16 @@ def _parser() -> argparse.ArgumentParser:
         run=lambda args: inventory(args.source, args.assets), summary=_inventory_summary
     )
 
-    parser.set_defaults(assets=None, draft_assets=None)
+    command = commands.add_parser("detect", help="aplica las reglas y lista los hallazgos")
+    command.add_argument("source", metavar="captura", type=Path, help="salida de 'icsagent ingest'")
+    command.add_argument(
+        "inventory", metavar="inventario", type=Path, help="salida de 'icsagent inventory'"
+    )
+    command.set_defaults(
+        run=lambda args: detect(args.source, args.inventory), summary=_detection_summary
+    )
+
+    parser.set_defaults(assets=None, draft_assets=None, inventory=None)
     for command in commands.choices.values():
         command.add_argument("--out", type=Path, help="fichero de salida (por defecto, pantalla)")
     return parser
@@ -115,7 +154,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.draft_assets:
             _write_draft(args)
             return 0
-        inputs = [path for path in (args.source, args.assets) if path]
+        inputs = [path for path in (args.source, args.assets, args.inventory) if path]
         if args.out and any(_same_file(args.out, path) for path in inputs):
             print("error: la salida no puede sobrescribir la entrada", file=sys.stderr)
             return 1
@@ -127,7 +166,7 @@ def main(argv: list[str] | None = None) -> int:
         else:
             sys.stdout.write(text)
         _report(args.summary(document), document["meta"]["warnings"], args.out)
-    except (IngestError, InventoryError, OSError) as error:
+    except (IngestError, InventoryError, DetectionError, OSError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
     return 0
