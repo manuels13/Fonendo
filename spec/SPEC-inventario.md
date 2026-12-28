@@ -41,6 +41,7 @@ Las técnicas que justifican estos campos están en `docs/ideas/attack-ics.md`.
 | `declared` | lo que dice `activos.toml`, o `null` si no se usa. En las listas, `null` es "no declarado" y `[]`, "ninguno" |
 | `hosts` | IP, si se le ha visto enviar algo (`seen_sending`), MAC vistas, subred, zona declarada o `null`, nombre y sistema según `activos.toml` o `null`, sistemas que declara el propio equipo, roles, etiquetas con su prueba, unit id que responden, identidad que declara cada unit id (detrás de una pasarela hay varios equipos con la misma IP) |
 | `shared_macs` | MAC que comparten varias IP |
+| `forged_addresses` | MAC tras las que aparecen 100 o más IP nuevas en 10 s que nunca contestan. Esas IP parecen inventadas y no salen en `hosts`, `links` ni `shared_macs`; un aviso en `meta` dice cuántas son. Ver `SPEC-datos-de-red.md` |
 | `other_systems` | equipos que declaran un sistema pero no aparecen en ninguna conversación, como los switches; la IP, si la hay, es la que ellos anuncian |
 | `links` | extremos, si se sabe cuál es el servidor (`oriented`), servicio, puerto, número de conversaciones, si hubo respuesta, cifrado (`true`, `false` o `null`), si cruza de subred o de zona |
 | `tls` | por conversación: versión negociada y estado del handshake |
@@ -126,7 +127,8 @@ Se lee con `tomllib`. `IT`, `DMZ` y `OT` tienen significado propio; se admiten o
 ## Fuera de alcance
 
 - Leer las órdenes de S7, EtherNet/IP y demás: solo se detecta su presencia.
-- Profinet y otros protocolos sin IP: `ingesta` solo registra TCP y UDP.
+- Profinet y otros protocolos sin IP: `ingesta` solo registra ARP.
+- Equipos que solo se ven en ARP o ICMP: no se añaden a `hosts`.
 - Protocolos que `tshark` no reconoce, como S7comm-plus sin el puerto 102, MELSEC o Fox: el equipo queda sin clasificar.
 - Alertar por un cambio de MAC: `inventario` lo registra y `deteccion` lo valora.
 - BACnet cuando ambos equipos usan el puerto 47808, que es lo habitual: no se sabe cuál es el servidor y quedan sin clasificar.

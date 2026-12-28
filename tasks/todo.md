@@ -216,7 +216,7 @@ Una rama (`datos-de-red`) y un commit por tarea.
 - Depende de: 1
 
 ### Punto de control H
-- [ ] Las cifras de las tres listas coinciden con las medidas en la spec, y el usuario ve un JSON de ejemplo
+- [x] Las cifras de las tres listas coinciden con las medidas en la spec, y el usuario ve un JSON de ejemplo
 
 ## 3. Inventario sin IP inventadas
 - [x] `forged_addresses` en `inventory`, y esas IP fuera de `hosts`, `links` y `shared_macs`; esquema versión 2
@@ -240,7 +240,7 @@ Una rama (`datos-de-red`) y un commit por tarea.
 - Depende de: 3
 
 ## 6. Comprobación final
-- [ ] Los ocho criterios sobre las capturas guardadas, README y las tres specs al día
+- [x] Los ocho criterios sobre las capturas guardadas, README y las tres specs al día
 - Acepta: criterios 2 y 6; romper cada regla a propósito hace fallar alguna prueba
 - Verifica: `pytest`, `ruff check .` y ejecución sobre las capturas de `ejemplos/`
 - Ficheros: `README.md`, `spec/`, `tests/test_detection_techniques.py`, `tasks/todo.md`

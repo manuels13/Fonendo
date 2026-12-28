@@ -1,6 +1,6 @@
 # Spec: datos de red — cambio sobre `ingesta`, `inventario` y `deteccion`
 
-Estado: aprobada el 2026-12-28.
+Estado: implementada el 2026-12-28.
 
 ## Objetivo
 
@@ -83,6 +83,8 @@ Tres listas nuevas. Lo que ya existe no cambia.
 6. En las capturas sin IP inventadas, los hallazgos y equipos actuales no cambian.
 7. `ingest` tarda como mucho un 15 % más, y 100 000 paquetes siguen por debajo de 60 s.
 8. Un JSON de un esquema anterior se rechaza con el mensaje de siempre.
+
+Resultado, con 171 capturas pasadas por la versión anterior y por esta: se cumplen los ocho. `host_sweep` sale en las 11 con barrido y `forged_addresses` en las 16 con IP inventadas, y ninguna de las dos en el resto. En 170 no cambian ni los equipos ni los demás hallazgos; la otra es `syn`. `ingest` gasta la misma CPU que antes en `syn` y lee 133 070 paquetes en 17 s.
 
 Estos exámenes no son a ciegas: los umbrales salen de las mismas capturas. Hará falta otro con capturas nuevas.
 
