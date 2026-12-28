@@ -126,3 +126,7 @@ nombre = "PLC bombeo"
 ```
 
 Sin `tshark` instalado, las pruebas de integración se saltan. Las capturas de prueba son sintéticas. No subas al repositorio capturas reales, sus resultados ni tu `activos.toml`.
+
+## Licencia
+
+[MIT](LICENSE)
