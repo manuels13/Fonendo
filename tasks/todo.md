@@ -91,7 +91,7 @@ Una rama (`inventario`) y un commit por tarea.
 - Depende de: 3
 
 ### Punto de control D
-- [ ] El usuario revisa el inventario de `Plant1`
+- [x] El usuario revisa el inventario de `Plant1`
 
 ## 6. Sistema declarado
 - [x] Bloque `systems` en `ingesta` y su paso a `hosts`
@@ -129,4 +129,70 @@ Una rama (`inventario`) y un commit por tarea.
 - Depende de: 8 y 9
 
 ### Punto de control E
+- [x] El usuario revisa el módulo antes de unirlo a `main`
+
+# Tareas: deteccion
+
+Cada tarea termina con todas las pruebas y `ruff` en verde.
+
+## 1. Comando y primeras reglas
+- [ ] `icsagent detect` de principio a fin, con `rogue_master`, `masters_not_declared` y `coverage`
+- Acepta: criterios 6 y 8; el SHA-256 de los dos ficheros coincide; el resumen sale por stderr; `--out` no puede pisar una entrada
+- Verifica: `pytest tests/test_detection.py tests/test_cli.py`
+- Ficheros: `cli.py`, `detection/__init__.py`, `detection/findings.py`, `detection/rules/masters.py`, `tests/test_detection.py`
+- Depende de: —
+
+## 2. Escrituras
+- [ ] Bloque `writes`, `unauthorized_write` y `multiple_writers`
+- Acepta: criterios 3 y 7
+- Verifica: `pytest tests/test_detection_writes.py`
+- Ficheros: `detection/writes.py`, `detection/rules/masters.py`, `tests/test_detection_writes.py`
+- Depende de: 1
+
+## 3. Órdenes peligrosas
+- [ ] `device_restart`, `listen_only`, `repeated_writes` y `request_flood`
+- Acepta: las órdenes de `10.0.0.57` aparecen en `MODBUS-TestDataPart1`; `Plant1` no da ningún hallazgo; una orden rechazada baja un nivel
+- Verifica: `pytest tests/test_detection_orders.py`
+- Ficheros: `detection/rules/orders.py`, `detection/thresholds.py`, `tests/test_detection_orders.py`
+- Depende de: 1
+
+## 4. Exploración
+- [ ] `device_identification`, `address_sweep` y `port_scan`
+- Acepta: `Plant1` no da ningún hallazgo; cada umbral se prueba justo por debajo y justo en él
+- Verifica: `pytest tests/test_detection_discovery.py`
+- Ficheros: `detection/rules/discovery.py`, `detection/thresholds.py`, `tests/test_detection_discovery.py`
+- Depende de: 3
+
+### Punto de control F
+- [ ] El usuario revisa los hallazgos de las dos capturas reales
+
+## 5. Suplantación y secuencia
+- [ ] `mac_change`, `shared_mac`, `unsolicited_response` y `transaction_id_jump`
+- Acepta: las 3 respuestas del arranque de `Plant1` no son hallazgos; `shared_mac` aparece entre `10.0.0.8` y `10.0.0.9`
+- Verifica: `pytest tests/test_detection_spoofing.py`
+- Ficheros: `detection/rules/spoofing.py`, `tests/test_detection_spoofing.py`
+- Depende de: 1
+
+## 6. Accesos y zonas
+- [ ] Las seis reglas de accesos remotos, subredes, zonas y clientes inesperados
+- Acepta: `Plant1` da `remote_access_to_supervisory` desde `192.168.113.4`; sin zonas, las reglas de zona figuran como no comprobadas
+- Verifica: `pytest tests/test_detection_access.py`
+- Ficheros: `detection/rules/access.py`, `tests/test_detection_access.py`
+- Depende de: 1
+
+## 7. Tráfico sin proteger
+- [ ] `cleartext_control`, `cleartext_login`, `old_tls` e `incomplete_audit`
+- Acepta: criterios 2 y 4
+- Verifica: `pytest tests/test_detection_exposure.py`
+- Ficheros: `detection/rules/exposure.py`, `tests/test_detection_exposure.py`
+- Depende de: 1
+
+## 8. Comprobación final
+- [ ] Los nueve criterios, las 11 técnicas con tráfico sintético y README al día
+- Acepta: criterios 1, 5 y 9; romper cada regla a propósito hace fallar alguna prueba; `Plant1` en menos de 5 s
+- Verifica: `pytest`, `ruff check .` y ejecución sobre las dos capturas reales
+- Ficheros: `README.md`, `tests/test_detection_techniques.py`, `tasks/todo.md`
+- Depende de: 2 a 7
+
+### Punto de control G
 - [ ] El usuario revisa el módulo antes de unirlo a `main`
