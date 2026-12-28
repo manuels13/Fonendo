@@ -126,10 +126,10 @@ def test_every_mac_of_an_endpoint_is_kept(tmp_path, tshark):
 
 def test_undissected_modbus_is_marked(tmp_path, tshark):
     order = pcaps.adu(1, 1, bytes([3, 0, 0, 0, 1]))
-    split = pcaps.TcpSession().handshake().request(order[:5]).request(order[5:])
+    unknown = pcaps.TcpSession().handshake().request(b"\xff" * 9)
     whole = pcaps.TcpSession(client=("10.0.0.9", 50000)).handshake().request(order)
 
-    records = conversations(tmp_path, split, whole)
+    records = conversations(tmp_path, unknown, whole)
 
     assert [record["undissected"] for record in records] == [True, False]
 

@@ -54,7 +54,8 @@ Lo que se repite se agrupa: mil órdenes iguales son un hallazgo con `count: 100
 | `rogue_master` | un equipo no autorizado envía peticiones Modbus | `high`, `confirmed` | T0848 |
 | `masters_not_declared` | hay maestros, pero no una lista con la que compararlos. Un solo hallazgo, que los enumera | `info`, `unconfirmed` | — |
 | `unauthorized_write` | un equipo no autorizado escribe | `high`, `confirmed` | T1692.001, y T0836 si escribe registros |
-| `multiple_writers` | dos o más equipos escriben en el mismo esclavo y unit id | `medium`; `low` si todos están autorizados | — |
+| `multiple_writers` | dos o más equipos escriben en el mismo esclavo y unit id. Un hallazgo por grupo de equipos | `medium` si alguno no está autorizado; si no, `low`: puede ser un maestro de respaldo | — |
+| `slave_as_master` | un equipo que responde a peticiones Modbus también las envía. No salta si está autorizado | `medium`, `unconfirmed` | T0848 |
 
 ### Qué se ordena
 
@@ -64,6 +65,7 @@ Lo que se repite se agrupa: mil órdenes iguales son un hallazgo con `count: 100
 | `listen_only` | función 8, subfunción 4: el equipo deja de responder | `high` | T0814 |
 | `repeated_writes` | 50 o más escrituras al mismo punto en 10 s | `medium` | T0806 |
 | `request_flood` | 200 o más peticiones por segundo a un mismo esclavo | `medium` | T0814 |
+| `syn_flood` | 100 o más conexiones sin respuesta al mismo equipo y puerto en 10 s | `medium` | T0814 |
 
 Una orden que el equipo rechaza con una excepción baja un nivel, y `details` lo indica: el intento existe, pero no tuvo efecto. No cuentan como rechazo la excepción 5 (aceptada, en curso) ni la 11, que envía una pasarela cuando el equipo calla: tras `listen_only` ese silencio es lo esperado. Tampoco se aplica a `request_flood`, donde lo que importa es la carga.
 
@@ -100,7 +102,7 @@ Una orden que el equipo rechaza con una excepción baja un nivel, y `details` lo
 | `cleartext_control` | hay protocolos industriales sin cifrar. Un hallazgo por protocolo | `low` | — |
 | `cleartext_login` | Telnet o FTP, con respuesta. Un hallazgo por servidor | `medium` | — |
 | `old_tls` | versión negociada SSL 3.0, TLS 1.0 o TLS 1.1. Un hallazgo por servidor, puerto y versión | `medium` | — |
-| `incomplete_audit` | hay conexiones entre dos equipos con Modbus sin interpretar: pudo haber órdenes que no se ven | `low` | — |
+| `incomplete_audit` | hay conexiones hacia un equipo con Modbus sin interpretar: pudo haber órdenes que no se ven. Uno por destino | `low` | — |
 
 El tráfico industrial en claro es lo normal en estas redes, así que lleva gravedad `low`. Su remedio suele ser segmentar.
 
@@ -112,9 +114,14 @@ Son constantes en un solo fichero, medidas sobre capturas reales y puestas por e
 |---|---|---|
 | Escrituras al mismo punto en 10 s | 11: órdenes cíclicas, una por segundo y con el mismo valor | 50 |
 | Peticiones por segundo a un esclavo | 32 | 200 |
+| Conexiones sin respuesta al mismo puerto en 10 s | 0; 1 en otras capturas sin ataque | 100 |
 | Rangos leídos una sola vez en toda la captura | 24 | 50 en 60 s |
 | Destinos TCP con SYN y sin datos | 0 | 10 en 60 s |
 | Unit id por equipo | 1: no hay pasarelas, así que este umbral es una estimación | 20 en 60 s |
+
+`request_flood` no salta con saturaciones lentas: en las capturas públicas de Coímbra, dos ataques llegan a 91 y 105 peticiones por segundo. No se baja el umbral para aprobar ese examen: con los maestros declarados salta `rogue_master`. La saturación por ping tampoco se ve, porque `ingesta` no guarda ICMP.
+
+`syn_flood` puede saltar con sondas legítimas muy frecuentes, como las de un balanceador que abre y cierra conexiones sin recibir datos.
 
 Es una sola planta: otra red puede necesitar otros valores. Cada hallazgo guarda el umbral aplicado en `details`.
 

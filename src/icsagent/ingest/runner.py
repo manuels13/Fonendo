@@ -10,6 +10,7 @@ from pathlib import Path
 
 from icsagent.ingest import ek
 
+MODBUS_PORT = 502
 LAYERS = "frame eth ip ipv6 tcp udp mbtcp modbus tls"
 # Volcar capas enteras es lo más lento: solo se hace con los paquetes que lo necesitan.
 DETAILED = "mbtcp or modbus or tls"
@@ -47,7 +48,13 @@ def tshark_version(tshark: str) -> str:
 
 
 def _decode_as(modbus_ports: Sequence[int]) -> list[str]:
-    return [part for port in modbus_ports for part in ("-d", f"tcp.port=={port},mbtcp")]
+    if not modbus_ports:
+        return []
+    decode = [part for port in modbus_ports for part in ("-d", f"tcp.port=={port},mbtcp")]
+    # Sin esta preferencia tshark no distingue en esos puertos una petición de una respuesta,
+    # y no da la dirección, los valores ni la pareja.
+    ports = ",".join(map(str, sorted({MODBUS_PORT, *modbus_ports})))
+    return [*decode, "-o", f"mbtcp.tcp.port:{ports}"]
 
 
 def build_command(tshark: str, capture: Path, modbus_ports: Sequence[int]) -> list[str]:

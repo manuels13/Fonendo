@@ -2,9 +2,9 @@
 
 from collections.abc import Callable, Iterator
 
-from icsagent.detection.audit import Audit, Rule, group, modbus
+from icsagent.detection.audit import Audit, Rule, group, modbus, tcp
 from icsagent.detection.findings import SEVERITIES, Finding
-from icsagent.detection.thresholds import REPEATED_WRITES, REQUEST_FLOOD
+from icsagent.detection.thresholds import REPEATED_WRITES, REQUEST_FLOOD, SYN_FLOOD
 from icsagent.detection.windows import busiest, window_details
 from icsagent.detection.writes import write_requests
 from icsagent.inventory.addresses import sort_key
@@ -104,9 +104,34 @@ def request_flood(audit: Audit) -> Iterator[Finding]:
         )
 
 
+def syn_flood(audit: Audit) -> Iterator[Finding]:
+    for (target, port), attempts in group(audit.unanswered, "dst_ip", "dst_port").items():
+        peak = busiest(attempts, SYN_FLOOD, time="first_time")
+        if not peak:
+            continue
+        # Las direcciones de origen suelen ser falsas: se cuentan, no se enumeran.
+        sources = {item["src_ip"] for item in peak}
+        yield Finding(
+            rule="syn_flood",
+            severity="medium",
+            status="confirmed",
+            techniques=("T0814",),
+            source_ip=min(sources) if len(sources) == 1 else None,
+            target_ips=[target],
+            details={
+                "port": port,
+                "source_count": len(sources),
+                **window_details(peak, SYN_FLOOD),
+            },
+            count=len(attempts),
+            frames=[item["first_frame"] for item in peak],
+        )
+
+
 RULES = (
     Rule("device_restart", (modbus,), device_restart),
     Rule("listen_only", (modbus,), listen_only),
     Rule("repeated_writes", (modbus,), repeated_writes),
     Rule("request_flood", (modbus,), request_flood),
+    Rule("syn_flood", (tcp,), syn_flood),
 )

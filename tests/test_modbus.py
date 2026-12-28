@@ -132,6 +132,7 @@ def test_non_standard_port(tmp_path, tshark):
     assert ingest(capture)["modbus"] == []
     (record,) = ingest(capture, modbus_ports=[5020])["modbus"]
     assert record["is_request"] is True
+    assert (record["address"], record["quantity"]) == (0, 1)
 
     out = tmp_path / "out.json"
     assert main(["ingest", str(capture), "--modbus-port", "5020", "--out", str(out)]) == 0

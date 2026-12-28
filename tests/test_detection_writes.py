@@ -150,12 +150,37 @@ def test_two_writers_on_the_same_unit():
     result = detect(write(MASTER, frame=4), *[write(OTHER, frame=n) for n in (8, 6, 7)])
 
     (finding,) = found(result, "multiple_writers")
-    assert (finding["severity"], finding["status"]) == ("medium", "unconfirmed")
+    # Sin lista de maestros puede ser uno de respaldo.
+    assert (finding["severity"], finding["status"]) == ("low", "unconfirmed")
     assert finding["techniques"] == []
     assert (finding["source_ip"], finding["target_ips"]) == (None, [PLC])
-    assert finding["details"] == {"unit_id": 1, "writers": [MASTER, OTHER]}
+    assert finding["details"] == {"writers": [MASTER, OTHER], "unit_ids": [1]}
     # La primera escritura de cada uno, para que no falte ninguno.
-    assert (finding["count"], finding["evidence"]) == (2, [4, 6])
+    assert (finding["count"], finding["evidence"]) == (1, [4, 6])
+
+
+def test_a_backup_master_is_one_finding_for_all_its_equipment():
+    targets = [(PLC_2, 1), (PLC, 1), (PLC, 3)]
+    orders = [
+        write(source, target, unit_id=unit_id, frame=frame - index)
+        for source, frame in ((MASTER, 50), (OTHER, 7))
+        for index, (target, unit_id) in enumerate(targets)
+    ]
+    alone = write(STATION, "10.0.0.30", frame=2)
+
+    (finding,) = found(detect(*orders, alone), "multiple_writers")
+
+    assert finding["target_ips"] == [PLC, PLC_2]
+    assert finding["details"] == {"writers": [MASTER, OTHER], "unit_ids": [1, 3]}
+    assert (finding["count"], finding["evidence"]) == (3, [5, 48])
+
+
+def test_each_group_of_writers_is_a_different_finding():
+    orders = [write(MASTER), write(OTHER), write(MASTER, PLC_2), write(STATION, PLC_2)]
+
+    findings = found(detect(*orders), "multiple_writers")
+
+    assert [item["details"]["writers"] for item in findings] == [[MASTER, OTHER], [MASTER, STATION]]
 
 
 def test_several_writers_are_less_serious_when_all_are_authorized():

@@ -291,3 +291,40 @@ def test_damaged_declaration_is_a_clear_error(capsys, files, wrong):
 
     assert run(*files) == 1
     assert capsys.readouterr().err.startswith("error:")
+
+
+def reply(src: str, dst: str = MASTER, **changes) -> dict:
+    return modbus(f"{src}:502", f"{dst}:50000", request=False, **changes)
+
+
+def test_slave_that_starts_giving_orders():
+    result = detect(
+        ask(MASTER, frame=3),
+        reply(PLC, frame=5),
+        reply(PLC, frame=4),
+        reply(PLC, frame=6),
+        ask(PLC, PLC_2, frame=9),
+        ask(PLC, PLC_2, frame=8),
+        reply(PLC_2, PLC, frame=10),
+    )
+
+    (finding,) = found(result, "slave_as_master")
+    assert (finding["severity"], finding["status"]) == ("medium", "unconfirmed")
+    assert finding["techniques"] == ["T0848"]
+    assert (finding["source_ip"], finding["target_ips"]) == (PLC, [PLC_2])
+    assert finding["details"] == {"first_answer_frame": 4}
+    assert (finding["count"], finding["evidence"]) == (2, [8, 9])
+
+
+@pytest.mark.parametrize(
+    ("assets", "expected"),
+    [
+        # Un concentrador declarado puede obedecer a uno y mandar a otros.
+        (Assets(authorized_masters=[MASTER, PLC]), 0),
+        (Assets(authorized_masters=[MASTER]), 1),
+    ],
+)
+def test_authorized_equipment_may_obey_and_give_orders(assets, expected):
+    result = detect(ask(MASTER), reply(PLC), ask(PLC, PLC_2), assets=assets)
+
+    assert len(found(result, "slave_as_master")) == expected

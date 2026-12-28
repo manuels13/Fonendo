@@ -11,7 +11,7 @@ from icsagent.detection.audit import (
     tcp,
     tls_versions,
 )
-from icsagent.detection.findings import Finding
+from icsagent.detection.findings import MAX_EVIDENCE, Finding
 from icsagent.inventory.addresses import sort_key
 from icsagent.inventory.labels import CONTROL
 from icsagent.inventory.tls import SERVER_HELLO
@@ -85,14 +85,16 @@ def old_tls(audit: Audit) -> Iterator[Finding]:
 
 def incomplete_audit(audit: Audit) -> Iterator[Finding]:
     broken = [item for item in audit.capture["conversations"] if item["undissected"]]
-    for (source, target), items in group(broken, "src_ip", "dst_ip").items():
+    for (target,), items in group(broken, "dst_ip").items():
+        sources = {item["src_ip"] for item in items}
+        streams = sorted(item["stream"] for item in items)
         yield Finding(
             rule="incomplete_audit",
             severity="low",
             status="confirmed",
-            source_ip=source,
+            source_ip=min(sources) if len(sources) == 1 else None,
             target_ips=[target],
-            details={"tcp_streams": sorted(item["stream"] for item in items)},
+            details={"source_count": len(sources), "tcp_streams": streams[:MAX_EVIDENCE]},
             count=len(items),
             frames=[item["first_frame"] for item in items],
         )

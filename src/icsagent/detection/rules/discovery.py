@@ -108,12 +108,7 @@ def unit_id_sweep(audit: Audit) -> Iterator[Finding]:
 
 
 def port_scan(audit: Audit) -> Iterator[Finding]:
-    unanswered = [
-        item
-        for item in audit.capture["conversations"]
-        if item["transport"] == "tcp" and item["syn_seen"] and not item["dst_payload_bytes"]
-    ]
-    for (source,), attempts in group(unanswered, "src_ip").items():
+    for (source,), attempts in group(audit.unanswered, "src_ip").items():
         # Insistir en un destino caído no es explorar: cada uno cuenta una vez.
         first = [tries[0] for tries in group(attempts, "dst_ip", "dst_port").values()]
         peak = busiest(first, PORT_SCAN, time="first_time")

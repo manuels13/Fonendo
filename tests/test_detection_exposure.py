@@ -148,8 +148,23 @@ def test_connections_that_could_not_be_read_in_full():
 
     assert (finding["severity"], finding["status"]) == ("low", "confirmed")
     assert (finding["source_ip"], finding["target_ips"]) == (MASTER, [PLC])
-    assert finding["details"] == {"tcp_streams": [4, 5]}
+    assert finding["details"] == {"source_count": 1, "tcp_streams": [4, 5]}
     assert (finding["count"], finding["evidence"]) == (2, [6, 8])
+
+
+def test_connections_that_could_not_be_read_are_one_finding_per_target():
+    # Con direcciones de origen falsas, una por conexión, habría miles.
+    (finding,) = judged(
+        "incomplete_audit",
+        *(
+            use(f"192.168.7.{number}", PLC, 502, undissected=True, stream=number)
+            for number in range(1, 31)
+        ),
+    )
+
+    assert finding["source_ip"] is None
+    assert finding["details"] == {"source_count": 30, "tcp_streams": list(range(1, 11))}
+    assert finding["count"] == 30
 
 
 def test_incomplete_audit_is_checked_even_if_no_modbus_was_read():

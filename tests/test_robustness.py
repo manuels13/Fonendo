@@ -74,16 +74,6 @@ def test_same_capture_gives_same_json(tmp_path, tshark):
     assert outputs[0].read_bytes() == outputs[1].read_bytes()
 
 
-@pytest.mark.parametrize("cut", [1, 4, 5, 7])
-def test_order_split_inside_its_header_is_reported(tmp_path, tshark, cut):
-    order = pcaps.adu(1, 1, struct.pack(">BHHBHH", 16, 5, 2, 4, 11, 12))
-    session = pcaps.TcpSession().handshake().request(order[:cut]).request(order[cut:])
-
-    warnings = ingest(pcaps.write(tmp_path / "c.pcap", session))["meta"]["warnings"]
-
-    assert "tráfico Modbus sin interpretar en los streams TCP: 0" in warnings
-
-
 def test_complete_traffic_gives_no_warning(tmp_path, tshark):
     order = pcaps.adu(1, 1, struct.pack(">BHHBHH", 16, 5, 2, 4, 11, 12))
     session = pcaps.TcpSession().handshake().request(order[:9]).request(order[9:])
@@ -121,14 +111,3 @@ def test_tshark_never_resolves_names():
     ):
         assert "-n" in command
         assert "-i" not in command
-
-
-def test_order_lost_by_disordered_segments_is_reported(tmp_path, tshark):
-    session = modbus_session()
-    session.packets[3], session.packets[4] = session.packets[4], session.packets[3]
-
-    result = ingest(pcaps.write(tmp_path / "c.pcap", session))
-
-    # tshark toma por una retransmisión la orden que llega tarde y no la interpreta.
-    assert [message["transaction_id"] for message in result["modbus"]] == [2, 3]
-    assert result["meta"]["warnings"] == ["tráfico Modbus sin interpretar en los streams TCP: 0"]

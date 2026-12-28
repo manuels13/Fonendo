@@ -21,6 +21,8 @@ def _utc(epoch: str) -> str | None:
     None si la fecha es imposible: un paquete dañado no debe detener la lectura.
     """
     seconds, _, fraction = epoch.partition(".")
+    if fraction and not fraction.isdecimal():  # tshark pone un texto si pasa de un segundo
+        return None
     try:
         moment = datetime(1970, 1, 1, tzinfo=UTC) + timedelta(seconds=int(seconds))
     except (OverflowError, ValueError):

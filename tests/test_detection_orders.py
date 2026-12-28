@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 import pytest
 
 from icsagent.inventory.assets import Assets
-from tests.fixtures.captures import modbus
+from tests.fixtures.captures import conversation, modbus
 from tests.test_detection import MASTER, OTHER, PLC, PLC_2, STATION, ask, coverage, detect, found
 
 KNOWN = Assets(authorized_masters=[MASTER], engineering_stations=[STATION])
@@ -221,3 +221,58 @@ def test_messages_without_time_are_left_out_of_the_windows():
 
     assert found(result, "repeated_writes") == []
     assert coverage(result, "repeated_writes")[0] == "checked"
+
+
+def connect(number: int, step: float = 0.1, **changes) -> dict:
+    """Intento de conexión sin respuesta, cada uno desde una dirección distinta."""
+    options = {
+        "first_time": at(number * step),
+        "first_frame": number + 1,
+        "dst_payload_bytes": 0,
+        "stream": number,
+    }
+    return conversation(f"172.16.0.{number}:1024", f"{PLC}:502", **options | changes)
+
+
+def syn_floods(*conversations) -> list[dict]:
+    return found(detect(conversations=list(conversations)), "syn_flood")
+
+
+def test_syn_flood_threshold():
+    assert syn_floods(*(connect(number) for number in range(99))) == []
+
+    (finding,) = syn_floods(*(connect(number) for number in range(100)))
+
+    assert (finding["severity"], finding["status"]) == ("medium", "confirmed")
+    assert finding["techniques"] == ["T0814"]
+    assert (finding["source_ip"], finding["target_ips"]) == (None, [PLC])
+    assert finding["details"] == {
+        "port": 502,
+        "source_count": 100,
+        "peak": 100,
+        "threshold": 100,
+        "window_seconds": 10,
+    }
+    assert (finding["count"], finding["evidence"]) == (100, list(range(1, 11)))
+
+
+def test_syn_flood_with_a_single_origin_names_it():
+    (finding,) = syn_floods(
+        *(connect(number, src_ip=OTHER) for number in range(100)), connect(200, step=1)
+    )
+
+    assert (finding["source_ip"], finding["details"]["source_count"]) == (OTHER, 1)
+    assert finding["count"] == 101
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [{"dst_payload_bytes": 9}, {"syn_seen": False}, {"transport": "udp"}, {"step": 0.2}],
+    ids=["respondidas", "sin_syn", "udp", "despacio"],
+)
+def test_other_connections_are_not_a_syn_flood(changes):
+    assert syn_floods(*(connect(number, **changes) for number in range(150))) == []
+
+
+def test_attempts_to_several_ports_are_not_a_syn_flood():
+    assert syn_floods(*(connect(number, dst_port=number % 2) for number in range(100))) == []

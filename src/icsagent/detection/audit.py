@@ -69,6 +69,15 @@ class Audit:
         }
 
     @cached_property
+    def unanswered(self) -> list[dict]:
+        """Conexiones TCP que se abren y no reciben ningún dato."""
+        return [
+            item
+            for item in self.capture["conversations"]
+            if item["transport"] == "tcp" and item["syn_seen"] and not item["dst_payload_bytes"]
+        ]
+
+    @cached_property
     def subnets(self) -> dict[str, str]:
         return {host["ip"]: host["subnet"] for host in self.inventory["hosts"]}
 

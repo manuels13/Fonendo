@@ -16,6 +16,8 @@ class Threshold:
 REPEATED_WRITES = Threshold(50, 10)
 # Medido: 32.
 REQUEST_FLOOD = Threshold(200, 1)
+# Conexiones sin respuesta a un mismo puerto. Medido: 1.
+SYN_FLOOD = Threshold(100, 10)
 # Medido: 24 en toda la captura.
 ADDRESS_SWEEP = Threshold(50, 60)
 # Direcciones distintas que el equipo dice no tener. Medido: 0.

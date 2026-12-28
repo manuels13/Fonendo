@@ -18,7 +18,9 @@ La salida contiene tres tipos de registro:
 
 `function_name` y `subfunction_name` siguen la nomenclatura oficial de Modbus, en inglés, y valen `null` si el código no está en ella. Las reglas usan los códigos, no los nombres. `subfunction` es el código de diagnóstico en la función 8 y el tipo MEI en la 43.
 
-`tshark` no interpreta algunas órdenes, por ejemplo las partidas dentro de su cabecera o las mal construidas. `meta.warnings` indica en qué streams TCP ha pasado, porque esos mensajes no están en `modbus`.
+`tshark` no interpreta las órdenes que llegan partidas dentro de su cabecera (hay equipos que envían byte a byte) ni las desordenadas. Si quedan conexiones Modbus incompletas, se leen otra vez solo sus bytes, se recomponen las órdenes y `tshark` interpreta el resultado. El `frame` de una orden recompuesta es el del segmento que la completa.
+
+La recomposición se detiene en el primer hueco o dato que no sea Modbus, y no se aplica a una conexión empezada a medias salvo que todo encaje. Lo que quede sin leer se avisa en `meta.warnings` y con `undissected`. No se usa `tcp.reassemble_out_of_order`: si falta un paquete de verdad deja sin interpretar lo que viene detrás (en una prueba con 40 órdenes, de 39 leídas a 2).
 
 `request_frame` puede ser incorrecto si un cliente tiene varias peticiones pendientes con el mismo transaction id.
 
@@ -107,7 +109,7 @@ Identificadores en inglés; documentación y mensajes al usuario en español. An
 - DNP3, IEC 104, S7 y OPC UA: después de completar Modbus de principio a fin.
 - Captura en vivo desde SPAN: se captura con otra herramienta y se pasa el fichero.
 - Zeek: `tshark` cubre la V1.
-- Órdenes Modbus que llegan desordenadas: `tshark` no las interpreta, y el JSON lo avisa con "tráfico Modbus sin interpretar". No se activa `tcp.reassemble_out_of_order`: las recupera, pero si falta un paquete de verdad deja sin interpretar lo que viene detrás en ese sentido (en una prueba con 40 órdenes, de 39 leídas a 2). Si aparece una captura real con este problema, se puede hacer una segunda lectura solo de las conexiones afectadas.
+- Conexiones con un puerto Modbus en los dos extremos: `tshark` no distingue petición de respuesta, y las órdenes salen sin dirección ni valores.
 - Seudonimización: corresponde a los módulos que envían datos al modelo.
 
 ## Preguntas abiertas
