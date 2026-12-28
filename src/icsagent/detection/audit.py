@@ -6,6 +6,11 @@ from functools import cached_property
 
 from icsagent.detection.findings import Finding
 
+# Excepciones que no rechazan la orden. La 5 dice que se aceptó y sigue en curso. La 11 la
+# envía una pasarela cuando el equipo calla: tras "Force Listen Only Mode" es lo esperado.
+ACKNOWLEDGE = 5
+GATEWAY_TIMEOUT = 11
+
 
 def _exchange(message: dict, frame: int | None) -> tuple:
     """Identifica una petición: en un mismo frame puede haber varias."""
@@ -28,16 +33,21 @@ class Audit:
         return [message for message in self.capture["modbus"] if message["is_request"]]
 
     @cached_property
-    def _rejections(self) -> set[tuple]:
+    def _exceptions(self) -> dict[tuple, int]:
         return {
-            _exchange(message, message["request_frame"])
+            _exchange(message, message["request_frame"]): message["exception_code"]
             for message in self.capture["modbus"]
             if message["exception_code"] is not None
         }
 
     def rejected(self, request: dict) -> bool:
-        """El equipo respondió con una excepción: la orden no tuvo efecto."""
-        return _exchange(request, request["frame"]) in self._rejections
+        """Una excepción dice que la orden no tuvo efecto."""
+        code = self._exceptions.get(_exchange(request, request["frame"]))
+        return code not in (None, ACKNOWLEDGE, GATEWAY_TIMEOUT)
+
+    def gateway_timeout(self, request: dict) -> bool:
+        """No se sabe si la orden tuvo efecto."""
+        return self._exceptions.get(_exchange(request, request["frame"])) == GATEWAY_TIMEOUT
 
     @cached_property
     def undissected(self) -> bool:
@@ -51,11 +61,13 @@ class Audit:
     def masters_declared(self) -> bool:
         return self._declared.get("authorized_masters") is not None
 
+    def is_engineering_station(self, ip: str) -> bool:
+        return ip in (self._declared.get("engineering_stations") or [])
+
     def authorized(self, ip: str) -> bool | None:
         """None si no se declararon los maestros: no se puede acusar a nadie."""
         masters = self._declared.get("authorized_masters")
-        stations = self._declared.get("engineering_stations")
-        if ip in (masters or []) or ip in (stations or []):
+        if ip in (masters or []) or self.is_engineering_station(ip):
             return True
         return None if masters is None else False
 

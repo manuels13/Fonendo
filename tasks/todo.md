@@ -150,7 +150,7 @@ Cada tarea termina con todas las pruebas y `ruff` en verde.
 - Depende de: 1
 
 ## 3. Órdenes peligrosas
-- [ ] `device_restart`, `listen_only`, `repeated_writes` y `request_flood`
+- [x] `device_restart`, `listen_only`, `repeated_writes` y `request_flood`
 - Acepta: las órdenes de `10.0.0.57` aparecen en `MODBUS-TestDataPart1`; `Plant1` no da ningún hallazgo; una orden rechazada baja un nivel
 - Verifica: `pytest tests/test_detection_orders.py`
 - Ficheros: `detection/rules/orders.py`, `detection/thresholds.py`, `tests/test_detection_orders.py`

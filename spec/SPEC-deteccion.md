@@ -65,7 +65,7 @@ Lo que se repite se agrupa: mil órdenes iguales son un hallazgo con `count: 100
 | `repeated_writes` | 50 o más escrituras al mismo punto en 10 s | `medium` | T0806 |
 | `request_flood` | 200 o más peticiones por segundo a un mismo esclavo | `medium` | T0814 |
 
-Una orden que el equipo rechaza con una excepción baja un nivel, y `details` lo indica: el intento existe, pero no tuvo efecto.
+Una orden que el equipo rechaza con una excepción baja un nivel, y `details` lo indica: el intento existe, pero no tuvo efecto. No cuentan como rechazo la excepción 5 (aceptada, en curso) ni la 11, que envía una pasarela cuando el equipo calla: tras `listen_only` ese silencio es lo esperado. Tampoco se aplica a `request_flood`, donde lo que importa es la carga.
 
 ### Quién explora
 
@@ -128,6 +128,7 @@ Es una sola planta: otra red puede necesitar otros valores. Cada hallazgo guarda
 src/icsagent/detection/__init__.py   Lee, comprueba y monta la salida
 src/icsagent/detection/rules/        Reglas, un fichero por grupo
 src/icsagent/detection/thresholds.py Umbrales
+src/icsagent/detection/windows.py    Ventanas de tiempo
 src/icsagent/detection/writes.py     Resumen de escrituras
 ```
 
