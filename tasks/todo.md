@@ -188,7 +188,7 @@ Cada tarea termina con todas las pruebas y `ruff` en verde.
 - Depende de: 1
 
 ## 8. Comprobación final
-- [ ] Los nueve criterios, las 11 técnicas con tráfico sintético y README al día
+- [x] Los nueve criterios, las 11 técnicas con tráfico sintético y README al día
 - Acepta: criterios 1, 5 y 9; romper cada regla a propósito hace fallar alguna prueba; `Plant1` en menos de 5 s
 - Verifica: `pytest`, `ruff check .` y ejecución sobre las dos capturas reales
 - Ficheros: `README.md`, `tests/test_detection_techniques.py`, `tasks/todo.md`

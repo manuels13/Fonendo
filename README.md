@@ -10,7 +10,7 @@ Solo lee ficheros: no envía paquetes, no captura en vivo y no resuelve nombres.
 |---|---|
 | `ingesta`: captura → JSON (Modbus/TCP, conversaciones, TLS) | hecho |
 | `inventario`: qué equipos hay, qué hacen y con quién hablan | hecho |
-| `deteccion`: reglas que buscan problemas | pendiente |
+| `deteccion`: reglas que buscan problemas | hecho |
 | `conocimiento`: MITRE ATT&CK for ICS, NIST 800-82 y CVE, con un LLM que explica | pendiente |
 | `informe`: resumen ejecutivo, detalle técnico y lista para el operador | pendiente |
 | `analista`: preguntas sobre la captura | pendiente |
@@ -33,6 +33,7 @@ python -m venv .venv
 ```powershell
 .venv\Scripts\icsagent ingest captura.pcap --out captura.json
 .venv\Scripts\icsagent inventory captura.json --out inventario.json
+.venv\Scripts\icsagent detect captura.json inventario.json --out hallazgos.json
 ```
 
 Al terminar, cada comando resume el resultado y sus avisos. "Correcto" significa que el programa ha funcionado, no que la red sea segura.
@@ -62,6 +63,25 @@ Trabaja sobre el JSON anterior, sin volver a leer la captura.
 - `other_systems`: equipos que se anuncian pero no conversan, como los switches.
 
 Ante la duda, un equipo queda sin clasificar. Una observación describe lo que se ve; no dice si es indebido.
+
+### `detect`
+
+Aplica 25 reglas fijas a los dos JSON anteriores. No usa ningún modelo de lenguaje: la misma entrada da siempre la misma salida.
+
+- `findings`: los hallazgos, de mayor a menor gravedad (`high`, `medium`, `low`, `info`). Cada uno lleva los frames que lo prueban y, si corresponde, su técnica de MITRE ATT&CK for ICS.
+- `writes`: todas las escrituras Modbus, agrupadas: quién escribe, dónde, cuántas veces y si está autorizado.
+- `coverage`: qué reglas no se pudieron comprobar, y por qué.
+
+| Grupo | Qué busca |
+|---|---|
+| Quién manda | maestros y escrituras no autorizados, varios equipos que escriben en el mismo sitio |
+| Qué se ordena | reinicios, órdenes de dejar de responder, escrituras repetidas, exceso de peticiones |
+| Quién explora | escaneos de puertos, barridos de direcciones, preguntas de identificación |
+| Quién suplanta | IP que cambian de MAC o la comparten, respuestas sin petición, saltos de secuencia |
+| Quién entra | accesos remotos, cruces de subred y de zona, tráfico directo entre IT y OT |
+| Qué va sin proteger | protocolos industriales y contraseñas en claro, TLS antiguo, tráfico que no se pudo leer |
+
+Un hallazgo dice que algo ha ocurrido y merece revisión, no que haya un ataque. Con `status: unconfirmed` falta información para saber si es indebido. Sin maestros ni zonas declarados, las reglas que dependen de ellos no se aplican.
 
 ### Zonas y equipos conocidos
 
@@ -93,6 +113,8 @@ nombre = "PLC bombeo"
 
 - Solo se interpretan las órdenes de Modbus/TCP. De S7, EtherNet/IP, DNP3, IEC 104 y otros se detecta su presencia.
 - No se ve Profinet ni otros protocolos sin IP.
+- Los umbrales de `detect` se ajustaron con una sola planta: en otra red pueden sobrar o faltar avisos. Cada hallazgo indica el umbral aplicado.
+- El reconocimiento de cámaras, impresoras y teléfonos solo se ha probado con tráfico sintético.
 - La identidad y el sistema de un equipo son lo que él declara: pueden ser falsos.
 - Que no se vea tráfico entre IT y OT no demuestra que estén separadas: depende de dónde se capturó.
 
@@ -103,4 +125,4 @@ nombre = "PLC bombeo"
 .venv\Scripts\ruff check .
 ```
 
-Sin `tshark` instalado, las pruebas de integración se saltan. Las capturas de prueba son sintéticas. No subas al repositorio capturas reales ni tu `activos.toml`.
+Sin `tshark` instalado, las pruebas de integración se saltan. Las capturas de prueba son sintéticas. No subas al repositorio capturas reales, sus resultados ni tu `activos.toml`.
