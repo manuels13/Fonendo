@@ -11,7 +11,7 @@ from pathlib import Path
 from icsagent.ingest import ek
 
 MODBUS_PORT = 502
-LAYERS = "frame eth ip ipv6 tcp udp mbtcp modbus tls"
+LAYERS = "frame eth ip ipv6 icmp tcp udp mbtcp modbus tls"
 # Volcar capas enteras es lo más lento: solo se hace con los paquetes que lo necesitan.
 DETAILED = "mbtcp or modbus or tls"
 WINDOWS_DEFAULT = Path(r"C:\Program Files\Wireshark\tshark.exe")

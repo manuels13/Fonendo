@@ -100,3 +100,27 @@ class Sender:
     silent_ips: int
     silent_peak: int
     silent_frames: list[int]
+
+
+@dataclass
+class ArpExchange:
+    src_mac: str | None
+    src_ip: str
+    dst_ip: str
+    is_request: bool
+    packets: int
+    first_frame: int
+    first_time: str | None
+    last_time: str | None
+
+
+@dataclass
+class IcmpExchange:
+    src_ip: str
+    dst_ip: str
+    type: int
+    code: int
+    packets: int
+    first_frame: int
+    first_time: str | None
+    last_time: str | None

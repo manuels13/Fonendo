@@ -67,7 +67,9 @@ def modbus(src: str, dst: str, *, request: bool, **changes) -> dict:
     return record
 
 
-def capture(conversations=(), modbus=(), tls=(), systems=(), senders=(), warnings=()) -> dict:
+def capture(
+    conversations=(), modbus=(), tls=(), systems=(), arp=(), icmp=(), senders=(), warnings=()
+) -> dict:
     return {
         "meta": {
             "schema_version": 6,
@@ -82,5 +84,7 @@ def capture(conversations=(), modbus=(), tls=(), systems=(), senders=(), warning
         "modbus": list(modbus),
         "tls": list(tls),
         "systems": list(systems),
+        "arp": list(arp),
+        "icmp": list(icmp),
         "senders": list(senders),
     }

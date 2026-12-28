@@ -8,6 +8,7 @@ from pathlib import Path
 
 from icsagent.ingest import modbus, network, rebuild, runner, systems, tls
 from icsagent.ingest.conversations import ConversationTable
+from icsagent.models import ArpExchange, IcmpExchange
 
 SCHEMA_VERSION = 6
 MAX_LISTED = 10
@@ -33,7 +34,7 @@ def normalize(
     first = last = 0.0
     modbus_records, tls_records, conversations = [], [], ConversationTable()
     coverage = modbus.Coverage(ports)
-    senders = network.SenderTable()
+    senders, exchanges = network.SenderTable(), network.ExchangeTable()
     for layers in packets:
         frame = layers["frame"]
         time = float(frame["frame_frame_time_relative"])
@@ -46,6 +47,7 @@ def normalize(
         conversations.add(layers)
         coverage.add(layers)
         senders.add(layers)
+        exchanges.add(layers)
 
     if truncated:
         warnings.append(f"paquetes capturados a medias: {truncated}")
@@ -69,6 +71,8 @@ def normalize(
         "conversations": [asdict(item) for item in conversations.records()],
         "modbus": [asdict(item) for item in modbus.pair_exceptions(modbus_records)],
         "tls": [asdict(item) for item in tls_records],
+        "arp": [asdict(item) for item in exchanges.records(ArpExchange)],
+        "icmp": [asdict(item) for item in exchanges.records(IcmpExchange)],
         "senders": [asdict(item) for item in senders.records()],
     }
 

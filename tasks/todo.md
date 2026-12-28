@@ -209,7 +209,7 @@ Una rama (`datos-de-red`) y un commit por tarea.
 - Depende de: nada
 
 ## 2. ARP e ICMP
-- [ ] Listas `arp` e `icmp` en `ingest`
+- [x] Listas `arp` e `icmp` en `ingest`
 - Acepta: una entrada por origen, destino y tipo, con su número de paquetes; un error ICMP no cuenta la cabecera que cita; una cabecera cortada no rompe la lectura
 - Verifica: `pytest tests/test_network.py tests/test_robustness.py`
 - Ficheros: `ingest/network.py`, `ingest/ek.py`, `models.py`, `tests/test_network.py`

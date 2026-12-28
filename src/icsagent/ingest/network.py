@@ -1,13 +1,60 @@
-"""Qué hay por debajo de las conversaciones: las IP que usa cada MAC."""
+"""Qué hay por debajo de las conversaciones: ARP, ICMP y las IP que usa cada MAC."""
 
 from dataclasses import dataclass, field
 
 from icsagent.ingest import ek
-from icsagent.models import Sender
+from icsagent.models import ArpExchange, IcmpExchange, Sender
 
 WINDOW = 10  # segundos
 MAX_FRAMES = 10
 BROADCAST_MAC = "ff:ff:ff:ff:ff:ff"
+ARP_REQUEST, ARP_REPLY = "1", "2"
+
+
+class ExchangeTable:
+    """Agrupa los mensajes ARP e ICMP iguales entre los mismos equipos."""
+
+    def __init__(self) -> None:
+        self._table: dict[tuple, ArpExchange | IcmpExchange] = {}
+
+    def add(self, layers: dict) -> None:
+        names = ek.protocols(layers)
+        if "arp" in names:
+            kind, key = ArpExchange, _arp(layers)
+        elif "icmp" in names:
+            kind, key = IcmpExchange, _icmp(layers)
+        else:
+            return
+        if key is None:
+            return
+        time = layers["frame"]["frame_frame_time_epoch"]
+        item = self._table.get((kind, key))
+        if item is None:
+            self._table[kind, key] = kind(*key, 1, ek.frame_number(layers), time, time)
+        else:
+            item.packets += 1
+            item.last_time = time
+
+    def records(self, kind: type) -> list:
+        return [item for item in self._table.values() if isinstance(item, kind)]
+
+
+def _arp(layers: dict) -> tuple | None:
+    header = layers.get("arp", {})
+    operation = header.get("arp_arp_opcode")
+    target = header.get("arp_arp_dst_proto_ipv4")
+    if operation not in (ARP_REQUEST, ARP_REPLY) or target is None:
+        return None
+    source_mac, _ = ek.macs(layers)
+    return source_mac, header["arp_arp_src_proto_ipv4"], target, operation == ARP_REQUEST
+
+
+def _icmp(layers: dict) -> tuple | None:
+    header = (ek.as_list(layers.get("icmp")) or [{}])[0]
+    addresses = ek.icmp_ipv4(layers)
+    if addresses is None or "icmp_icmp_code" not in header:
+        return None
+    return *addresses, int(header["icmp_icmp_type"]), int(header["icmp_icmp_code"])
 
 
 def _to_a_group(ip: str, mac: str | None) -> bool:

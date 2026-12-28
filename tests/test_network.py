@@ -1,9 +1,9 @@
-"""Qué IP usa cada MAC, y cuáles no contestan nunca."""
+"""Qué IP usa cada MAC, y quién pregunta por quién con ARP y ping."""
 
 import struct
 
 import pytest
-from scapy.all import ICMP, IP, TCP, UDP, Ether, IPv6, wrpcap
+from scapy.all import ARP, ICMP, IP, TCP, UDP, Ether, IPv6, RawPcapWriter, raw, wrpcap
 
 from icsagent.ingest import ingest, network
 from tests.fixtures.pcaps import adu
@@ -141,6 +141,118 @@ def test_capture_without_mac_addresses(tmp_path, tshark):
     wrpcap(str(capture), [IP(src="10.0.0.9", dst="10.0.0.20") / TCP(flags="S")])
 
     assert ingest(capture)["senders"] == []
+
+
+def arp(op: int, src: str, dst: str, *, mac: str = ROUTER, time: float = 0):
+    packet = Ether(src=mac, dst=BROADCAST) / ARP(op=op, hwsrc=mac, psrc=src, pdst=dst)
+    packet.time = 1_700_000_000 + time
+    return packet
+
+
+def listed(tmp_path, name: str, *packets) -> list[dict]:
+    capture = tmp_path / "c.pcap"
+    wrpcap(str(capture), list(packets))
+    return ingest(capture)[name]
+
+
+def test_arp_is_grouped_by_who_asks_for_whom(tmp_path, tshark):
+    result = listed(
+        tmp_path,
+        "arp",
+        arp(1, "10.0.0.9", "10.0.0.20"),
+        arp(2, "10.0.0.20", "10.0.0.9", mac=PLC, time=1),
+        arp(1, "10.0.0.9", "10.0.0.20", time=2),
+        arp(1, "10.0.0.9", "10.0.0.21", time=3),
+        arp(1, "10.0.0.9", "10.0.0.20", mac=PLC, time=4),
+        arp(3, "10.0.0.9", "10.0.0.20"),  # RARP: ni pregunta ni respuesta ARP
+    )
+
+    assert result[0] == {
+        "src_mac": ROUTER,
+        "src_ip": "10.0.0.9",
+        "dst_ip": "10.0.0.20",
+        "is_request": True,
+        "packets": 2,
+        "first_frame": 1,
+        "first_time": "2023-11-14T22:13:20.000000000Z",
+        "last_time": "2023-11-14T22:13:22.000000000Z",
+    }
+    seen = [(r["src_mac"], r["dst_ip"], r["is_request"], r["packets"]) for r in result[1:]]
+    assert seen == [
+        (PLC, "10.0.0.9", False, 1),
+        (ROUTER, "10.0.0.21", True, 1),
+        (PLC, "10.0.0.20", True, 1),
+    ]
+
+
+def test_icmp_is_grouped_by_ends_and_type(tmp_path, tshark):
+    ping, pong = ICMP(type=8), ICMP(type=0)
+    result = listed(
+        tmp_path,
+        "icmp",
+        ip("10.0.0.9", "10.0.0.20", inside=ping),
+        ip("10.0.0.20", "10.0.0.9", inside=pong, time=1),
+        ip("10.0.0.9", "10.0.0.20", inside=ping, time=2),
+        ip("10.0.0.20", "10.0.0.9", inside=ICMP(type=3, code=1), time=3),
+        ip("10.0.0.20", "10.0.0.9", inside=ICMP(type=3, code=3), time=4),
+    )
+
+    assert result[0] == {
+        "src_ip": "10.0.0.9",
+        "dst_ip": "10.0.0.20",
+        "type": 8,
+        "code": 0,
+        "packets": 2,
+        "first_frame": 1,
+        "first_time": "2023-11-14T22:13:20.000000000Z",
+        "last_time": "2023-11-14T22:13:22.000000000Z",
+    }
+    assert [(r["type"], r["code"], r["packets"]) for r in result[1:]] == [
+        (0, 0, 1),
+        (3, 1, 1),
+        (3, 3, 1),
+    ]
+
+
+@pytest.mark.parametrize("quoted", [INNER / ICMP(type=8), INNER / MODBUS], ids=["ping", "modbus"])
+def test_icmp_error_does_not_count_what_it_quotes(tmp_path, tshark, quoted):
+    error = ip("10.0.0.20", "10.0.0.9", inside=ICMP(type=3, code=1) / quoted)
+
+    (record,) = listed(tmp_path, "icmp", error)
+
+    assert (record["src_ip"], record["dst_ip"], record["type"]) == ("10.0.0.20", "10.0.0.9", 3)
+
+
+def test_icmp_without_an_ipv4_header(tmp_path, tshark):
+    packet = Ether(src=ROUTER, dst=PLC) / IPv6(src="fd00::1", dst="fd00::2", nh=1) / ICMP(type=8)
+
+    assert listed(tmp_path, "icmp", packet) == []
+
+
+def test_ping_inside_a_tunnel(tmp_path, tshark):
+    (record,) = listed(
+        tmp_path, "icmp", ip("172.16.0.1", "172.16.0.2", inside=INNER / ICMP(type=8))
+    )
+
+    assert (record["src_ip"], record["dst_ip"]) == ("10.0.0.9", "10.0.0.30")
+
+
+@pytest.mark.parametrize(
+    "packet",
+    [arp(1, "10.0.0.9", "10.0.0.20"), ip("10.0.0.9", "10.0.0.20", inside=INNER / ICMP(type=8))],
+    ids=["arp", "icmp"],
+)
+def test_headers_cut_at_any_point(tmp_path, tshark, packet):
+    capture, data = tmp_path / "c.pcap", raw(packet)
+    with RawPcapWriter(str(capture), linktype=1) as writer:
+        writer.write_header(None)
+        for size in range(1, len(data) + 1):
+            writer.write_packet(data[:size], sec=1, usec=size, wirelen=len(data))
+
+    result = ingest(capture)
+
+    assert result["meta"]["packets"] == len(data)
+    assert len(result["arp"] + result["icmp"]) == 1
 
 
 def test_window_is_the_one_of_the_spec():
