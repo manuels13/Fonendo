@@ -29,6 +29,8 @@ def conversation(src: str, dst: str, **changes) -> dict:
         "syn_seen": True,
         "syn_ack_seen": True,
         "undissected": None,
+        "src_malformed_frame": None,
+        "dst_malformed_frame": None,
     }
     record.update(changes)
     if record["protocols"]:
@@ -68,7 +70,7 @@ def modbus(src: str, dst: str, *, request: bool, **changes) -> dict:
 def capture(conversations=(), modbus=(), tls=(), systems=(), warnings=()) -> dict:
     return {
         "meta": {
-            "schema_version": 4,
+            "schema_version": 5,
             "file_name": "c.pcap",
             "sha256": "0" * 64,
             "tshark_version": "4.6.2",

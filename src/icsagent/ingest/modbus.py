@@ -112,6 +112,17 @@ def records(layers: dict, ports: Collection[int]) -> list[ModbusRecord]:
     return result
 
 
+def merge(records: list[ModbusRecord], recovered: list[ModbusRecord]) -> list[ModbusRecord]:
+    """Une dos lecturas. Un mensaje que está en las dos se toma de la segunda, más completa."""
+
+    def key(record: ModbusRecord) -> tuple:
+        return record.frame, record.is_request, record.transaction_id, record.function_code
+
+    repeated = set(map(key, recovered))
+    others = [record for record in records if key(record) not in repeated]
+    return sorted(recovered + others, key=lambda record: record.frame)
+
+
 def pair_exceptions(records: list[ModbusRecord]) -> list[ModbusRecord]:
     """Enlaza las excepciones con su petición, cosa que tshark no hace.
 

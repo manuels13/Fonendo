@@ -39,7 +39,7 @@ Las tareas 4 y 5 dependen de la 2, no de la 3.
 
 Ninguna.
 
-# Inventario
+# Inventario (terminado)
 
 Spec: `spec/SPEC-inventario.md`. Motivos: `docs/ideas/attack-ics.md`.
 
@@ -62,3 +62,28 @@ Primero se completa `ingesta`, porque todo lo demás depende de sus campos. Desp
 | Los campos nuevos ralentizan la ingesta (36,5 s medidos, límite 60) | Medio | Medir de nuevo en la tarea 1 |
 | El texto de identidad trae caracteres de control o instrucciones para el LLM | Medio | Limpiarlo y limitar su longitud en la tarea 2 |
 | Cámaras, impresoras y teléfonos solo se prueban con tráfico sintético | Bajo | Decirlo en el README |
+
+# Detección
+
+Spec: `spec/SPEC-deteccion.md`. Técnicas: `docs/ideas/attack-ics.md`.
+
+## Enfoque
+
+La primera tarea monta el camino completo con dos reglas: comando, lectura, hallazgos ordenados, cobertura y resumen. Las demás añaden grupos de reglas sobre esa base, y cada una deja el comando funcionando.
+
+## Decisiones
+
+- **`deteccion` es una función pura**, como `inventario`: recibe dos JSON y devuelve otro.
+- **Cada regla es una función** que devuelve hallazgos, reunidas en una lista. No hay motor de reglas ni configuración.
+- **Cada regla declara qué datos necesita**, y de ahí sale `coverage`. Así no se puede añadir una regla y olvidar su cobertura.
+- **Los identificadores `H001`… se asignan al final**, después de ordenar por gravedad, regla y equipos.
+- **Los umbrales están en un solo fichero**, con la medida que los justifica.
+
+## Riesgos
+
+| Riesgo | Impacto | Mitigación |
+|---|---|---|
+| Falsos positivos en una planta normal | Alto | El criterio 1 se comprueba con `Plant1` en cada tarea, no solo al final |
+| Una regla no salta y nadie lo nota | Alto | Dos pruebas por regla, y romper el código a propósito en la tarea 8 |
+| Los umbrales salen de una sola planta | Medio | Guardar en cada hallazgo el umbral aplicado; revisarlos cuando haya otra captura |
+| Contar en ventanas de tiempo es lento con muchas peticiones | Medio | Una sola pasada sobre datos ordenados; medir en la tarea 8 |

@@ -1,18 +1,33 @@
 """Ingesta pasiva de capturas."""
 
 import hashlib
-from collections.abc import Collection, Iterable, Sequence
+from collections.abc import Callable, Collection, Iterable, Sequence
 from dataclasses import asdict
+from functools import partial
 from pathlib import Path
 
-from icsagent.ingest import modbus, runner, systems, tls
+from icsagent.ingest import modbus, rebuild, runner, systems, tls
 from icsagent.ingest.conversations import ConversationTable
 
-SCHEMA_VERSION = 4
-MODBUS_PORT = 502
+SCHEMA_VERSION = 5
+MAX_LISTED = 10
+
+# Recibe las conexiones incompletas.
+Recover = Callable[[Collection[int]], rebuild.Recovery]
 
 
-def normalize(packets: Iterable[dict], ports: Collection[int], warnings: list[str]) -> dict:
+def _listed(streams: list[int]) -> str:
+    text = ", ".join(map(str, streams[:MAX_LISTED]))
+    rest = len(streams) - MAX_LISTED
+    return f"{text} y {rest} más" if rest > 0 else text
+
+
+def normalize(
+    packets: Iterable[dict],
+    ports: Collection[int],
+    warnings: list[str],
+    recover: Recover | None = None,
+) -> dict:
     """Convierte las capas de tshark en registros. No necesita tshark."""
     count = truncated = malformed = 0
     first = last = 0.0
@@ -35,10 +50,17 @@ def normalize(packets: Iterable[dict], ports: Collection[int], warnings: list[st
     if malformed:
         warnings.append(f"paquetes mal formados: {malformed}")
     incomplete = coverage.incomplete_streams()
+    if incomplete and recover:
+        recovery = recover(set(incomplete))
+        conversations.mark_modbus({record.tcp_stream for record in recovery.records})
+        for segment in recovery.malformed:
+            sender = segment.ends["src_ip"], segment.ends["src_port"]
+            conversations.mark_malformed(segment.stream, sender, segment.frame)
+        modbus_records = modbus.merge(modbus_records, recovery.records)
+        incomplete = [stream for stream in incomplete if stream not in recovery.complete]
     conversations.mark_undissected(ports, incomplete)
     if incomplete:
-        streams = ", ".join(map(str, incomplete))
-        warnings.append(f"tráfico Modbus sin interpretar en los streams TCP: {streams}")
+        warnings.append(f"tráfico Modbus sin interpretar en los streams TCP: {_listed(incomplete)}")
     return {
         "packets": count,
         "duration_seconds": round(last - first, 6),
@@ -60,12 +82,18 @@ def ingest(capture: Path, tshark: str | None = None, modbus_ports: Sequence[int]
 
     warnings: list[str] = []
     packets = runner.iter_packets(executable, capture, modbus_ports, warnings)
-    result = normalize(packets, {MODBUS_PORT, *modbus_ports}, warnings)
+    ports = {runner.MODBUS_PORT, *modbus_ports}
+    unread: list[str] = []
+    recover = partial(rebuild.recover, executable, capture, modbus_ports, ports, unread)
+    result = normalize(packets, ports, warnings, recover)
+    # Una captura dañada hace fallar todas las lecturas y ya tiene su aviso.
+    damaged = runner.DAMAGED in warnings
+    if unread and not damaged:
+        raise runner.IngestError(f"tshark no pudo releer las conexiones incompletas: {unread[0]}")
     failures: list[str] = []
     declared = runner.iter_fields(executable, capture, systems.FIELDS, systems.FILTER, failures)
     result["systems"] = [asdict(item) for item in systems.records(declared)]
-    # Una captura dañada hace fallar todas las lecturas y ya tiene su aviso.
-    if failures and runner.DAMAGED not in warnings:
+    if failures and not damaged:
         warnings.append("no se pudo leer el sistema que declaran los equipos")
     return {
         "meta": {

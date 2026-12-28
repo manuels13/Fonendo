@@ -33,7 +33,8 @@ class Conversation:
 
     Si no, es quien envía el primer paquete capturado. `bytes` cuenta tramas completas y
     `*_payload_bytes`, solo los datos que envía cada extremo. Tras un router, las MAC son las
-    del router. `undissected` solo tiene valor en los puertos Modbus.
+    del router. `undissected` solo tiene valor en los puertos Modbus. `*_malformed_frame` es
+    el primer paquete en que lo que envía ese extremo deja de cumplir el formato de Modbus/TCP.
     """
 
     transport: str
@@ -59,6 +60,8 @@ class Conversation:
     syn_seen: bool | None = None
     syn_ack_seen: bool | None = None
     undissected: bool | None = None
+    src_malformed_frame: int | None = None
+    dst_malformed_frame: int | None = None
 
 
 @dataclass(frozen=True)

@@ -46,6 +46,11 @@ class TcpSession:
         self._add(self.server, "PA", payload)
         return self
 
+    def close(self):
+        self._add(self.client, "FA")
+        self._add(self.server, "FA")
+        return self
+
 
 def adu(transaction_id: int, unit_id: int, pdu: bytes) -> bytes:
     """Cabecera MBAP seguida de la PDU Modbus."""

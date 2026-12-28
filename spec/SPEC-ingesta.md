@@ -11,14 +11,18 @@ La salida contiene tres tipos de registro:
 | Registro | Campos | Lo usa |
 |---|---|---|
 | `modbus` | frame, timestamp, stream TCP, IP y puerto de origen y destino, transaction id, unit id, código, nombre y subfunción de la función, petición o respuesta, frame de la petición asociada, dirección, cantidad, valores escritos, código de excepción, identidad declarada por el equipo | `inventario`, `deteccion` |
-| `conversations` | stream, protocolo de transporte, extremos, protocolos detectados, primer y último frame y hora, MAC de cada extremo, paquetes, bytes, bytes de datos en cada sentido, si se vio el SYN y el SYN-ACK, y si quedó Modbus sin interpretar | `inventario`, `deteccion` |
+| `conversations` | stream, protocolo de transporte, extremos, protocolos detectados, primer y último frame y hora, MAC de cada extremo, paquetes, bytes, bytes de datos en cada sentido, si se vio el SYN y el SYN-ACK, si quedó Modbus sin interpretar, y el frame en que cada extremo rompe el formato | `inventario`, `deteccion` |
 | `tls` | frame, stream, extremos, tipo de mensaje de handshake, versión de la capa de registro, versión del handshake, `supported_versions` | `inventario` |
 
 `tls` incluye también los ChangeCipherSpec y las alertas (`content_type` 20 y 21), necesarios para saber si el handshake se completó.
 
 `function_name` y `subfunction_name` siguen la nomenclatura oficial de Modbus, en inglés, y valen `null` si el código no está en ella. Las reglas usan los códigos, no los nombres. `subfunction` es el código de diagnóstico en la función 8 y el tipo MEI en la 43.
 
-`tshark` no interpreta algunas órdenes, por ejemplo las partidas dentro de su cabecera o las mal construidas. `meta.warnings` indica en qué streams TCP ha pasado, porque esos mensajes no están en `modbus`.
+`tshark` no interpreta las órdenes que llegan partidas dentro de su cabecera (hay equipos que envían byte a byte) ni las desordenadas. Si quedan conexiones Modbus incompletas, se leen otra vez solo sus bytes, se recomponen las órdenes y `tshark` interpreta el resultado. El `frame` de una orden recompuesta es el del segmento que la completa.
+
+La recomposición se detiene en el primer hueco o dato que no sea Modbus, y no se aplica a una conexión empezada a medias salvo que todo encaje. Lo que quede sin leer se avisa en `meta.warnings` y con `undissected`. Al recomponer también se ve si un extremo rompe el formato de Modbus/TCP: una cabecera imposible, bytes de más o un mensaje más corto de lo que anuncia. `src_malformed_frame` y `dst_malformed_frame` guardan el primer paquete en que ocurre. Solo se rellenan si se vio abrir la conexión y no falta ningún dato antes; si el mensaje queda a medias, además, el emisor tuvo que cerrar la conexión sin terminarlo. Así no se confunde con una captura con pérdidas. Un mensaje más largo que el máximo del estándar no cuenta como error hasta los 4096 bytes: algunos fabricantes, como Schneider, negocian su propio tamaño.
+
+No se usa `tcp.reassemble_out_of_order`: si falta un paquete de verdad deja sin interpretar lo que viene detrás (en una prueba con 40 órdenes, de 39 leídas a 2).
 
 `request_frame` puede ser incorrecto si un cliente tiene varias peticiones pendientes con el mismo transaction id.
 
@@ -28,11 +32,13 @@ En la función Modbus 22, `values` son las máscaras AND y OR. En la 23, `addres
 
 `systems` recoge el sistema que cada equipo declara en NTLM, SMB o LLDP: `ip`, `mac` (solo en LLDP), `source`, `declared`, `product` y `frame`. `product` traduce la versión de NTLM a un nombre de Windows; escritorio y servidor comparten versión. Es texto no fiable, limitado a 255 caracteres. Sale de una segunda lectura de la captura, filtrada, porque NTLM viaja dentro de muchos protocolos.
 
-El esquema de salida es la versión 4.
+El esquema de salida es la versión 5.
 
 Un campo que no aparece en la captura vale `null`. No se deduce ni se rellena.
 
 Además: un bloque `meta` con versión del esquema, nombre y SHA-256 del fichero, versión de tshark, número de paquetes, duración y avisos (paquetes truncados o mal formados).
+
+Si `tshark` se interrumpe a media lectura, se trata como una captura dañada: queda lo leído y un aviso. Si lo interrumpido es la lectura del detalle o de las conexiones incompletas, `ingest` termina con un error, porque se perderían órdenes Modbus sin que se notara.
 
 ## Stack
 
@@ -107,6 +113,7 @@ Identificadores en inglés; documentación y mensajes al usuario en español. An
 - DNP3, IEC 104, S7 y OPC UA: después de completar Modbus de principio a fin.
 - Captura en vivo desde SPAN: se captura con otra herramienta y se pasa el fichero.
 - Zeek: `tshark` cubre la V1.
+- Conexiones con un puerto Modbus en los dos extremos: `tshark` no distingue petición de respuesta, y las órdenes salen sin dirección ni valores.
 - Seudonimización: corresponde a los módulos que envían datos al modelo.
 
 ## Preguntas abiertas
