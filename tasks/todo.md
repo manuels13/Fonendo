@@ -195,4 +195,56 @@ Cada tarea termina con todas las pruebas y `ruff` en verde.
 - Depende de: 2 a 7
 
 ### Punto de control G
-- [ ] El usuario revisa el módulo antes de unirlo a `main`
+- [x] El usuario revisa el módulo antes de unirlo a `main`
+
+# Tareas: datos de red
+
+Una rama (`datos-de-red`) y un commit por tarea.
+
+## 1. IP que usa cada MAC
+- [ ] Lista `senders` en `ingest`, con las IP mudas contadas; esquema versión 6
+- Acepta: criterio 7; una IP que contesta tras recibir respuesta no es muda; no cuentan la difusión ni la multidifusión; los paquetes IP sin transporte sí cuentan
+- Verifica: `pytest tests/test_network.py tests/test_two_reads.py` y medición con `Cyber4OT_096`
+- Ficheros: `ingest/network.py`, `ingest/ek.py`, `ingest/__init__.py`, `models.py`, `tests/test_network.py`
+- Depende de: nada
+
+## 2. ARP e ICMP
+- [ ] Listas `arp` e `icmp` en `ingest`
+- Acepta: una entrada por origen, destino y tipo, con su número de paquetes; un error ICMP no cuenta la cabecera que cita; una cabecera cortada no rompe la lectura
+- Verifica: `pytest tests/test_network.py tests/test_robustness.py`
+- Ficheros: `ingest/network.py`, `ingest/ek.py`, `models.py`, `tests/test_network.py`
+- Depende de: 1
+
+### Punto de control H
+- [ ] Las cifras de las tres listas coinciden con las medidas en la spec, y el usuario ve un JSON de ejemplo
+
+## 3. Inventario sin IP inventadas
+- [ ] `forged_addresses` en `inventory`, y esas IP fuera de `hosts`, `links` y `shared_macs`; esquema versión 2
+- Acepta: criterios 4, 5 y 8; un equipo declarado en `activos.toml` no se aparta; `meta` avisa de cuántas IP se apartan
+- Verifica: `pytest tests/test_inventory*.py`
+- Ficheros: `inventory/forged.py`, `inventory/__init__.py`, `tests/fixtures/captures.py`, pruebas
+- Depende de: 1
+
+## 4. Barridos con ARP o ping
+- [ ] Regla `host_sweep`
+- Acepta: criterio 1; no cuentan las IP de fuera de la subred por ARP ni los pings a Internet; un origen autorizado baja a `low`
+- Verifica: `pytest tests/test_detection_discovery.py`
+- Ficheros: `detection/rules/discovery.py`, `detection/thresholds.py`, `detection/audit.py`, pruebas
+- Depende de: 2
+
+## 5. IP inventadas
+- [ ] Regla `forged_addresses`
+- Acepta: criterio 3; `source_ip` queda vacío y `details` lleva la MAC y las IP reales que la usan
+- Verifica: `pytest tests/test_detection_spoofing.py`
+- Ficheros: `detection/rules/spoofing.py`, pruebas
+- Depende de: 3
+
+## 6. Comprobación final
+- [ ] Los ocho criterios sobre las capturas guardadas, README y las tres specs al día
+- Acepta: criterios 2 y 6; romper cada regla a propósito hace fallar alguna prueba
+- Verifica: `pytest`, `ruff check .` y ejecución sobre las capturas de `ejemplos/`
+- Ficheros: `README.md`, `spec/`, `tests/test_detection_techniques.py`, `tasks/todo.md`
+- Depende de: 4 y 5
+
+### Punto de control I
+- [ ] El usuario revisa los cambios antes de unirlos a `main`
