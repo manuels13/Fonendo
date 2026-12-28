@@ -247,4 +247,73 @@ Una rama (`datos-de-red`) y un commit por tarea.
 - Depende de: 4 y 5
 
 ### Punto de control I
+- [x] El usuario revisa los cambios antes de unirlos a `main`
+
+# Tareas: conocimiento
+
+Spec: `spec/SPEC-conocimiento.md`. Plan: `tasks/plan.md`.
+
+## 1. Tablas de técnicas y medidas
+- [ ] Extracto de ATT&CK y tabla de las reglas sin técnica
+- Acepta: criterios 2 y 3; el extracto lleva el aviso de copyright de MITRE y se instala con el paquete
+- Verifica: `pytest tests/test_knowledge_tables.py`
+- Ficheros: `tools/extract_attack.py`, `knowledge/attack.json`, `knowledge/measures.py`, `pyproject.toml`, `tests/test_knowledge_tables.py`
+- Depende de: nada
+
+## 2. Comando `explain` sin conexión
+- [ ] `icsagent explain` añade a cada hallazgo sus técnicas y medidas
+- Acepta: criterios 1 y 7; rechaza ficheros de otra captura o de otro esquema con un mensaje claro
+- Verifica: `pytest tests/test_knowledge.py tests/test_cli.py`
+- Ficheros: `knowledge/__init__.py`, `cli.py`, `tests/conftest.py`, `tests/test_knowledge.py`, `.gitignore`
+- Depende de: 1
+
+### Punto de control J
+- [ ] El usuario revisa un JSON de ejemplo y las medidas elegidas a mano
+
+## 3. Modelo de cada equipo
+- [ ] `cpe` en `activos.toml`, copiado en `hosts`; `inventory` pasa al esquema 3
+- Acepta: un CPE mal escrito o sin versión se rechaza con un mensaje claro; el borrador de `activos.toml` explica cómo encontrarlo
+- Verifica: `pytest tests/test_assets.py tests/test_inventory.py`
+- Ficheros: `inventory/assets.py`, `inventory/hosts.py`, `inventory/__init__.py`, `detection/__init__.py`, pruebas
+- Depende de: nada
+
+## 4. CVE desde NVD
+- [ ] `--cve` busca los CVE de los equipos con `cpe`, con caché de un día
+- Acepta: respeta el límite de peticiones; sin red o con un error de NVD, el comando termina bien y avisa; la salida dice siempre que no encontrar CVE no significa que el equipo sea seguro
+- Verifica: `pytest tests/test_knowledge_cve.py`
+- Ficheros: `knowledge/web.py`, `knowledge/cve.py`, `knowledge/__init__.py`, `cli.py`, `tests/test_knowledge_cve.py`
+- Depende de: 2 y 3
+
+## 5. EPSS y KEV
+- [ ] Cada CVE lleva su probabilidad de explotación y si ya se ha explotado
+- Acepta: criterio 8; primero los de KEV y después por EPSS; un CVE sin EPSS queda con `null`
+- Verifica: `pytest tests/test_knowledge_cve.py`
+- Ficheros: `knowledge/cve.py`, `tests/test_knowledge_cve.py`
+- Depende de: 4
+
+## 6. Lo que se envía al modelo
+- [ ] `--llm --dry-run` escribe las peticiones, seudonimizadas, sin enviarlas
+- Acepta: criterio 4
+- Verifica: `pytest tests/test_knowledge_request.py`
+- Ficheros: `knowledge/request.py`, `knowledge/__init__.py`, `cli.py`, `tests/test_knowledge_request.py`
+- Depende de: 2
+
+### Punto de control K
+- [ ] El usuario ve lo que se enviaría en una captura pública y lo aprueba. Hasta entonces no se llama a ningún modelo
+
+## 7. Explicación del modelo
+- [ ] `--llm` pide la explicación a Gemini y la comprueba antes de aceptarla
+- Acepta: criterios 5, 6 y 9, con un modelo falso
+- Verifica: `pytest tests/test_knowledge_explain.py`
+- Ficheros: `knowledge/gemini.py`, `knowledge/explain.py`, `knowledge/__init__.py`, `cli.py`, `tests/test_knowledge_explain.py`
+- Depende de: 6
+
+## 8. Comprobación final
+- [ ] Los diez criterios, README y specs al día
+- Acepta: criterio 10, con 10 explicaciones reales revisadas a mano; romper cada comprobación a propósito hace fallar alguna prueba
+- Verifica: `pytest`, `ruff check .` y ejecución con la clave del usuario sobre capturas públicas
+- Ficheros: `README.md`, `spec/`, `tasks/todo.md`
+- Depende de: 5 y 7
+
+### Punto de control L
 - [ ] El usuario revisa los cambios antes de unirlos a `main`
