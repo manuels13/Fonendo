@@ -67,10 +67,10 @@ def modbus(src: str, dst: str, *, request: bool, **changes) -> dict:
     return record
 
 
-def capture(conversations=(), modbus=(), tls=(), systems=(), warnings=()) -> dict:
+def capture(conversations=(), modbus=(), tls=(), systems=(), senders=(), warnings=()) -> dict:
     return {
         "meta": {
-            "schema_version": 5,
+            "schema_version": 6,
             "file_name": "c.pcap",
             "sha256": "0" * 64,
             "tshark_version": "4.6.2",
@@ -82,4 +82,5 @@ def capture(conversations=(), modbus=(), tls=(), systems=(), warnings=()) -> dic
         "modbus": list(modbus),
         "tls": list(tls),
         "systems": list(systems),
+        "senders": list(senders),
     }

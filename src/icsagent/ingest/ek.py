@@ -45,6 +45,7 @@ def from_fields(fields: dict) -> dict:
                 found[f"{layer}_{key}"] = fields[key][0 if layer == "eth" else -1]
         if found:
             layers[layer] = found
+    layers["outer_ipv4"] = [fields[name][0] for name in ("ip_src", "ip_dst") if name in fields]
     layers["frame"]["frame_frame_time_epoch"] = _utc(layers["frame"]["frame_frame_time_epoch"])
     for flag in ("tcp_tcp_flags_syn", "tcp_tcp_flags_ack"):
         if flag in layers.get("tcp", {}):
@@ -111,6 +112,19 @@ def macs(layers: dict) -> tuple[str | None, str | None]:
     """MAC de origen y destino, o None si el enlace no es Ethernet."""
     ethernet = (as_list(layers.get("eth")) or [{}])[0]
     return ethernet.get("eth_eth_src"), ethernet.get("eth_eth_dst")
+
+
+def outer_ipv4(layers: dict) -> tuple[str, str] | None:
+    """IP de origen y destino de la cabecera más externa, la que corresponde a las MAC."""
+    names = protocols(layers)
+    if "ip" not in names or "ipv6" in names[: names.index("ip")]:
+        return None
+    if "outer_ipv4" in layers:
+        addresses = layers["outer_ipv4"]
+    else:
+        header = (as_list(layers.get("ip")) or [{}])[0]
+        addresses = [header[name] for name in ("ip_ip_src", "ip_ip_dst") if name in header]
+    return tuple(addresses) if len(addresses) == 2 else None
 
 
 def payload_bytes(layers: dict, transport_name: str) -> int:

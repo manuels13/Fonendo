@@ -6,10 +6,10 @@ from dataclasses import asdict
 from functools import partial
 from pathlib import Path
 
-from icsagent.ingest import modbus, rebuild, runner, systems, tls
+from icsagent.ingest import modbus, network, rebuild, runner, systems, tls
 from icsagent.ingest.conversations import ConversationTable
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 MAX_LISTED = 10
 
 # Recibe las conexiones incompletas.
@@ -33,6 +33,7 @@ def normalize(
     first = last = 0.0
     modbus_records, tls_records, conversations = [], [], ConversationTable()
     coverage = modbus.Coverage(ports)
+    senders = network.SenderTable()
     for layers in packets:
         frame = layers["frame"]
         time = float(frame["frame_frame_time_relative"])
@@ -44,6 +45,7 @@ def normalize(
         tls_records += tls.records(layers)
         conversations.add(layers)
         coverage.add(layers)
+        senders.add(layers)
 
     if truncated:
         warnings.append(f"paquetes capturados a medias: {truncated}")
@@ -67,6 +69,7 @@ def normalize(
         "conversations": [asdict(item) for item in conversations.records()],
         "modbus": [asdict(item) for item in modbus.pair_exceptions(modbus_records)],
         "tls": [asdict(item) for item in tls_records],
+        "senders": [asdict(item) for item in senders.records()],
     }
 
 

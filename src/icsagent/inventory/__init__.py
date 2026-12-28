@@ -12,7 +12,7 @@ from icsagent.inventory.services import orient
 from icsagent.inventory.tls import build_tls
 
 SCHEMA_VERSION = 1
-CAPTURE_SCHEMA_VERSION = 5
+CAPTURE_SCHEMA_VERSION = 6
 
 
 __all__ = ["InventoryError", "build", "draft_assets", "inventory"]

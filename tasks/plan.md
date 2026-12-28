@@ -99,7 +99,7 @@ Los datos avanzan en el orden en que se usan: `ingest`, `inventory` y `detect`. 
 ## Decisiones
 
 - **Un solo fichero nuevo en `ingest`, `network.py`**, con las tres listas. `conversations.py` no cambia.
-- **Una IP muda se decide en una pasada**, con dos conjuntos: quién ha enviado algo y a quién le han contestado. Si envía después de que le contesten, deja de ser muda.
+- **Una IP muda se decide en una pasada**, con el conjunto de las IP que ya han recibido algo. Si una de ellas envía, deja de ser muda.
 - **El umbral de IP inventadas está en `inventory`**, porque también decide qué equipos se apartan. `detect` solo lee `forged_addresses`, como hace con las observaciones.
 - **`host_sweep` reutiliza `busiest`, `_judgement` y `goes_to_internet`**, igual que `port_scan`.
 

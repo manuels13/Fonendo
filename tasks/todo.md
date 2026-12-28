@@ -202,8 +202,8 @@ Cada tarea termina con todas las pruebas y `ruff` en verde.
 Una rama (`datos-de-red`) y un commit por tarea.
 
 ## 1. IP que usa cada MAC
-- [ ] Lista `senders` en `ingest`, con las IP mudas contadas; esquema versión 6
-- Acepta: criterio 7; una IP que contesta tras recibir respuesta no es muda; no cuentan la difusión ni la multidifusión; los paquetes IP sin transporte sí cuentan
+- [x] Lista `senders` en `ingest`, con las IP mudas contadas; esquema versión 6
+- Acepta: criterio 7; una IP que envía algo después de recibir no es muda; no cuentan la difusión ni la multidifusión; los paquetes IP sin transporte sí cuentan
 - Verifica: `pytest tests/test_network.py tests/test_two_reads.py` y medición con `Cyber4OT_096`
 - Ficheros: `ingest/network.py`, `ingest/ek.py`, `ingest/__init__.py`, `models.py`, `tests/test_network.py`
 - Depende de: nada

@@ -262,7 +262,7 @@ def test_cli_writes_the_inventory(tmp_path):
 
 @pytest.mark.parametrize(
     "content",
-    ["no es json", "[]", '{"meta": {"schema_version": 1}}', '{"meta": {"schema_version": 4}}'],
+    ["no es json", "[]", '{"meta": {"schema_version": 1}}', '{"meta": {"schema_version": 5}}'],
 )
 def test_invalid_input_gives_a_clear_message(tmp_path, capsys, content):
     source = tmp_path / "c.json"

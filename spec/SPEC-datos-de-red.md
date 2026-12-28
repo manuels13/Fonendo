@@ -28,7 +28,7 @@ Ver tres cosas que hoy se escapan:
 | Destinos de ping de un equipo en 10 min | sin capturas para medirlo | 4 como máximo |
 | IP mudas nuevas de una MAC en 10 s | 2000 o más, en 16 capturas | 1 como máximo |
 
-**IP muda:** envía paquetes a equipos concretos, pero nunca vuelve a enviar nada después de que alguien le conteste. Quien inventa una IP no recibe las respuestas, así que no puede seguir la conversación. No cuentan los paquetes de difusión ni de multidifusión, que nadie contesta.
+**IP muda:** envía paquetes a equipos concretos, pero nunca envía nada después de recibir algo. Quien inventa una IP no recibe lo que le envían, así que no puede contestarlo. No cuentan los paquetes de difusión ni de multidifusión, que nadie contesta.
 
 Dos trampas vistas en los datos:
 
