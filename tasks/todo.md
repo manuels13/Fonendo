@@ -233,8 +233,8 @@ Una rama (`datos-de-red`) y un commit por tarea.
 - Depende de: 2
 
 ## 5. IP inventadas
-- [ ] Regla `forged_addresses`
-- Acepta: criterio 3; `source_ip` queda vacío y `details` lleva la MAC y las IP reales que la usan
+- [x] Regla `forged_addresses`
+- Acepta: criterio 3; `source_ip` queda vacío y `details` lleva la MAC y las IP que dialogan con ella
 - Verifica: `pytest tests/test_detection_spoofing.py`
 - Ficheros: `detection/rules/spoofing.py`, pruebas
 - Depende de: 3

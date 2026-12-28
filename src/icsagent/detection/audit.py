@@ -150,6 +150,11 @@ def arp_or_ping(audit: Audit) -> str | None:
     return "la captura no recoge ARP ni pings"
 
 
+def senders(audit: Audit) -> str | None:
+    # No vale mirar los equipos: si todas las IP son inventadas, no queda ninguno.
+    return None if audit.capture["senders"] else "no hay paquetes IPv4 con dirección MAC"
+
+
 def mac_addresses(audit: Audit) -> str | None:
     if any(host["macs"] for host in audit.inventory["hosts"]):
         return None

@@ -4,10 +4,12 @@ from collections.abc import Iterator
 from ipaddress import ip_address
 from itertools import pairwise
 
-from icsagent.detection.audit import Audit, Rule, group, mac_addresses, modbus
+from icsagent.detection.audit import Audit, Rule, group, mac_addresses, modbus, senders
 from icsagent.detection.findings import MAX_EVIDENCE, Finding
 from icsagent.detection.thresholds import SEQUENCE_REGULARITY, SEQUENCE_REQUESTS
-from icsagent.inventory.addresses import is_host
+from icsagent.ingest.network import WINDOW
+from icsagent.inventory.addresses import is_host, sort_key
+from icsagent.inventory.forged import SILENT_PEAK
 
 IDENTIFIERS = 2**16
 
@@ -68,6 +70,25 @@ def shared_mac(audit: Audit) -> Iterator[Finding]:
                 count=len(ips),
                 frames=ips.values(),
             )
+
+
+def forged_addresses(audit: Audit) -> Iterator[Finding]:
+    for item in audit.inventory["forged_addresses"]:
+        yield Finding(
+            rule="forged_addresses",
+            severity="medium",
+            status="unconfirmed",
+            # Sin `source_ip`: quien inventa las IP también puede copiar la MAC de otro equipo.
+            details={
+                "mac": item["mac"],
+                "ips": sorted(item["ips"], key=sort_key),
+                "peak": item["silent_peak"],
+                "threshold": SILENT_PEAK,
+                "window_seconds": WINDOW,
+            },
+            count=item["silent_ips"],
+            frames=item["frames"],
+        )
 
 
 def _complete(audit: Audit, messages: list[dict]) -> list[dict]:
@@ -136,6 +157,7 @@ def transaction_id_jump(audit: Audit) -> Iterator[Finding]:
 RULES = (
     Rule("mac_change", (mac_addresses,), mac_change),
     Rule("shared_mac", (mac_addresses,), shared_mac),
+    Rule("forged_addresses", (senders,), forged_addresses),
     Rule("unsolicited_response", (modbus,), unsolicited_response),
     Rule("transaction_id_jump", (modbus,), transaction_id_jump),
 )

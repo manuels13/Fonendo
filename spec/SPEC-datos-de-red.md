@@ -55,7 +55,7 @@ Tres listas nuevas. Lo que ya existe no cambia.
 
 ### `inventory`, esquema 2
 
-- `forged_addresses`: las MAC con `silent_peak` de 100 o más, con `silent_ips`, `silent_peak`, los frames y las IP reales que usan esa MAC.
+- `forged_addresses`: las MAC con `silent_peak` de 100 o más, con `silent_ips`, `silent_peak`, los frames y las IP que dialogan con esa MAC (`ips`).
 - Una IP muda vista solo con esas MAC, y que no envía más de un paquete en ninguna conversación, sale de `hosts`, `links` y `shared_macs`. Un aviso en `meta` dice cuántas se han apartado.
 - También sale un destino que nunca envía nada y al que solo llama una vez una de esas IP: `macof` inventa los dos extremos.
 - Si la IP está declarada en `activos.toml`, no se aparta.
@@ -69,7 +69,7 @@ Tres listas nuevas. Lo que ya existe no cambia.
 | `forged_addresses` | una MAC aparece en `forged_addresses` del inventario | `medium`, `unconfirmed` | — |
 
 - `host_sweep` solo cuenta las IP que no envían nada en toda la captura. Un router pregunta cada pocos minutos por todos sus equipos; quien explora, sobre todo por IP sin dueño. `details` guarda también el total en `asked`.
-- `forged_addresses` no rellena `source_ip`. `details` lleva la MAC y las IP reales que la usan, y el texto de la spec y del README explica que la MAC puede estar copiada.
+- `forged_addresses` no rellena `source_ip`. `details` lleva la MAC, las IP que dialogan con ella, el máximo en 10 s y el umbral, y el texto de la spec y del README explica que la MAC puede estar copiada.
 - Como en `port_scan`, los pings a Internet desde una IP privada no cuentan.
 - La subred es la declarada en `activos.toml` o, si no la hay, la supuesta (/24).
 
@@ -95,6 +95,7 @@ Estos exámenes no son a ciegas: los umbrales salen de las mismas capturas. Har�
 - Las preguntas ARP solo se ven si la captura recibe la difusión de esa subred.
 - Si la captura solo recoge un sentido del tráfico, ninguna IP parece dialogar. Detrás de un router, eso podría dar una falsa alarma, aunque los equipos que envían más de un paquete siguen en el inventario.
 - Si el atacante repite un grupo pequeño de IP inventadas y la víctima les contesta, parecen dialogar y no se ven. `syn_flood` sí señala ese ataque.
+- Entre decenas de miles de IP al azar, alguna sale primero como destino y después como origen, y parece dialogar. En 4 de las 16 capturas hay entre una y tres así en `ips`.
 - Una inundación lenta, de menos de 100 IP nuevas en 10 s, no se ve.
 - Solo IPv4: IPv6 usa ICMPv6 en lugar de ARP.
 
