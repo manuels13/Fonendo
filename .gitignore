@@ -9,3 +9,4 @@ captura*.json
 inventario*.json
 hallazgos*.json
 activos*.toml
+ejemplos/

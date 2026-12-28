@@ -5,11 +5,24 @@ from collections.abc import Iterator
 
 from icsagent.detection.audit import Audit, Rule, group, modbus, tcp
 from icsagent.detection.findings import Finding
-from icsagent.detection.thresholds import ADDRESS_SWEEP, ILLEGAL_ADDRESSES, PORT_SCAN
+from icsagent.detection.thresholds import (
+    ADDRESS_SWEEP,
+    ILLEGAL_ADDRESSES,
+    PORT_SCAN,
+    UNIT_ID_SWEEP,
+)
 from icsagent.detection.windows import busiest, window_details
 
 READS = frozenset({1, 2, 3, 4})
 ILLEGAL_ADDRESS = 2
+
+
+def _judgement(audit: Audit, source: str) -> dict:
+    """Un maestro que llama a equipos apagados o una estación que lee un equipo entero se
+    parecen a quien explora."""
+    if audit.authorized(source):
+        return {"severity": "low", "status": "unconfirmed"}
+    return {"severity": "medium", "status": "confirmed"}
 
 
 def _identifies(request: dict) -> bool:
@@ -64,14 +77,33 @@ def address_sweep(audit: Audit) -> Iterator[Finding]:
         proof = {id(request): request for request in [*peak, *illegal]}.values()
         yield Finding(
             rule="address_sweep",
-            severity="medium",
-            status="confirmed",
             techniques=("T0861",),
             source_ip=source,
+            **_judgement(audit, source),
             target_ips=[target],
             details=details,
             count=len(proof),
             frames=[request["frame"] for request in proof],
+        )
+
+
+def unit_id_sweep(audit: Audit) -> Iterator[Finding]:
+    for (source, target), requests in group(audit.requests, "src_ip", "dst_ip").items():
+        times = Counter(request["unit_id"] for request in requests)
+        peak = busiest(
+            (request for request in requests if times[request["unit_id"]] == 1), UNIT_ID_SWEEP
+        )
+        if not peak:
+            continue
+        yield Finding(
+            rule="unit_id_sweep",
+            techniques=("T0846",),
+            source_ip=source,
+            **_judgement(audit, source),
+            target_ips=[target],
+            details=window_details(peak, UNIT_ID_SWEEP),
+            count=len(peak),
+            frames=[request["frame"] for request in peak],
         )
 
 
@@ -89,10 +121,9 @@ def port_scan(audit: Audit) -> Iterator[Finding]:
             continue
         yield Finding(
             rule="port_scan",
-            severity="medium",
-            status="confirmed",
             techniques=("T0846.001",),
             source_ip=source,
+            **_judgement(audit, source),
             target_ips=[item["dst_ip"] for item in peak],
             details={
                 "hosts": len({item["dst_ip"] for item in peak}),
@@ -107,5 +138,6 @@ def port_scan(audit: Audit) -> Iterator[Finding]:
 RULES = (
     Rule("device_identification", (modbus,), device_identification),
     Rule("address_sweep", (modbus,), address_sweep),
+    Rule("unit_id_sweep", (modbus,), unit_id_sweep),
     Rule("port_scan", (tcp,), port_scan),
 )

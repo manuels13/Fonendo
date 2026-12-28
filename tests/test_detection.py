@@ -281,3 +281,13 @@ def test_file_with_missing_data_is_a_clear_error(capsys, files):
 
     assert run(*files) == 1
     assert capsys.readouterr().err.startswith("error:")
+
+
+@pytest.mark.parametrize("wrong", ["texto", [1], 7])
+def test_damaged_declaration_is_a_clear_error(capsys, files, wrong):
+    document = json.loads(files[1].read_text(encoding="utf-8"))
+    document["declared"] = wrong
+    files[1].write_text(json.dumps(document), encoding="utf-8")
+
+    assert run(*files) == 1
+    assert capsys.readouterr().err.startswith("error:")

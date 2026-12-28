@@ -66,7 +66,7 @@ Ante la duda, un equipo queda sin clasificar. Una observación describe lo que s
 
 ### `detect`
 
-Aplica 25 reglas fijas a los dos JSON anteriores. No usa ningún modelo de lenguaje: la misma entrada da siempre la misma salida.
+Aplica 26 reglas fijas a los dos JSON anteriores. No usa ningún modelo de lenguaje: la misma entrada da siempre la misma salida.
 
 - `findings`: los hallazgos, de mayor a menor gravedad (`high`, `medium`, `low`, `info`). Cada uno lleva los frames que lo prueban y, si corresponde, su técnica de MITRE ATT&CK for ICS.
 - `writes`: todas las escrituras Modbus, agrupadas: quién escribe, dónde, cuántas veces y si está autorizado.
@@ -76,7 +76,7 @@ Aplica 25 reglas fijas a los dos JSON anteriores. No usa ningún modelo de lengu
 |---|---|
 | Quién manda | maestros y escrituras no autorizados, varios equipos que escriben en el mismo sitio |
 | Qué se ordena | reinicios, órdenes de dejar de responder, escrituras repetidas, exceso de peticiones |
-| Quién explora | escaneos de puertos, barridos de direcciones, preguntas de identificación |
+| Quién explora | escaneos de puertos, barridos de direcciones y de unit id, preguntas de identificación |
 | Quién suplanta | IP que cambian de MAC o la comparten, respuestas sin petición, saltos de secuencia |
 | Quién entra | accesos remotos, cruces de subred y de zona, tráfico directo entre IT y OT |
 | Qué va sin proteger | protocolos industriales y contraseñas en claro, TLS antiguo, tráfico que no se pudo leer |

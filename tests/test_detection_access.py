@@ -32,6 +32,14 @@ def test_remote_access_to_the_supervisory_host():
     assert (finding["count"], finding["evidence"]) == (1, [30])
 
 
+def test_each_service_is_a_different_finding():
+    remote = [use(OFFICE, MASTER, 3389, "rdp"), use(OFFICE, MASTER, 22, "ssh")]
+
+    findings = judged("remote_access_to_supervisory", CONTROL, *remote)
+
+    assert [item["details"]["services"] for item in findings] == [["rdp"], ["ssh"]]
+
+
 def test_remote_access_to_a_control_device():
     control = [CONTROL, use(MASTER, PLC_2, 102, "s7comm")]
     remote = [
@@ -109,19 +117,36 @@ def test_ot_ordering_to_it_is_not_as_serious():
     assert finding["severity"] == "medium"
 
 
-def test_direct_traffic_between_it_and_ot_is_one_finding_per_origin():
+def test_direct_traffic_between_it_and_ot_is_a_single_finding():
     (finding,) = judged(
         "it_ot_direct",
         use(OFFICE, PLC, 443, "tls", first_frame=7),
-        use(OFFICE, PLC_2, 5026, first_frame=5),
+        use("192.168.1.6", PLC_2, 5026, first_frame=5),
         use(OFFICE, JUMP, 443, "tls"),
         assets=ZONES,
     )
 
     assert (finding["severity"], finding["status"]) == ("high", "confirmed")
-    assert (finding["source_ip"], finding["target_ips"]) == (OFFICE, [PLC, PLC_2])
-    assert finding["details"] == {"services": ["https"], "ports": [443, 5026]}
+    assert (finding["source_ip"], finding["target_ips"]) == (None, [PLC, PLC_2])
+    assert finding["details"] == {
+        "sources": [OFFICE, "192.168.1.6"],
+        "services": ["https"],
+        "ports": [443, 5026],
+    }
     assert (finding["count"], finding["evidence"]) == (2, [5, 7])
+
+
+def test_direct_traffic_with_a_single_origin_names_it():
+    known = use(OFFICE, PLC, 443, "tls")
+
+    def ends(*conversations):
+        (finding,) = judged("it_ot_direct", *conversations, assets=ZONES)
+        return finding["source_ip"], finding["details"]["sources"], finding["target_ips"]
+
+    assert ends(known) == (OFFICE, [OFFICE], [PLC])
+    # Si de otra conexión no se sabe quién la inició, no hay un único origen.
+    unknown = without_direction("192.168.1.6", PLC_2)
+    assert ends(known, unknown) == (None, [OFFICE], [PLC, PLC_2, "192.168.1.6"])
 
 
 def test_control_from_another_subnet():

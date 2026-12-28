@@ -203,3 +203,53 @@ def test_a_request_that_proves_both_things_counts_once():
 
     assert (finding["details"]["illegal_addresses"], finding["details"]["peak"]) == (50, 50)
     assert finding["count"] == 50
+
+
+@pytest.mark.parametrize("source", [MASTER, STATION])
+def test_exploring_is_less_serious_from_an_authorized_origin(source):
+    # Un maestro que llama a equipos apagados, o una estación que lee un equipo entero.
+    records = [read(n, src_ip=source) for n in range(50)]
+    units = [read(1, src_ip=source, unit_id=n) for n in range(10, 30)]
+    calls = [attempt(n, src_ip=source) for n in range(10)]
+
+    def judged(assets):
+        result = detect(*records, *units, conversations=calls, assets=assets)
+        return {
+            rule: (found(result, rule)[0]["severity"], found(result, rule)[0]["status"])
+            for rule in ("address_sweep", "unit_id_sweep", "port_scan")
+        }
+
+    assert set(judged(KNOWN).values()) == {("low", "unconfirmed")}
+    # Sin lista de maestros no se sabe si lo está.
+    assert set(judged(None).values()) == {("medium", "confirmed")}
+
+
+def ask_units(number: int, step: float = 1, **changes) -> list[dict]:
+    return [read(1, n * step, unit_id=n, frame=n + 1, **changes) for n in range(number)]
+
+
+def test_unit_id_sweep_threshold():
+    assert found(detect(*ask_units(19)), "unit_id_sweep") == []
+
+    (finding,) = found(detect(*ask_units(20)), "unit_id_sweep")
+
+    assert (finding["severity"], finding["status"]) == ("medium", "confirmed")
+    assert finding["techniques"] == ["T0846"]
+    assert (finding["source_ip"], finding["target_ips"]) == (OTHER, [PLC])
+    assert finding["details"] == {"peak": 20, "threshold": 20, "window_seconds": 60}
+    assert (finding["count"], finding["evidence"]) == (20, list(range(1, 11)))
+
+
+def test_unit_id_sweep_with_any_function():
+    assert len(found(detect(*ask_units(20, function_code=17)), "unit_id_sweep")) == 1
+
+
+def test_polling_the_equipment_behind_a_gateway_is_not_a_sweep():
+    assert found(detect(*ask_units(40), *ask_units(40)), "unit_id_sweep") == []
+
+
+def test_unit_ids_spread_over_time_or_equipment_are_not_a_sweep():
+    assert found(detect(*ask_units(40, step=4)), "unit_id_sweep") == []
+
+    other = [record | {"dst_ip": PLC_2} for record in ask_units(38)[19:]]
+    assert found(detect(*ask_units(19), *other), "unit_id_sweep") == []

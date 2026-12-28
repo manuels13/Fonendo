@@ -74,6 +74,9 @@ Una orden que el equipo rechaza con una excepción baja un nivel, y `details` lo
 | `device_identification` | funciones 17 o 43/14. No salta desde una estación de ingeniería | `low` | T0888 |
 | `address_sweep` | 50 o más rangos distintos leídos una sola vez en 60 s, o 5 o más direcciones rechazadas con la excepción 2 | `medium` | T0861 |
 | `port_scan` | 10 o más destinos TCP (IP y puerto) distintos en 60 s, con SYN y sin datos de respuesta | `medium` | T0846.001 |
+| `unit_id_sweep` | 20 o más unit id de un mismo equipo a los que se pregunta una sola vez en 60 s | `medium` | T0846 |
+
+`address_sweep`, `port_scan` y `unit_id_sweep` bajan a `low`, `unconfirmed`, si el origen está autorizado: un maestro que llama a equipos apagados o una estación que lee un equipo entero hacen lo mismo que quien explora.
 
 ### Qué no encaja en la red
 
@@ -82,13 +85,13 @@ Una orden que el equipo rechaza con una excepción baja un nivel, y `details` lo
 | `mac_change` | una IP usa dos o más MAC en conversaciones dentro de su subred | `medium`, `unconfirmed` | T0830 |
 | `shared_mac` | varias IPv4 de la misma subred comparten una MAC en conversaciones dentro de ella | `low`, `unconfirmed` | T0830 |
 | `unsolicited_response` | respuesta sin petición, después de la primera pareja completa de esa conexión y sin tráfico sin interpretar en ella | `low`, `unconfirmed` | — |
-| `transaction_id_jump` | en una conexión que suma siempre 1 (20 peticiones o más, 90 % de los pasos) y sin tráfico sin interpretar, un salto distinto | `low`, `unconfirmed` | — |
+| `transaction_id_jump` | en una conexión que suma siempre 1 (20 peticiones o más, 90 % de los pasos) y sin tráfico sin interpretar, la cuenta retrocede. Si solo avanza de más, puede ser un contador compartido entre conexiones | `low`, `unconfirmed` | — |
 | `control_from_other_subnet` | un protocolo industrial llega desde otra subred. No salta si el origen está autorizado, ni entre zonas distintas, que ya señala `cross_zone_control` | `medium`; `low` si las subredes se suponen | — |
 | `remote_access_to_supervisory` | observación de `inventario` | `medium`, `unconfirmed` | T0886 |
 | `remote_access_to_control_device` | escritorio remoto, SSH, Telnet o VNC, con respuesta, hacia un `control_device` que no es `supervisory` | `medium`, `unconfirmed` | T0886 |
 | `unexpected_control_client` | observación de `inventario` | `high` | — |
 | `cross_zone_control` | observación de `inventario` | `medium`; `high` si el origen está en `IT` | — |
-| `it_ot_direct` | observación de `inventario` | `high` | — |
+| `it_ot_direct` | observación de `inventario`. Un solo hallazgo, con todos los orígenes en `details` | `high` | — |
 
 ### Qué va sin proteger
 
@@ -111,6 +114,7 @@ Son constantes en un solo fichero, medidas sobre capturas reales y puestas por e
 | Peticiones por segundo a un esclavo | 32 | 200 |
 | Rangos leídos una sola vez en toda la captura | 24 | 50 en 60 s |
 | Destinos TCP con SYN y sin datos | 0 | 10 en 60 s |
+| Unit id por equipo | 1: no hay pasarelas, así que este umbral es una estimación | 20 en 60 s |
 
 Es una sola planta: otra red puede necesitar otros valores. Cada hallazgo guarda el umbral aplicado en `details`.
 

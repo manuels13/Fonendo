@@ -164,7 +164,7 @@ def jumps(*records, **options) -> list[dict]:
 
 
 def test_jump_in_the_sequence():
-    # Una orden intercalada: la cuenta salta y vuelve.
+    # Una orden intercalada: la cuenta salta y vuelve atrás.
     (finding,) = jumps(*sequence(*range(100, 120), 9000, *range(120, 140)))
 
     assert (finding["severity"], finding["status"]) == ("low", "unconfirmed")
@@ -172,9 +172,28 @@ def test_jump_in_the_sequence():
     assert (finding["source_ip"], finding["target_ips"]) == (MASTER, [PLC])
     assert finding["details"] == {
         "tcp_stream": 0,
-        "jumps": [{"from": 119, "to": 9000}, {"from": 9000, "to": 120}],
+        "jumps": [{"from": 9000, "to": 120}],
     }
-    assert (finding["count"], finding["evidence"]) == (2, [21, 22])
+    assert (finding["count"], finding["evidence"]) == (1, [21, 22])
+
+
+def test_inserted_number_lower_than_the_sequence():
+    (finding,) = jumps(*sequence(*range(100, 120), 5, *range(120, 140)))
+
+    assert finding["details"]["jumps"] == [{"from": 119, "to": 5}]
+
+
+def test_counter_shared_by_several_connections_only_goes_forward():
+    numbers, last = [], 0
+    for index in range(400):
+        last += 3 if index % 15 == 0 else 1
+        numbers.append(last)
+
+    assert jumps(*sequence(*numbers)) == []
+
+
+def test_repeated_request_is_not_a_jump():
+    assert jumps(*sequence(*range(30), 29, *range(30, 60))) == []
 
 
 def test_sequence_that_restarts_after_the_last_number():
@@ -182,17 +201,17 @@ def test_sequence_that_restarts_after_the_last_number():
 
 
 def test_minimum_number_of_requests():
-    assert jumps(*sequence(*range(18), 500)) == []
-    assert len(jumps(*sequence(*range(19), 500))) == 1
+    assert jumps(*sequence(*range(100, 118), 5)) == []
+    assert len(jumps(*sequence(*range(100, 119), 5))) == 1
 
 
 def test_minimum_regularity():
     # 21 peticiones, 20 pasos: con 2 saltos se cumple el 90 %; con 3, no.
-    assert len(jumps(*sequence(*range(19), 500, 900))) == 1
-    assert jumps(*sequence(*range(18), 500, 900, 1300)) == []
+    assert len(jumps(*sequence(*range(100, 119), 500, 5))) == 1
+    assert jumps(*sequence(*range(100, 118), 500, 900, 5)) == []
 
 
-@pytest.mark.parametrize("identifiers", [[0] * 40, range(0, 80, 2), [7, 3000, 12, 9] * 10])
+@pytest.mark.parametrize("identifiers", [[0] * 40, [*range(0, 80, 2), 1], [7, 3000, 12, 9] * 10])
 def test_masters_that_do_not_count_one_by_one(identifiers):
     assert jumps(*sequence(*identifiers)) == []
 
@@ -208,7 +227,7 @@ def test_each_connection_has_its_own_sequence():
 
 
 def test_missing_traffic_explains_a_jump():
-    records = sequence(*range(20), *range(30, 50))
+    records = sequence(*range(30, 50), *range(20))
 
     assert len(jumps(*records, conversations=[LINE])) == 1
     assert jumps(*records, conversations=[LINE | {"undissected": True}]) == []

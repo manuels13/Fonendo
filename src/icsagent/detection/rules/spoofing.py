@@ -99,17 +99,18 @@ def unsolicited_response(audit: Audit) -> Iterator[Finding]:
         )
 
 
+def _step(before: dict, after: dict) -> int:
+    return (after["transaction_id"] - before["transaction_id"]) % IDENTIFIERS
+
+
 def transaction_id_jump(audit: Audit) -> Iterator[Finding]:
     for (stream,), requests in group(_complete(audit, audit.requests), "tcp_stream").items():
         if len(requests) < SEQUENCE_REQUESTS:
             continue
-        steps = list(pairwise(requests))
-        jumps = [
-            (before, after)
-            for before, after in steps
-            if (after["transaction_id"] - before["transaction_id"]) % IDENTIFIERS != 1
-        ]
-        regular = len(steps) - len(jumps)
+        steps = [(before, after, _step(before, after)) for before, after in pairwise(requests)]
+        # Un contador compartido entre conexiones avanza a saltos, pero nunca retrocede.
+        jumps = [(before, after) for before, after, step in steps if step >= IDENTIFIERS // 2]
+        regular = sum(step == 1 for *_, step in steps)
         if not jumps or regular * 100 < len(steps) * SEQUENCE_REGULARITY:
             continue
         yield Finding(
@@ -126,7 +127,8 @@ def transaction_id_jump(audit: Audit) -> Iterator[Finding]:
                 ],
             },
             count=len(jumps),
-            frames=[after["frame"] for _, after in jumps],
+            # El mensaje extraño puede ser cualquiera de los dos.
+            frames=[message["frame"] for pair in jumps for message in pair],
         )
 
 

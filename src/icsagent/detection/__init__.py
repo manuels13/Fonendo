@@ -70,7 +70,7 @@ def detect(capture_path: Path, inventory_path: Path) -> dict:
                 f"'{capture_path}' y '{inventory_path}' vienen de capturas distintas"
             )
         return build(capture, inventory)
-    except (ValueError, KeyError, TypeError) as error:
+    except (ValueError, KeyError, TypeError, AttributeError) as error:
         raise DetectionError(
             f"faltan datos en '{capture_path}' o en '{inventory_path}': vuelve a generarlos"
         ) from error
