@@ -16,7 +16,7 @@ Ver tres cosas que hoy se escapan:
 
 - Barridos con ping de Cyber4OT: se detectan 0 de 10. En la misma subred, Nmap los hace con ARP.
 - `macof` en Cyber4OT: en una captura hay más de 24 000 IP inventadas con la MAC de un PLC. El JSON recoge 3 IP.
-- Inundación SYN de Coímbra: el inventario lista 12 011 equipos. 12 000 no existen.
+- Inundación SYN de Coímbra: el inventario lista 11 306 equipos. Solo existen 4.
 
 ## Lo medido
 
@@ -55,7 +55,8 @@ Tres listas nuevas. Lo que ya existe no cambia.
 ### `inventory`, esquema 2
 
 - `forged_addresses`: las MAC con `silent_peak` de 100 o más, con `silent_ips`, `silent_peak`, los frames y las IP reales que usan esa MAC.
-- Una IP muda vista solo con esas MAC sale de `hosts`, `links` y `shared_macs`. Un aviso en `meta` dice cuántas se han apartado.
+- Una IP muda vista solo con esas MAC, y que no envía más de un paquete en ninguna conversación, sale de `hosts`, `links` y `shared_macs`. Un aviso en `meta` dice cuántas se han apartado.
+- También sale un destino que nunca envía nada y al que solo llama una vez una de esas IP: `macof` inventa los dos extremos.
 - Si la IP está declarada en `activos.toml`, no se aparta.
 - Las IP vistas solo en ARP o ICMP no se añaden a `hosts`.
 
@@ -75,7 +76,7 @@ Tres listas nuevas. Lo que ya existe no cambia.
 1. Los 10 barridos con ping de Cyber4OT y el incidente de CybICS dan `host_sweep`, con el atacante como origen.
 2. Ninguna captura normal da `host_sweep` ni `forged_addresses`.
 3. Las 14 capturas de Cyber4OT con tramas falsas (082 a 093, 095 y 096) y las de Coímbra `syn` y `ping` dan `forged_addresses`. Ninguna acusa al PLC ni a 192.168.127.31.
-4. El inventario de `syn` pasa de 12 011 equipos a los reales.
+4. El inventario de `syn` pasa de 11 306 equipos a los 4 reales.
 5. Un router con muchas IP que sí conversan no da `forged_addresses` ni pierde equipos del inventario.
 6. En las capturas sin IP inventadas, los hallazgos y equipos actuales no cambian.
 7. `ingest` tarda como mucho un 15 % más, y 100 000 paquetes siguen por debajo de 60 s.
@@ -88,7 +89,8 @@ Estos exámenes no son a ciegas: los umbrales salen de las mismas capturas. Har�
 - El umbral de `host_sweep` tiene poco margen: 18 el máximo normal y 24 el barrido más lento. Un maestro que controle más de 20 equipos de su subred puede hacerlo saltar; declararlo lo baja a `low`.
 - El barrido por ping no se ha podido medir con un ataque real. Usa el mismo umbral que ARP por prudencia.
 - Las preguntas ARP solo se ven si la captura recibe la difusión de esa subred.
-- Si la captura solo recoge un sentido del tráfico, ninguna IP parece dialogar. Detrás de un router, eso podría dar una falsa alarma.
+- Si la captura solo recoge un sentido del tráfico, ninguna IP parece dialogar. Detrás de un router, eso podría dar una falsa alarma, aunque los equipos que envían más de un paquete siguen en el inventario.
+- Si el atacante repite un grupo pequeño de IP inventadas y la víctima les contesta, parecen dialogar y no se ven. `syn_flood` sí señala ese ataque.
 - Una inundación lenta, de menos de 100 IP nuevas en 10 s, no se ve.
 - Solo IPv4: IPv6 usa ICMPv6 en lugar de ARP.
 

@@ -42,6 +42,14 @@ class Assets:
     def subnet(self, ip: str) -> str:
         return self.declared_subnet(ip) or assumed_subnet(ip)
 
+    def declares(self, ip: str) -> bool:
+        """Si se nombra ese equipo. Estar dentro de una zona no basta."""
+        return (
+            ip in self.details
+            or ip in (self.authorized_masters or [])
+            or ip in (self.engineering_stations or [])
+        )
+
     def as_dict(self) -> dict:
         zones: dict[str, list[str]] = {}
         for network, name in self.zones.items():

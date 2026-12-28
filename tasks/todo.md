@@ -219,7 +219,7 @@ Una rama (`datos-de-red`) y un commit por tarea.
 - [ ] Las cifras de las tres listas coinciden con las medidas en la spec, y el usuario ve un JSON de ejemplo
 
 ## 3. Inventario sin IP inventadas
-- [ ] `forged_addresses` en `inventory`, y esas IP fuera de `hosts`, `links` y `shared_macs`; esquema versión 2
+- [x] `forged_addresses` en `inventory`, y esas IP fuera de `hosts`, `links` y `shared_macs`; esquema versión 2
 - Acepta: criterios 4, 5 y 8; un equipo declarado en `activos.toml` no se aparta; `meta` avisa de cuántas IP se apartan
 - Verifica: `pytest tests/test_inventory*.py`
 - Ficheros: `inventory/forged.py`, `inventory/__init__.py`, `tests/fixtures/captures.py`, pruebas

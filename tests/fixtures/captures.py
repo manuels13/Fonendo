@@ -67,6 +67,19 @@ def modbus(src: str, dst: str, *, request: bool, **changes) -> dict:
     return record
 
 
+def sender(mac: str, ips=(), silent: int = 0) -> dict:
+    """Una MAC con las IP que dialogan y el número de IP mudas."""
+    return {
+        "mac": mac,
+        "first_frame": 1,
+        "packets": 9,
+        "ips": list(ips),
+        "silent_ips": silent,
+        "silent_peak": silent,
+        "silent_frames": list(range(1, min(silent, 10) + 1)),
+    }
+
+
 def capture(
     conversations=(), modbus=(), tls=(), systems=(), arp=(), icmp=(), senders=(), warnings=()
 ) -> dict:

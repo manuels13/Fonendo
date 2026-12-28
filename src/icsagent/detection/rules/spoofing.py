@@ -22,7 +22,8 @@ def _own_macs(audit: Audit) -> dict[str, dict[str, int]]:
     seen: dict[str, dict[str, int]] = {}
     for item in audit.capture["conversations"]:
         ends = item["src_ip"], item["dst_ip"]
-        if subnets.get(ends[0]) != subnets.get(ends[1]):
+        # El inventario no incluye las IP inventadas.
+        if not subnets.keys() >= set(ends) or subnets[ends[0]] != subnets[ends[1]]:
             continue
         for ip, macs in zip(ends, (item["src_macs"], item["dst_macs"]), strict=True):
             if not is_host(ip, macs):
