@@ -4,7 +4,7 @@ from collections.abc import Iterator
 
 from icsagent.detection.audit import Audit, Rule, declared_masters, group, modbus
 from icsagent.detection.findings import Finding
-from icsagent.detection.writes import REGISTER_WRITES, write_requests
+from icsagent.detection.writes import REGISTER_WRITES, WRITES, write_requests
 from icsagent.inventory.addresses import sort_key
 
 
@@ -19,6 +19,17 @@ def _by_master(
         ip: masters[ip]
         for ip in sorted(masters, key=sort_key)
         if audit.authorized(ip) is authorized
+    }
+
+
+def _describe(ip: str, requests: list[dict]) -> dict:
+    """Lo que ayuda al auditor a reconocer a un maestro que no debería estar."""
+    times = [request["timestamp"] for request in requests if request["timestamp"]]
+    return {
+        "ip": ip,
+        "requests": len(requests),
+        "writes": sum(request["function_code"] in WRITES for request in requests),
+        "first_time": min(times, default=None),
     }
 
 
@@ -43,9 +54,7 @@ def masters_not_declared(audit: Audit) -> Iterator[Finding]:
             rule="masters_not_declared",
             severity="info",
             status="unconfirmed",
-            details={
-                "masters": [{"ip": ip, "requests": len(sent)} for ip, sent in masters.items()]
-            },
+            details={"masters": [_describe(ip, sent) for ip, sent in masters.items()]},
             count=len(masters),
             frames=[min(request["frame"] for request in sent) for sent in masters.values()],
         )

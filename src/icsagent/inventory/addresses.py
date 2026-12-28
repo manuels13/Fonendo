@@ -23,6 +23,11 @@ def is_host(ip: str, macs: Iterable[str]) -> bool:
     )
 
 
+def goes_to_internet(source: str, target: str) -> bool:
+    """Un equipo con IP privada llama a una pública."""
+    return ip_address(source).is_private and ip_address(target).is_global
+
+
 def subnet(ip: str) -> str:
     """Subred supuesta: la captura no dice la máscara."""
     return str(ip_interface(f"{ip}/{ASSUMED_PREFIX[ip_address(ip).version]}").network)

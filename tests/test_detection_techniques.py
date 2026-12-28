@@ -43,12 +43,12 @@ def attack() -> list[pcaps.TcpSession]:
     for number in range(60):  # lee cada dirección una sola vez
         request = struct.pack(">BHH", 3, 100 + number, 1)
         exchange(line, 100 + number, request, struct.pack(">BBH", 3, 2, 0))
-    for number in range(60):  # insiste en el mismo punto
+    for number in range(200):  # insiste en el mismo punto
         order = struct.pack(">BHH", 6, 10, number)
         exchange(line, 200 + number, order, order)
     restart = struct.pack(">BHH", 8, 1, 0)
-    exchange(line, 300, restart, restart)
-    line.request(adu(301, 1, struct.pack(">BHH", 8, 4, 0)))  # el equipo ya no contesta
+    exchange(line, 500, restart, restart)
+    line.request(adu(501, 1, struct.pack(">BHH", 8, 4, 0)))  # el equipo ya no contesta
 
     scan = [session(ATTACKER, port, 51000) for port in range(1000, 1012)]
     for attempt in scan:

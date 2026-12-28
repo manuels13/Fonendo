@@ -75,19 +75,38 @@ def test_declaring_that_there_are_no_masters_makes_every_master_rogue():
 
 @pytest.mark.parametrize("assets", [None, Assets(), Assets(engineering_stations=[STATION])])
 def test_without_a_list_of_masters_nobody_is_accused(assets):
-    result = detect(ask(OTHER, frame=5), ask(MASTER, frame=6), ask(MASTER, frame=4), assets=assets)
+    time = "2023-11-14T22:13:{}.000000000Z".format
+    result = detect(
+        ask(OTHER, frame=5, function_code=5, timestamp=time(40)),
+        ask(MASTER, frame=6, timestamp=time(50)),
+        ask(MASTER, frame=4, timestamp=time(30)),
+        assets=assets,
+    )
 
     (finding,) = result["findings"]
     assert finding["rule"] == "masters_not_declared"
     assert (finding["severity"], finding["status"]) == ("info", "unconfirmed")
     assert finding["source_ip"] is None
     assert finding["details"] == {
-        "masters": [{"ip": MASTER, "requests": 2}, {"ip": OTHER, "requests": 1}]
+        "masters": [
+            {"ip": MASTER, "requests": 2, "writes": 0, "first_time": time(30)},
+            {"ip": OTHER, "requests": 1, "writes": 1, "first_time": time(40)},
+        ]
     }
     assert (finding["count"], finding["evidence"]) == (2, [4, 5])
     state, reason = coverage(result, "rogue_master")
     assert state == "not_checked"
     assert "maestros" in reason
+
+
+def test_master_seen_first_in_a_message_without_time():
+    result = detect(
+        ask(MASTER, frame=4, timestamp=None), ask(MASTER, frame=6), ask(OTHER, timestamp=None)
+    )
+
+    (finding,) = found(result, "masters_not_declared")
+    times = [master["first_time"] for master in finding["details"]["masters"]]
+    assert times == ["2023-11-14T22:13:20.000000000Z", None]
 
 
 def test_a_declared_station_is_not_listed_as_unknown():

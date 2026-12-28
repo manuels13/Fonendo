@@ -87,14 +87,20 @@ def _run(command: list[str], failures: list[str]) -> Iterator[dict]:
             encoding="utf-8",
             errors="replace",
         )
+        interrupted = False
         with process:
             for line in process.stdout:
-                document = json.loads(line)
+                try:
+                    document = json.loads(line)
+                except json.JSONDecodeError:  # lo cerraron a media línea
+                    interrupted = True
+                    break
                 if "layers" in document:
                     yield document["layers"]
-        if process.returncode:
+        if interrupted or process.returncode:
             errors.seek(0)
-            failures.append(errors.read().decode("utf-8", "replace").strip())
+            reason = errors.read().decode("utf-8", "replace").strip()
+            failures.append(reason or "se interrumpió antes de terminar")
 
 
 def iter_packets(

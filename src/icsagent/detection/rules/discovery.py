@@ -8,12 +8,15 @@ from icsagent.detection.findings import Finding
 from icsagent.detection.thresholds import (
     ADDRESS_SWEEP,
     ILLEGAL_ADDRESSES,
+    ILLEGAL_FUNCTIONS,
     PORT_SCAN,
     UNIT_ID_SWEEP,
 )
 from icsagent.detection.windows import busiest, window_details
+from icsagent.inventory.addresses import goes_to_internet
 
 READS = frozenset({1, 2, 3, 4})
+ILLEGAL_FUNCTION = 1
 ILLEGAL_ADDRESS = 2
 
 
@@ -87,6 +90,30 @@ def address_sweep(audit: Audit) -> Iterator[Finding]:
         )
 
 
+def function_scan(audit: Audit) -> Iterator[Finding]:
+    refused = [r for r in audit.requests if audit.exception(r) == ILLEGAL_FUNCTION]
+    for (source, target, unit_id), requests in group(
+        refused, "src_ip", "dst_ip", "unit_id"
+    ).items():
+        functions = sorted({request["function_code"] for request in requests})
+        if len(functions) < ILLEGAL_FUNCTIONS:
+            continue
+        yield Finding(
+            rule="function_scan",
+            techniques=("T0888",),
+            source_ip=source,
+            **_judgement(audit, source),
+            target_ips=[target],
+            details={
+                "unit_id": unit_id,
+                "illegal_functions": functions,
+                "illegal_functions_threshold": ILLEGAL_FUNCTIONS,
+            },
+            count=len(requests),
+            frames=[request["frame"] for request in requests],
+        )
+
+
 def unit_id_sweep(audit: Audit) -> Iterator[Finding]:
     for (source, target), requests in group(audit.requests, "src_ip", "dst_ip").items():
         times = Counter(request["unit_id"] for request in requests)
@@ -108,7 +135,11 @@ def unit_id_sweep(audit: Audit) -> Iterator[Finding]:
 
 
 def port_scan(audit: Audit) -> Iterator[Finding]:
-    for (source,), attempts in group(audit.unanswered, "src_ip").items():
+    # Un PC que navega deja muchas conexiones sin respuesta.
+    inside = [
+        item for item in audit.unanswered if not goes_to_internet(item["src_ip"], item["dst_ip"])
+    ]
+    for (source,), attempts in group(inside, "src_ip").items():
         # Insistir en un destino caído no es explorar: cada uno cuenta una vez.
         first = [tries[0] for tries in group(attempts, "dst_ip", "dst_port").values()]
         peak = busiest(first, PORT_SCAN, time="first_time")
@@ -133,6 +164,7 @@ def port_scan(audit: Audit) -> Iterator[Finding]:
 RULES = (
     Rule("device_identification", (modbus,), device_identification),
     Rule("address_sweep", (modbus,), address_sweep),
+    Rule("function_scan", (modbus,), function_scan),
     Rule("unit_id_sweep", (modbus,), unit_id_sweep),
     Rule("port_scan", (tcp,), port_scan),
 )

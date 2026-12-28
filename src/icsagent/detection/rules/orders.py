@@ -1,5 +1,6 @@
 """Qué se ordena: órdenes que paran un equipo o lo saturan."""
 
+from collections import Counter
 from collections.abc import Callable, Iterator
 
 from icsagent.detection.audit import Audit, Rule, group, modbus, tcp
@@ -90,7 +91,9 @@ def request_flood(audit: Audit) -> Iterator[Finding]:
         peak = busiest(requests, REQUEST_FLOOD)
         if not peak:
             continue
-        sources = sorted({request["src_ip"] for request in peak}, key=sort_key)
+        # De más a menos: puede haber equipos legítimos junto a quien satura.
+        requests_by_source = dict(Counter(request["src_ip"] for request in peak).most_common())
+        sources = sorted(requests_by_source, key=sort_key)
         yield Finding(
             rule="request_flood",
             severity="medium",
@@ -98,7 +101,11 @@ def request_flood(audit: Audit) -> Iterator[Finding]:
             techniques=("T0814",),
             source_ip=sources[0] if len(sources) == 1 else None,
             target_ips=[target],
-            details={"sources": sources, **window_details(peak, REQUEST_FLOOD)},
+            details={
+                "sources": sources,
+                "requests_by_source": requests_by_source,
+                **window_details(peak, REQUEST_FLOOD),
+            },
             count=len(requests),
             frames=[request["frame"] for request in peak],
         )

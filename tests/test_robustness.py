@@ -1,4 +1,5 @@
 import struct
+import sys
 from pathlib import Path
 
 import pytest
@@ -111,3 +112,84 @@ def test_tshark_never_resolves_names():
     ):
         assert "-n" in command
         assert "-i" not in command
+
+
+# Ejecuta tshark y deja su salida a medias, como si alguien lo cerrara. Quien lo cierra elige
+# el código de salida, así que solo es distinto de 0 cuando no hay otra forma de notarlo.
+INTERRUPTED = """
+import subprocess, sys
+output = subprocess.run(sys.argv[2:], capture_output=True).stdout
+sys.stdout.buffer.write(output[: int(sys.argv[1])])
+sys.exit(sys.argv[1] == "0")
+"""
+SPLIT_WRITE = pcaps.adu(1, 1, struct.pack(">BHH", 6, 7, 99))
+READ = pcaps.adu(2, 1, struct.pack(">BHH", 3, 0, 2))
+# Cómo se reconoce cada lectura de tshark.
+FIRST = "c.pcap -T ek -e"  # la única sin filtro
+DETAIL = "-J"
+CONNECTIONS = "tcp.payload"
+ORDERS = "ordenes.pcap"
+SYSTEMS = "ntlmssp.version"
+
+
+@pytest.fixture
+def split_order(tmp_path) -> Path:
+    session = pcaps.TcpSession().handshake()
+    session.request(SPLIT_WRITE[:5]).request(SPLIT_WRITE[5:]).request(READ)
+    return pcaps.write(tmp_path / "c.pcap", session)
+
+
+def test_damaged_capture_still_recovers_split_orders(split_order, tshark):
+    split_order.write_bytes(split_order.read_bytes()[:-10])
+
+    result = ingest(split_order)
+
+    assert [item["function_code"] for item in result["modbus"]] == [6]
+    assert result["meta"]["warnings"] == [runner.DAMAGED]
+
+
+@pytest.fixture
+def interrupt(split_order, monkeypatch, tshark):
+    """Lee la captura e interrumpe la lectura que se indique."""
+    real = runner._run
+
+    def ingest_with(reading: str, size: int = -20) -> dict:
+        def run(command, failures):
+            if reading in " ".join(command):
+                command = [sys.executable, "-c", INTERRUPTED, str(size), *command]
+            return real(command, failures)
+
+        monkeypatch.setattr(runner, "_run", run)
+        return ingest(split_order)
+
+    return ingest_with
+
+
+def test_interrupted_reading_keeps_what_was_read(interrupt):
+    result = interrupt(FIRST)
+
+    assert result["meta"]["packets"] == 5
+    assert runner.DAMAGED in result["meta"]["warnings"]
+
+
+@pytest.mark.parametrize(
+    ("reading", "size"),
+    [
+        (FIRST, 100),  # no llega ni al primer paquete
+        (DETAIL, -20),
+        (CONNECTIONS, -20),
+        (CONNECTIONS, 0),
+        (ORDERS, -20),
+    ],
+    ids=["primera", "detalle", "conexiones", "conexiones_vacia", "ordenes"],
+)
+def test_interrupted_reading_never_loses_orders_silently(interrupt, reading, size):
+    with pytest.raises(runner.IngestError, match="tshark no pudo"):
+        interrupt(reading, size)
+
+
+def test_interrupted_reading_of_the_systems_is_reported(interrupt):
+    result = interrupt(SYSTEMS, 0)
+
+    assert [item["function_code"] for item in result["modbus"]] == [6, 3]
+    assert result["meta"]["warnings"] == ["no se pudo leer el sistema que declaran los equipos"]

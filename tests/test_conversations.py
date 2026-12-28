@@ -39,6 +39,8 @@ def test_modbus_conversation(tmp_path, tshark):
             "syn_seen": True,
             "syn_ack_seen": True,
             "undissected": False,
+            "src_malformed_frame": None,
+            "dst_malformed_frame": None,
         }
     ]
 

@@ -82,16 +82,21 @@ class ConversationTable:
         item.syn_seen = item.syn_seen or syn if transport == "tcp" else None
         item.syn_ack_seen = item.syn_ack_seen or syn_ack if transport == "tcp" else None
 
-    def started(self) -> set[int]:
-        """Conexiones TCP de las que se vio el principio."""
-        return {stream for (transport, stream), item in self._table.items() if item.syn_seen}
-
     def mark_modbus(self, streams: Collection[int]) -> None:
         """Conexiones donde el Modbus solo se reconoció al recomponer sus órdenes."""
         for stream in streams:
             item = self._table["tcp", stream]
             _add_new(item.protocols, ["modbus"])
             item.protocol = item.protocols[0]
+
+    def mark_malformed(self, stream: int, sender: tuple[str, int], frame: int) -> None:
+        item = self._table["tcp", stream]
+        if not item.syn_ack_seen:  # no consta que la conexión llegara a abrirse
+            return
+        if sender == (item.src_ip, item.src_port):
+            item.src_malformed_frame = frame
+        else:
+            item.dst_malformed_frame = frame
 
     def mark_undissected(self, ports: Collection[int], streams: Collection[int]) -> None:
         unread = set(streams)

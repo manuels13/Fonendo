@@ -174,3 +174,43 @@ def test_incomplete_audit_is_checked_even_if_no_modbus_was_read():
 
     assert state(True) == state(False) == ("checked", None)
     assert state(None) == ("not_checked", "no hay conexiones Modbus")
+
+
+def test_connection_that_breaks_the_modbus_format():
+    # Quien lo rompe es el equipo, al responder.
+    result = detect(
+        conversations=[
+            use(MASTER, PLC, 502, undissected=True, stream=5, dst_malformed_frame=8),
+            use(MASTER, PLC, 502, undissected=True, stream=4, dst_malformed_frame=6),
+        ]
+    )
+
+    (finding,) = found(result, "malformed_modbus")
+    assert (finding["severity"], finding["status"]) == ("medium", "unconfirmed")
+    assert finding["techniques"] == []
+    assert (finding["source_ip"], finding["target_ips"]) == (PLC, [MASTER])
+    assert finding["details"] == {"source_count": 1, "tcp_streams": [4, 5]}
+    assert (finding["count"], finding["evidence"]) == (2, [6, 8])
+    # Ya se sabe por qué no se pudo leer: no se dice dos veces.
+    assert found(result, "incomplete_audit") == []
+    assert coverage(result, "rogue_master")[0] != "checked"
+
+
+def test_each_side_that_breaks_the_format_is_named():
+    conversations = [
+        use(MASTER, PLC, 502, undissected=True, src_malformed_frame=6, dst_malformed_frame=8)
+    ]
+
+    findings = found(detect(conversations=conversations), "malformed_modbus")
+
+    assert [(item["source_ip"], item["target_ips"], item["evidence"]) for item in findings] == [
+        (MASTER, [PLC], [6]),
+        (PLC, [MASTER], [8]),
+    ]
+
+
+def test_unread_connection_without_a_broken_format_is_only_incomplete():
+    result = detect(conversations=[use(MASTER, PLC, 502, undissected=True)])
+
+    assert found(result, "malformed_modbus") == []
+    assert len(found(result, "incomplete_audit")) == 1

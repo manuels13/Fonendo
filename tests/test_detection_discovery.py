@@ -129,6 +129,49 @@ def test_writes_are_not_reads():
     assert found(detect(*records), "address_sweep") == []
 
 
+def refused(*functions: int, code: int = 1, **changes) -> list[dict]:
+    """Funciones que el equipo rechaza."""
+    options = {"address": None, "quantity": None} | changes
+    requests = [
+        ask(OTHER, function_code=function, **{"frame": 10 * function} | options)
+        for function in functions
+    ]
+    return requests + [answer(request, code) for request in requests]
+
+
+def test_asking_for_functions_that_do_not_exist():
+    assert found(detect(*refused(65, 66, 67, 68)), "function_scan") == []
+
+    (finding,) = found(detect(*refused(65, 66, 67, 68, 69)), "function_scan")
+
+    assert (finding["severity"], finding["status"]) == ("medium", "confirmed")
+    assert finding["techniques"] == ["T0888"]
+    assert (finding["source_ip"], finding["target_ips"]) == (OTHER, [PLC])
+    assert finding["details"] == {
+        "unit_id": 1,
+        "illegal_functions": [65, 66, 67, 68, 69],
+        "illegal_functions_threshold": 5,
+    }
+    assert (finding["count"], finding["evidence"]) == (5, [650, 660, 670, 680, 690])
+
+
+def test_insisting_on_one_wrong_function_is_a_mistake_not_a_scan():
+    records = [record for turn in range(20) for record in refused(65, frame=100 + 2 * turn)]
+
+    assert found(detect(*records), "function_scan") == []
+
+
+def test_only_the_illegal_function_exception_counts():
+    assert found(detect(*refused(65, 66, 67, 68, 69, code=2)), "function_scan") == []
+
+
+@pytest.mark.parametrize("change", [{"dst_ip": PLC_2}, {"unit_id": 2}, {"src_ip": MASTER}])
+def test_functions_refused_by_different_equipment_are_not_added_up(change):
+    records = refused(65, 66, 67) + refused(68, 69, 70, **change)
+
+    assert found(detect(*records), "function_scan") == []
+
+
 def attempt(number: int, **changes) -> dict:
     """Conexión a un puerto distinto cada vez, sin respuesta."""
     options = {
@@ -157,7 +200,7 @@ def test_port_scan_threshold():
         "ports": 10,
         "peak": 10,
         "threshold": 10,
-        "window_seconds": 60,
+        "window_seconds": 600,
     }
     assert (finding["count"], finding["evidence"]) == (10, list(range(1, 11)))
 
@@ -186,7 +229,34 @@ def test_retrying_the_same_destination_is_not_a_scan():
 
 
 def test_attempts_spread_over_time_are_not_a_scan():
-    assert scan(*[attempt(n, first_time=at(n * 60)) for n in range(40)]) == []
+    assert scan(*[attempt(n, first_time=at(n * 70)) for n in range(40)]) == []
+
+
+def test_slow_scan():
+    # Nmap tiene un modo que prueba un puerto cada 15 segundos para pasar desapercibido.
+    (finding,) = scan(*[attempt(n, first_time=at(n * 15)) for n in range(40)])
+
+    assert finding["details"]["peak"] == 40
+
+
+def test_browsing_the_internet_is_not_a_scan():
+    def attempts(source, target):
+        return [attempt(n, src_ip=source, dst_ip=target.format(n)) for n in range(20)]
+
+    assert scan(*attempts("10.0.0.7", "8.8.8.{}")) == []
+    assert scan(*attempts("fd00::7", "2606:4700::{}")) == []
+
+    # Un equipo de Internet que explora, y una planta que usa direcciones públicas.
+    assert len(scan(*attempts("8.8.8.8", "10.0.0.{}"))) == 1
+    assert len(scan(*attempts("8.8.8.8", "8.8.4.{}"))) == 1
+
+
+def test_browsing_does_not_hide_a_scan_of_the_plant():
+    browsing = [attempt(n, dst_ip=f"8.8.8.{n}") for n in range(20)]
+
+    (finding,) = scan(*browsing, *[attempt(n, dst_port=n + 900) for n in range(10)])
+
+    assert (finding["count"], finding["target_ips"]) == (10, [PLC])
 
 
 def test_port_scan_does_not_need_modbus():

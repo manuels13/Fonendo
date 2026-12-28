@@ -66,7 +66,7 @@ Ante la duda, un equipo queda sin clasificar. Una observación describe lo que s
 
 ### `detect`
 
-Aplica 28 reglas fijas a los dos JSON anteriores. No usa ningún modelo de lenguaje: la misma entrada da siempre la misma salida.
+Aplica 30 reglas fijas a los dos JSON anteriores. No usa ningún modelo de lenguaje: la misma entrada da siempre la misma salida.
 
 - `findings`: los hallazgos, de mayor a menor gravedad (`high`, `medium`, `low`, `info`). Cada uno lleva los frames que lo prueban y, si corresponde, su técnica de MITRE ATT&CK for ICS.
 - `writes`: todas las escrituras Modbus, agrupadas: quién escribe, dónde, cuántas veces y si está autorizado.
@@ -76,10 +76,10 @@ Aplica 28 reglas fijas a los dos JSON anteriores. No usa ningún modelo de lengu
 |---|---|
 | Quién manda | maestros y escrituras no autorizados, varios equipos que escriben en el mismo sitio, esclavos que dan órdenes |
 | Qué se ordena | reinicios, órdenes de dejar de responder, escrituras repetidas, exceso de peticiones o de conexiones |
-| Quién explora | escaneos de puertos, barridos de direcciones y de unit id, preguntas de identificación |
+| Quién explora | escaneos de puertos, barridos de direcciones, de unit id y de funciones, preguntas de identificación |
 | Quién suplanta | IP que cambian de MAC o la comparten, respuestas sin petición, saltos de secuencia |
 | Quién entra | accesos remotos, cruces de subred y de zona, tráfico directo entre IT y OT |
-| Qué va sin proteger | protocolos industriales y contraseñas en claro, TLS antiguo, tráfico que no se pudo leer |
+| Qué va sin proteger | protocolos industriales y contraseñas en claro, TLS antiguo, mensajes que no cumplen el formato de Modbus, tráfico que no se pudo leer |
 
 Un hallazgo dice que algo ha ocurrido y merece revisión, no que haya un ataque. Con `status: unconfirmed` falta información para saber si es indebido. Sin maestros ni zonas declarados, las reglas que dependen de ellos no se aplican.
 
@@ -112,8 +112,8 @@ nombre = "PLC bombeo"
 ## Límites
 
 - Solo se interpretan las órdenes de Modbus/TCP. De S7, EtherNet/IP, DNP3, IEC 104 y otros se detecta su presencia.
-- No se ve Profinet ni otros protocolos sin IP.
-- Los umbrales de `detect` se ajustaron con una sola planta: en otra red pueden sobrar o faltar avisos. Cada hallazgo indica el umbral aplicado.
+- No se ve Profinet ni otros protocolos sin IP. Tampoco los barridos con ping o ARP: solo se guardan TCP y UDP.
+- Los umbrales de `detect` se ajustaron con pocas instalaciones: en otra red pueden sobrar o faltar avisos. Cada hallazgo indica el umbral aplicado.
 - El reconocimiento de cámaras, impresoras y teléfonos solo se ha probado con tráfico sintético.
 - La identidad y el sistema de un equipo son lo que él declara: pueden ser falsos.
 - Que no se vea tráfico entre IT y OT no demuestra que estén separadas: depende de dónde se capturó.

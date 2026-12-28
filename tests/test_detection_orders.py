@@ -112,11 +112,11 @@ def write(seconds: float, **changes) -> dict:
 
 def test_repeated_writes_threshold():
     def repeated(number):
-        records = [write(index * 0.1, frame=index + 1) for index in range(number)]
+        records = [write(index * 0.04, frame=index + 1) for index in range(number)]
         return found(detect(*records, assets=KNOWN), "repeated_writes")
 
-    assert repeated(49) == []
-    (finding,) = repeated(50)
+    assert repeated(199) == []
+    (finding,) = repeated(200)
     assert (finding["severity"], finding["status"]) == ("medium", "confirmed")
     assert finding["techniques"] == ["T0806"]
     assert (finding["source_ip"], finding["target_ips"]) == (MASTER, [PLC])
@@ -125,34 +125,37 @@ def test_repeated_writes_threshold():
         "function_code": 6,
         "address": 10,
         "rejected": 0,
-        "peak": 50,
-        "threshold": 50,
+        "peak": 200,
+        "threshold": 200,
         "window_seconds": 10,
     }
-    assert finding["count"] == 50
+    assert finding["count"] == 200
 
 
 def test_window_does_not_include_its_end():
     def repeated(last):
-        return found(detect(*[write(0)] * 49, write(last)), "repeated_writes")
+        return found(detect(*[write(0)] * 199, write(last)), "repeated_writes")
 
     assert repeated(9.9)
     assert not repeated(10)
 
 
-def test_cyclic_control_is_not_brute_force():
-    # Lo que se ve en una planta real: una escritura por segundo durante minutos.
-    assert found(detect(*[write(second) for second in range(200)]), "repeated_writes") == []
+@pytest.mark.parametrize("each_second", [1, 9])
+def test_cyclic_control_is_not_brute_force(each_second):
+    # Los ritmos medidos en dos instalaciones que funcionan con normalidad.
+    records = [write(number / each_second) for number in range(300 * each_second)]
+
+    assert found(detect(*records), "repeated_writes") == []
 
 
 def test_the_evidence_is_the_busiest_moment():
     calm = [write(-100 * number, frame=number) for number in range(1, 6)]
-    burst = [write(number * 0.1, frame=100 + number) for number in range(50)]
+    burst = [write(number * 0.04, frame=100 + number) for number in range(200)]
 
     (finding,) = found(detect(*reversed(burst), *calm), "repeated_writes")
 
-    assert finding["count"] == 55
-    assert finding["details"]["peak"] == 50
+    assert finding["count"] == 205
+    assert finding["details"]["peak"] == 200
     assert finding["evidence"] == list(range(100, 110))
 
 
@@ -161,18 +164,18 @@ def test_the_evidence_is_the_busiest_moment():
     [{"address": 11}, {"unit_id": 2}, {"function_code": 5}, {"src_ip": OTHER}, {"dst_ip": PLC_2}],
 )
 def test_writes_to_different_points_are_not_added_up(change):
-    records = [write(number * 0.1, **(change if number % 2 else {})) for number in range(98)]
+    records = [write(number * 0.02, **(change if number % 2 else {})) for number in range(398)]
 
     assert found(detect(*records), "repeated_writes") == []
 
 
 def test_repeated_writes_that_the_equipment_rejects():
-    records = [write(number * 0.1, frame=2 * number + 1) for number in range(50)]
+    records = [write(number * 0.04, frame=2 * number + 1) for number in range(200)]
     answers = [answer(record, 2) for record in records]
 
     (finding,) = found(detect(*records, *answers), "repeated_writes")
 
-    assert (finding["severity"], finding["details"]["rejected"]) == ("low", 50)
+    assert (finding["severity"], finding["details"]["rejected"]) == ("low", 200)
 
 
 def test_request_flood_threshold():
@@ -190,6 +193,7 @@ def test_request_flood_threshold():
     assert (finding["source_ip"], finding["target_ips"]) == (None, [PLC])
     assert finding["details"] == {
         "sources": [MASTER, OTHER],
+        "requests_by_source": {MASTER: 100, OTHER: 100},
         "peak": 200,
         "threshold": 200,
         "window_seconds": 1,
@@ -205,6 +209,18 @@ def test_flood_with_a_single_origin_names_it():
     assert finding["source_ip"] == OTHER
 
 
+def test_flood_tells_who_sends_the_most():
+    records = [
+        ask(MASTER if number % 50 == 0 else OTHER, timestamp=at(number * 0.004))
+        for number in range(200)
+    ]
+
+    (finding,) = found(detect(*records), "request_flood")
+
+    assert finding["details"]["sources"] == [MASTER, OTHER]
+    assert list(finding["details"]["requests_by_source"].items()) == [(OTHER, 196), (MASTER, 4)]
+
+
 def test_requests_to_several_equipments_are_not_a_flood():
     records = [
         ask(OTHER, PLC if number % 2 else PLC_2, timestamp=at(number * 0.002))
@@ -215,7 +231,7 @@ def test_requests_to_several_equipments_are_not_a_flood():
 
 
 def test_messages_without_time_are_left_out_of_the_windows():
-    records = [write(number * 0.1) for number in range(49)] + [write(0, timestamp=None)] * 5
+    records = [write(number * 0.04) for number in range(199)] + [write(0, timestamp=None)] * 5
 
     result = detect(*records)
 
