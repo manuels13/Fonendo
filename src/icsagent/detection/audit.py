@@ -7,6 +7,17 @@ from functools import cached_property
 from icsagent.detection.findings import Finding
 
 
+def _exchange(message: dict, frame: int | None) -> tuple:
+    """Identifica una petición: en un mismo frame puede haber varias."""
+    return (
+        message["tcp_stream"],
+        frame,
+        message["transaction_id"],
+        message["unit_id"],
+        message["function_code"],
+    )
+
+
 @dataclass(frozen=True)
 class Audit:
     capture: dict
@@ -15,6 +26,18 @@ class Audit:
     @cached_property
     def requests(self) -> list[dict]:
         return [message for message in self.capture["modbus"] if message["is_request"]]
+
+    @cached_property
+    def _rejections(self) -> set[tuple]:
+        return {
+            _exchange(message, message["request_frame"])
+            for message in self.capture["modbus"]
+            if message["exception_code"] is not None
+        }
+
+    def rejected(self, request: dict) -> bool:
+        """El equipo respondió con una excepción: la orden no tuvo efecto."""
+        return _exchange(request, request["frame"]) in self._rejections
 
     @cached_property
     def undissected(self) -> bool:

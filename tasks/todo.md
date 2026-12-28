@@ -143,7 +143,7 @@ Cada tarea termina con todas las pruebas y `ruff` en verde.
 - Depende de: —
 
 ## 2. Escrituras
-- [ ] Bloque `writes`, `unauthorized_write` y `multiple_writers`
+- [x] Bloque `writes`, `unauthorized_write` y `multiple_writers`
 - Acepta: criterios 3 y 7
 - Verifica: `pytest tests/test_detection_writes.py`
 - Ficheros: `detection/writes.py`, `detection/rules/masters.py`, `tests/test_detection_writes.py`

@@ -7,6 +7,7 @@ from icsagent.detection.audit import Audit
 from icsagent.detection.errors import DetectionError
 from icsagent.detection.findings import number
 from icsagent.detection.rules import RULES
+from icsagent.detection.writes import build_writes
 from icsagent.inventory import CAPTURE_SCHEMA_VERSION
 from icsagent.inventory import SCHEMA_VERSION as INVENTORY_SCHEMA_VERSION
 
@@ -34,6 +35,7 @@ def build(capture: dict, inventory: dict) -> dict:
             "warnings": list(meta["warnings"]),
         },
         "findings": number(findings),
+        "writes": build_writes(audit),
         "coverage": coverage,
     }
 
