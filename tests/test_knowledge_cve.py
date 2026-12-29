@@ -12,7 +12,9 @@ from tests.fixtures.captures import capture, conversation, modbus
 
 MASTER, PLC, OTHER = "10.0.0.9", "10.0.0.20", "10.0.0.21"
 CPE = "cpe:2.3:o:schneider-electric:modicon_m340_firmware:2.7"
+UNVERSIONED = "cpe:2.3:o:schneider-electric:modicon_m340_firmware:-"
 SECOND = "cpe:2.3:o:siemens:simatic_s7-1200_firmware:4.2"
+KEV_URL = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
 NOTICE = "This product uses the NVD API but is not endorsed or certified by the NVD."
 
 
@@ -24,9 +26,9 @@ def metric(score: float, severity: str = "HIGH", version: str = "3.1", kind: str
     return entry
 
 
-def entry(number: str, metrics=None, product: str = CPE, vulnerable=True, status="Analyzed"):
+def entry(number: str, metrics=None, product: str = CPE, status="Analyzed", **changes):
     family = product.rsplit(":", 1)[0]
-    match = {"vulnerable": vulnerable, "criteria": f"{family}:*:*:*:*:*:*:*:*"}
+    match = {"vulnerable": True, "criteria": f"{family}:-:*:*:*:*:*:*:*"} | changes
     hardware = {"vulnerable": False, "criteria": "cpe:2.3:h:x:y:-:*:*:*:*:*:*:*"}
     nodes = [{"operator": "OR", "cpeMatch": [item]} for item in (match, hardware)]
     return {
@@ -50,13 +52,42 @@ def answer(*entries, total=None, date="2026-12-29T10:00:00.000") -> dict:
 
 @pytest.fixture
 def nvd(monkeypatch):
-    """Lo que responde NVD a cada CPE. Devuelve también las consultas recibidas."""
-    answers, asked = {}, []
+    """Lo que responde NVD a cada CPE. Devuelve también las consultas recibidas.
+
+    `epss` y `kev` son lo que saben FIRST y CISA: por defecto, nada de estos CVE.
+    """
+    answers, asked = {"epss": {}, "kev": {"CVE-1999-0001": "2021-11-03"}}, []
+
+    def exploitation(name, numbers):
+        known = answers[name]
+        if isinstance(known, Exception):
+            raise known
+        if not isinstance(known, dict) or "raw" in known:
+            return known["raw"]
+        if name == "kev":
+            entries = [{"cveID": number, "dateAdded": day} for number, day in known.items()]
+            return {"catalogVersion": "2026.12.28", "vulnerabilities": entries}
+        return {
+            "data": [
+                {"cve": n, "epss": str(known[n]), "percentile": "0.5", "date": "2026-12-28"}
+                for n in numbers
+                if n in known
+            ]
+        }
 
     def get_json(url, params):
+        if url == "https://api.first.org/data/v1/epss":
+            asked.append(params)
+            return exploitation("epss", params["cve"].split(","))
+        if url == KEV_URL:
+            assert params == {}
+            return exploitation("kev", None)
         assert url == "https://services.nvd.nist.gov/rest/json/cves/2.0"
         asked.append(params)
-        found = answers[params["virtualMatchString"]]
+        if "virtualMatchString" in params:
+            return answers.get(params["virtualMatchString"], answer())
+        assert params["isVulnerable"] == ""
+        found = answers[params["cpeName"]]
         if isinstance(found, list):
             found = found.pop(0)
         if isinstance(found, Exception):
@@ -87,6 +118,9 @@ def ids(result: dict, index: int = 0) -> list[str]:
 
 def test_host_with_its_vulnerabilities(nvd):
     nvd[0][CPE] = answer(entry("CVE-2018-7842", {"cvssMetricV31": [metric(9.8, "CRITICAL")]}))
+    nvd[0].update(
+        {"epss": {"CVE-2018-7842": "0.295750000"}, "kev": {"CVE-2018-7842": "2022-03-25"}}
+    )
 
     result = search({PLC: {"name": "PLC bombeo", "cpe": CPE}})
 
@@ -100,31 +134,48 @@ def test_host_with_its_vulnerabilities(nvd):
                     "id": "CVE-2018-7842",
                     "url": "https://nvd.nist.gov/vuln/detail/CVE-2018-7842",
                     "description": "text",
+                    "version_confirmed": True,
                     "cvss": {
                         "version": "3.1",
                         "score": 9.8,
                         "severity": "critical",
                         "vector": "v3.1",
                     },
+                    "epss": 0.29575,
+                    "epss_percentile": 0.5,
+                    "in_kev": True,
+                    "kev_added": "2022-03-25",
                 }
             ],
         }
     ]
-    assert result["date"] == "2026-12-29T10:00:00.000"
+    assert result["meta"] == {
+        "nvd_date": "2026-12-29T10:00:00.000",
+        "nvd_notice": NOTICE,
+        "epss_date": "2026-12-28",
+        "kev_date": "2026.12.28",
+    }
 
 
 def test_only_the_cpe_is_sent(nvd):
     nvd[0][CPE] = answer()
     search({PLC: {"name": "PLC bombeo", "cpe": CPE}})
 
-    assert nvd[1] == [{"virtualMatchString": CPE, "startIndex": 0}]
+    assert nvd[1] == [
+        {"cpeName": CPE, "isVulnerable": "", "startIndex": 0},
+        {"virtualMatchString": UNVERSIONED, "startIndex": 0},
+    ]
 
 
 def test_two_hosts_of_the_same_model_need_one_request(nvd):
     nvd[0][CPE] = answer(entry("CVE-2018-7842"))
     result = search({PLC: {"cpe": CPE}, OTHER: {"cpe": CPE}})
 
-    assert len(nvd[1]) == 1
+    assert [list(params) for params in nvd[1]] == [
+        ["cpeName", "isVulnerable", "startIndex"],
+        ["virtualMatchString", "startIndex"],
+        ["cve"],
+    ]
     assert [item["ip"] for item in result["vulnerabilities"]] == [PLC, OTHER]
     assert ids(result, 0) == ids(result, 1) == ["CVE-2018-7842"]
 
@@ -137,9 +188,9 @@ def test_answer_in_several_pages(nvd):
     result = search({PLC: {"cpe": CPE}})
 
     assert ids(result) == ["CVE-2018-0001", "CVE-2018-0002", "CVE-2018-0003"]
-    assert [params["startIndex"] for params in nvd[1]] == [0, 2]
+    assert [params["startIndex"] for params in nvd[1][:2]] == [0, 2]
     # La más antigua: es lo que se puede asegurar de todo el conjunto.
-    assert result["date"] == "2026-12-28T10:00:00.000"
+    assert result["meta"]["nvd_date"] == "2026-12-28T10:00:00.000"
 
 
 def test_incomplete_answer_does_not_ask_forever(nvd):
@@ -150,23 +201,47 @@ def test_incomplete_answer_does_not_ask_forever(nvd):
     assert any("no se entiende" in text for text in result["warnings"])
 
 
-def test_what_does_not_affect_the_host_is_left_out(nvd):
-    nvd[0][CPE] = answer(
-        entry("CVE-2018-0001", vulnerable=False),
-        entry("CVE-2018-0002", product=SECOND),
-        entry("CVE-2018-0003", product=CPE.replace("m340", "m340_x")),
-        entry("CVE-2018-0004", status="Rejected"),
-        entry("CVE-2018-0005"),
+def test_date_is_the_oldest_of_both_requests(nvd):
+    nvd[0][CPE] = answer()
+    nvd[0][UNVERSIONED] = answer(date="2026-12-28T09:00:00.000")
+
+    assert search({PLC: {"cpe": CPE}})["meta"]["nvd_date"] == "2026-12-28T09:00:00.000"
+
+
+def test_rejected_cves_are_left_out(nvd):
+    nvd[0][CPE] = answer(entry("CVE-2018-0001", status="Rejected"), entry("CVE-2018-0002"))
+    nvd[0][UNVERSIONED] = answer(entry("CVE-2018-0003", status="Rejected"))
+
+    assert ids(search({PLC: {"cpe": CPE}})) == ["CVE-2018-0002"]
+
+
+def test_cve_that_does_not_say_which_versions_it_affects(nvd):
+    family = CPE.rsplit(":", 1)[0]
+    nvd[0][CPE] = answer(entry("CVE-2018-0001"))
+    nvd[0][UNVERSIONED] = answer(
+        entry("CVE-2018-0001"),
+        entry("CVE-2018-0002"),
+        entry("CVE-2018-0003", vulnerable=False),
+        entry("CVE-2018-0004", product=SECOND),
+        entry("CVE-2018-0005", product=CPE.replace("m340", "m340_x")),
+        # Estos sí dicen a qué versiones afectan, y la primera consulta ya los descartó.
+        entry("CVE-2018-0006", criteria=f"{family}:*:*:*:*:*:*:*:*"),
+        entry("CVE-2018-0007", criteria=f"{family}:3.1:*:*:*:*:*:*:*"),
     )
 
-    assert ids(search({PLC: {"cpe": CPE}})) == ["CVE-2018-0005"]
+    found = search({PLC: {"cpe": CPE}})["vulnerabilities"][0]["cves"]
+    assert [(item["id"], item["version_confirmed"]) for item in found] == [
+        ("CVE-2018-0001", True),
+        ("CVE-2018-0002", False),
+    ]
 
 
 def test_incomplete_entry_does_not_spoil_the_rest(nvd):
     bare, silent = entry("CVE-2018-0001"), entry("CVE-2018-0002")
     del bare["cve"]["configurations"]
     silent["cve"]["descriptions"] = []
-    nvd[0][CPE] = answer(bare, silent)
+    nvd[0][UNVERSIONED] = answer(bare, silent)
+    nvd[0][CPE] = answer()
     result = search({PLC: {"cpe": CPE}})
 
     assert ids(result) == ["CVE-2018-0002"]
@@ -175,7 +250,8 @@ def test_incomplete_entry_does_not_spoil_the_rest(nvd):
 
 def test_product_with_escaped_signs(nvd):
     strange = r"cpe:2.3:a:x:a\:b:1.0"
-    nvd[0][strange] = answer(
+    nvd[0][strange] = answer()
+    nvd[0][r"cpe:2.3:a:x:a\:b:-"] = answer(
         entry("CVE-2018-0001", product=strange),
         entry("CVE-2018-0002", product=r"cpe:2.3:a:x:a\:c:1.0"),
     )
@@ -228,6 +304,105 @@ def test_worst_first(nvd):
     ]
 
 
+def test_already_exploited_first_and_then_the_most_likely(nvd):
+    scores = {"CVE-2018-0001": 9, "CVE-2018-0002": 5, "CVE-2018-0003": 5, "CVE-2018-0004": 10}
+    entries = [entry(number, {"cvssMetricV31": [metric(s)]}) for number, s in scores.items()]
+    nvd[0][CPE] = answer(*entries)
+    nvd[0]["epss"] = {"CVE-2018-0001": 0.1, "CVE-2018-0002": 0.01, "CVE-2018-0003": 0.9}
+    nvd[0]["kev"] = {"CVE-2018-0002": "2022-03-25"}
+
+    result = search({PLC: {"cpe": CPE}})
+
+    found = result["vulnerabilities"][0]["cves"]
+    assert [(item["id"], item["in_kev"], item["epss"]) for item in found] == [
+        ("CVE-2018-0002", True, 0.01),
+        ("CVE-2018-0003", False, 0.9),
+        ("CVE-2018-0001", False, 0.1),
+        ("CVE-2018-0004", False, None),
+    ]
+
+
+def test_same_cve_in_two_models_is_asked_once(nvd):
+    nvd[0][CPE] = answer(entry("CVE-2018-0002"), entry("CVE-2018-0001"))
+    nvd[0][SECOND] = answer(entry("CVE-2018-0001", product=SECOND))
+    nvd[0]["epss"] = {"CVE-2018-0001": 0.3}
+    result = search({PLC: {"cpe": CPE}, OTHER: {"cpe": SECOND}})
+
+    assert nvd[1][-1] == {"cve": "CVE-2018-0001,CVE-2018-0002"}
+    assert [host["cves"][0]["epss"] for host in result["vulnerabilities"]] == [0.3, 0.3]
+
+
+def test_many_cves_are_asked_in_groups(nvd):
+    numbers = [f"CVE-2018-{n:04}" for n in range(1, 251)]
+    nvd[0][CPE] = answer(*[entry(number) for number in numbers])
+    nvd[0]["epss"] = dict.fromkeys(numbers, 0.2)
+    result = search({PLC: {"cpe": CPE}})
+
+    assert [len(params["cve"].split(",")) for params in nvd[1][2:]] == [100, 100, 50]
+    # Ordenados: así la misma consulta sale de la caché la próxima vez.
+    assert nvd[1][2]["cve"] == ",".join(numbers[:100])
+    assert {item["epss"] for item in result["vulnerabilities"][0]["cves"]} == {0.2}
+
+
+def test_without_cves_nobody_else_is_asked(nvd):
+    nvd[0].update({CPE: answer(), "epss": AssertionError(), "kev": AssertionError()})
+    result = search({PLC: {"cpe": CPE}})
+
+    assert (result["meta"]["epss_date"], result["meta"]["kev_date"]) == (None, None)
+
+
+@pytest.mark.parametrize(
+    ("failure", "reason"),
+    [
+        (web.WebError("no hay red"), "no hay red"),
+        ({"raw": {}}, "la respuesta no se entiende"),
+        ({"raw": []}, "la respuesta no se entiende"),
+        ({"raw": {"data": [{"cve": "x", "epss": "7", "percentile": "1", "date": ""}]}}, "la resp"),
+        ({"raw": {"data": [{"cve": "x", "epss": "nan", "percentile": "1", "date": ""}]}}, "la re"),
+    ],
+)
+def test_without_epss(nvd, failure, reason):
+    nvd[0].update({CPE: answer(entry("CVE-2018-0001"), entry("CVE-2018-0002"))})
+    nvd[0].update({"epss": failure, "kev": {"CVE-2018-0002": "2022-03-25"}})
+    result = search({PLC: {"cpe": CPE}})
+
+    assert ids(result) == ["CVE-2018-0002", "CVE-2018-0001"]
+    assert result["vulnerabilities"][0]["cves"][0]["epss"] is None
+    assert result["meta"]["epss_date"] is None
+    warning = next(text for text in result["warnings"] if "EPSS" in text)
+    assert warning.startswith(
+        f"no se pudo consultar EPSS, la probabilidad de explotación: {reason}"
+    )
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [
+        web.WebError("no hay red"),
+        {"raw": {}},
+        # Con un catálogo vacío, ningún CVE parecería explotado.
+        {"raw": {"catalogVersion": "x", "vulnerabilities": []}},
+    ],
+)
+def test_without_kev(nvd, failure):
+    nvd[0].update({CPE: answer(entry("CVE-2018-0001")), "kev": failure})
+    result = search({PLC: {"cpe": CPE}})
+
+    found = result["vulnerabilities"][0]["cves"][0]
+    assert (found["in_kev"], found["kev_added"]) == (None, None)
+    assert result["meta"]["kev_date"] is None
+    assert any("no se pudo consultar KEV" in text for text in result["warnings"])
+
+
+def test_epss_without_data_for_any_cve(nvd):
+    nvd[0][CPE] = answer(entry("CVE-2018-0001"))
+    result = search({PLC: {"cpe": CPE}})
+
+    assert result["vulnerabilities"][0]["cves"][0]["epss"] is None
+    assert result["meta"]["epss_date"] is None
+    assert not any("EPSS" in text for text in result["warnings"])
+
+
 def test_finding_nothing_is_not_presented_as_safe(nvd):
     nvd[0][CPE] = answer()
     result = search({PLC: {"cpe": CPE}})
@@ -253,7 +428,7 @@ def test_server_down_is_asked_only_once(nvd, code):
 
     assert len(nvd[1]) == 1
     assert [item["cves"] for item in result["vulnerabilities"]] == [None, None]
-    assert result["date"] is None
+    assert result["meta"]["nvd_date"] is None
     for model in (CPE, SECOND):
         assert f"no se pudieron buscar los CVE de {model}: no hay red" in result["warnings"]
 
@@ -295,7 +470,7 @@ def test_addresses_that_sent_nothing_are_not_counted_as_hosts(nvd):
 def test_nobody_has_cpe(nvd):
     result = search({})
 
-    assert (result["vulnerabilities"], result["date"], nvd[1]) == ([], None, [])
+    assert (result["vulnerabilities"], result["meta"]["nvd_date"], nvd[1]) == ([], None, [])
     assert "equipos sin 'cpe' en activos.toml, de los que no se buscan CVE: 3" in result["warnings"]
 
 
@@ -331,6 +506,7 @@ def files(tmp_path):
 
 def test_command(nvd, files, tmp_path, capsys):
     nvd[0][CPE] = answer(entry("CVE-2018-0001"), entry("CVE-2018-0002"))
+    nvd[0]["kev"] = {"CVE-2018-0001": "2022-03-25"}
     out = tmp_path / "e.json"
 
     assert main(["explain", *files, "--cve", "--out", str(out)]) == 0
@@ -344,8 +520,16 @@ def test_command(nvd, files, tmp_path, capsys):
     assert result["meta"]["nvd_notice"] == NOTICE
     assert any("no significa" in text for text in result["meta"]["warnings"])
     shown = capsys.readouterr().err
-    assert "3 medidas, 2 CVE\n" in shown.splitlines(keepends=True)[0]
+    assert "3 medidas, 2 CVE (1 ya explotado)\n" in shown.splitlines(keepends=True)[0]
     assert NOTICE in shown
+
+
+def test_summary_when_nothing_was_exploited(nvd, files, capsys):
+    nvd[0][CPE] = answer(entry("CVE-2018-0001"))
+
+    main(["explain", *files, "--cve"])
+
+    assert capsys.readouterr().err.splitlines()[0].endswith("3 medidas, 1 CVE")
 
 
 def test_command_without_network(nvd, files, capsys):
@@ -367,4 +551,5 @@ def test_command_without_the_option_asks_nothing(nvd, files, capsys):
     result = json.loads(capsys.readouterr().out)
     assert nvd[1] == []
     assert result["vulnerabilities"] is None
-    assert (result["meta"]["nvd_date"], result["meta"]["nvd_notice"]) == (None, None)
+    for name in ("nvd_date", "nvd_notice", "epss_date", "kev_date"):
+        assert result["meta"][name] is None

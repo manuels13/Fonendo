@@ -11,7 +11,7 @@ from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 # Servidores permitidos y segundos entre peticiones. NVD admite 5 cada 30 segundos sin clave.
-SERVERS = {"services.nvd.nist.gov": 6.0}
+SERVERS = {"services.nvd.nist.gov": 6.0, "api.first.org": 1.0, "www.cisa.gov": 1.0}
 TIMEOUT = 60
 MAX_BYTES = 100_000_000
 DAY = 24 * 60 * 60

@@ -103,6 +103,8 @@ def test_meta():
         "with the permission of The MITRE Corporation.",
         "nvd_date": None,
         "nvd_notice": None,
+        "epss_date": None,
+        "kev_date": None,
         "warnings": ["captura truncada"],
     }
 

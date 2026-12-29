@@ -47,13 +47,16 @@ cpe = "cpe:2.3:o:schneider-electric:modicon_m340_firmware:2.7"
 
 - Solo se buscan los equipos con `cpe`. Si un equipo declara su modelo por Modbus, se avisa para que el usuario busque su CPE. No se adivina: un modelo parecido daría CVE falsos.
 - Un `cpe` sin versión se rechaza: devolvería los CVE de todas las versiones.
-- Solo cuentan los CVE en los que ese producto consta como vulnerable. NVD devuelve también aquellos en los que solo acompaña a otro.
+- Solo cuentan los CVE en los que ese producto consta como vulnerable (`isVulnerable`), y no aquellos en los que solo acompaña a otro.
+- Se pregunta con `cpeName`, que tiene en cuenta los rangos de versiones. `virtualMatchString` no los mira, y con él se perdían CVE como los que afectan a las versiones anteriores a la 4.5.
+- Algunos CVE no dicen a qué versiones afectan. Se piden aparte y llevan `version_confirmed: false`.
+- EPSS y KEV solo se consultan si hay CVE. A FIRST se le envían sus números; de CISA se descarga el catálogo entero. `in_kev` es `null` si no se pudo consultar.
 - Se muestra la puntuación CVSS de NVD; si no la hay, la de un tercero.
 - Entre dos peticiones a NVD pasan 6 segundos: sin clave admite 5 cada 30. Una redirección a otro servidor no se sigue.
 - `cves` es `null` si no se pudo preguntar, y `[]` si NVD no conoce ninguno. `vulnerabilities` es `null` sin `--cve`.
 - La salida y la pantalla llevan el aviso que exigen las condiciones de NVD.
 - NVD da los CVE de esa versión y su CVSS; EPSS, la probabilidad de que se exploten; y el catálogo KEV de CISA, si ya se han explotado.
-- Orden: primero los de KEV y después por EPSS.
+- Orden: primero los de KEV, después por EPSS y por último por CVSS.
 - Las respuestas se guardan un día en una caché local, fuera del repositorio.
 - **Que no salgan CVE no significa que el equipo sea seguro.** Desde abril de 2026, NVD ya no asigna productos a todos los CVE. La salida lo dice siempre.
 
@@ -139,7 +142,7 @@ Condiciones de Gemini, leídas el 2026-12-28 (vigentes desde el 23 de marzo de 2
 5. Una respuesta con una medida, técnica, CVE o IP que no se dio se rechaza.
 6. Sin clave, sin red, sin cuota o con un JSON roto, el comando termina bien, con las tablas y un aviso.
 7. Los hallazgos conservan regla, gravedad, estado y evidencia.
-8. Un equipo con el CPE del ejemplo devuelve sus CVE con CVSS, EPSS y KEV. El 2026-12-28 NVD daba 20.
+8. Un equipo con el CPE del ejemplo devuelve sus CVE con CVSS, EPSS y KEV. El 2026-12-29 NVD daba 39. Otros dos casos, para comprobar los rangos: `unitronics:vision230_firmware` 1.0 da CVE-2023-6448, que está en KEV, y la 13.0 no lo da.
 9. La clave no aparece en ninguna salida.
 10. En 10 hallazgos explicados por el modelo y revisados a mano, ninguna afirmación contradice los datos.
 

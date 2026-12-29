@@ -86,7 +86,11 @@ def _knowledge_summary(document: dict) -> str:
     summary = f"{findings}, {_count(len(document['measures']), 'medida', 'medidas')}"
     known = [host["cves"] for host in document["vulnerabilities"] or [] if host["cves"] is not None]
     if known:
-        summary += f", {len({cve['id'] for cves in known for cve in cves})} CVE"
+        found = {cve["id"]: cve["in_kev"] for cves in known for cve in cves}
+        summary += f", {len(found)} CVE"
+        exploited = sum(map(bool, found.values()))
+        if exploited:
+            summary += f" ({_count(exploited, 'ya explotado', 'ya explotados')})"
     return summary
 
 
@@ -151,8 +155,8 @@ def _parser() -> argparse.ArgumentParser:
     command.add_argument(
         "--cve",
         action="store_true",
-        help="busca en Internet los CVE de los equipos con 'cpe': a NVD solo se le envía el cpe; "
-        "tarda unos 6 segundos por modelo",
+        help="busca en Internet los CVE de los equipos con 'cpe'. Se envían el cpe a NVD y los "
+        "números de los CVE a FIRST. Tarda unos 12 segundos por modelo",
     )
     command.set_defaults(
         run=lambda args: explain(args.source, args.inventory, args.cve),

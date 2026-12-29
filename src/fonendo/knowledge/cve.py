@@ -2,7 +2,7 @@
 
 import re
 
-from fonendo.knowledge import web
+from fonendo.knowledge import exploitation, web
 
 NVD = "https://services.nvd.nist.gov/rest/json/cves/2.0"
 # Texto que exigen las condiciones de la API de NVD.
@@ -11,18 +11,20 @@ NOT_SAFE = (
     "que no salgan CVE no significa que un equipo sea seguro: "
     "NVD ya no indica a qué productos afectan todos los CVE"
 )
+# Lo que lleva `meta` si no se buscan CVE.
+NOT_SEARCHED = dict.fromkeys(("nvd_date", "nvd_notice", "epss_date", "kev_date"))
 CVE_ID = re.compile(r"CVE-\d{4}-\d{4,}")
 
 
-def _product(cpe: str) -> list[str]:
-    """Tipo, fabricante y producto. Los dos puntos con barra delante son parte del nombre."""
-    return re.split(r"(?<!\\):", cpe)[2:5]
+def _fields(cpe: str) -> list[str]:
+    """Los dos puntos con una barra delante son parte del nombre."""
+    return re.split(r"(?<!\\):", cpe)
 
 
-def _affects(cve: dict, cpe: str) -> bool:
-    """NVD devuelve también los CVE en los que el producto solo acompaña al vulnerable."""
+def _without_version(cve: dict, product: list[str]) -> bool:
+    """Si NVD da el producto por vulnerable sin decir en qué versiones."""
     return any(
-        match["vulnerable"] and _product(match["criteria"]) == _product(cpe)
+        match["vulnerable"] and _fields(match["criteria"])[:6] == [*product, "-"]
         for configuration in cve.get("configurations", [])
         for node in configuration["nodes"]
         for match in node["cpeMatch"]
@@ -57,23 +59,41 @@ def _entry(cve: dict) -> dict:
     }
 
 
-def _ask(cpe: str) -> tuple[list[dict], str]:
-    """Los CVE de un modelo, del más grave al menos, y la fecha de los datos."""
+def _pages(params: dict) -> tuple[list[dict], str]:
+    """Todos los CVE de una consulta y la fecha de los datos."""
     found, dates, received = [], [], 0
     while True:
-        page = web.get_json(NVD, {"virtualMatchString": cpe, "startIndex": received})
+        page = web.get_json(NVD, params | {"startIndex": received})
         entries = [item["cve"] for item in page["vulnerabilities"]]
-        found += [
-            _entry(cve) for cve in entries if cve["vulnStatus"] != "Rejected" and _affects(cve, cpe)
-        ]
+        found += [cve for cve in entries if cve["vulnStatus"] != "Rejected"]
         dates.append(page["timestamp"])
         received += len(entries)
         if received >= page["totalResults"]:
-            break
+            return found, min(dates)
         if not entries:
             raise ValueError("faltan CVE")
-    found.sort(key=lambda cve: (-cve["cvss"]["score"] if cve["cvss"] else 0, cve["id"]))
-    return found, min(dates)
+
+
+def _ask(cpe: str) -> tuple[list[dict], str]:
+    """Los CVE de un modelo y la fecha de los datos.
+
+    `cpeName` tiene en cuenta los rangos de versiones; `virtualMatchString`, no: con él se
+    perderían los CVE que afectan, por ejemplo, a las versiones anteriores a la 4.5.
+    """
+    product = _fields(cpe)[:5]
+    exact, exact_date = _pages({"cpeName": cpe, "isVulnerable": ""})
+    loose, loose_date = _pages({"virtualMatchString": ":".join([*product, "-"])})
+    found = {cve["id"]: _entry(cve) | {"version_confirmed": True} for cve in exact}
+    for cve in loose:
+        if cve["id"] not in found and _without_version(cve, product):
+            found[cve["id"]] = _entry(cve) | {"version_confirmed": False}
+    return list(found.values()), min(exact_date, loose_date)
+
+
+def _urgency(cve: dict) -> tuple:
+    """Primero los ya explotados; después, por probabilidad de explotación y por gravedad."""
+    score = cve["cvss"]["score"] if cve["cvss"] else 0
+    return not cve["in_kev"], -(cve["epss"] or 0), -score, cve["id"]
 
 
 def _list(hosts: list[dict]) -> str:
@@ -118,9 +138,14 @@ def search(inventory: dict) -> dict:
             except (KeyError, TypeError, AttributeError, ValueError):
                 reason = "la respuesta de NVD no se entiende"
         warnings.append(f"no se pudieron buscar los CVE de {cpe}: {reason}")
+    numbers = sorted({cve["id"] for cves in models.values() for cve in cves or []})
+    known = exploitation.search(numbers)
+    for cpe, cves in models.items():
+        if cves is not None:
+            models[cpe] = sorted((cve | known["cves"][cve["id"]] for cve in cves), key=_urgency)
     return {
-        "date": min(dates, default=None),
-        "warnings": warnings,
+        "meta": {"nvd_date": min(dates, default=None), "nvd_notice": NOTICE, **known["meta"]},
+        "warnings": warnings + known["warnings"],
         "vulnerabilities": [
             {
                 "ip": host["ip"],

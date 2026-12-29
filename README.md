@@ -95,9 +95,9 @@ Añade a cada hallazgo qué significa en MITRE ATT&CK for ICS y cómo frenarlo.
 
 - `findings`: los de `detect`, con el nombre y el enlace de su técnica y las medidas que la frenan. `source` dice si cada medida la propone ATT&CK o la añade Fonendo.
 - `measures`: la descripción de cada medida y los controles de IEC 62443 y NIST SP 800-53 que la piden.
-- `vulnerabilities`: con `--cve`, los CVE de los equipos cuyo modelo y versión declaraste con `cpe`, de más a menos grave.
+- `vulnerabilities`: con `--cve`, los CVE de los equipos cuyo modelo y versión declaraste con `cpe`. Primero los que ya se han explotado, según el catálogo KEV de CISA, y después los más probables según EPSS. Con `version_confirmed: false`, NVD no dice a qué versiones afecta: compruébalo con el fabricante.
 
-Sin opciones no se conecta a Internet. Con `--cve` pregunta a NVD, la base de vulnerabilidades del Gobierno de EE. UU.: solo le envía el `cpe`, nunca direcciones ni nombres. Las respuestas se guardan un día en tu carpeta de usuario.
+Sin opciones no se conecta a Internet. Con `--cve` pregunta a NVD, la base de vulnerabilidades del Gobierno de EE. UU.: solo le envía el `cpe`, nunca direcciones ni nombres. Después envía los números de los CVE a FIRST, que publica [EPSS](https://www.first.org/epss), y descarga el catálogo de CISA. Las respuestas se guardan un día en tu carpeta de usuario.
 
 **Que no salgan CVE no significa que un equipo sea seguro.** NVD ya no indica a qué productos afectan todos los CVE.
 

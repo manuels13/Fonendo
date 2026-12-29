@@ -285,10 +285,10 @@ Spec: `spec/SPEC-conocimiento.md`. Plan: `tasks/plan.md`.
 - Depende de: 2 y 3
 
 ## 5. EPSS y KEV
-- [ ] Cada CVE lleva su probabilidad de explotación y si ya se ha explotado
+- [x] Cada CVE lleva su probabilidad de explotación y si ya se ha explotado
 - Acepta: criterio 8; primero los de KEV y después por EPSS; un CVE sin EPSS queda con `null`
 - Verifica: `pytest tests/test_knowledge_cve.py`
-- Ficheros: `knowledge/cve.py`, `tests/test_knowledge_cve.py`
+- Ficheros: `knowledge/cve.py`, `knowledge/exploitation.py`, `tests/test_knowledge_cve.py`
 - Depende de: 4
 
 ## 6. Lo que se envía al modelo
