@@ -135,8 +135,53 @@ def test_works_without_a_place_for_the_cache(internet, monkeypatch, tmp_path):
     assert web.get_json(NVD, {}) == {"a": 1}
 
 
-def http_error(code: int) -> HTTPError:
-    return HTTPError(NVD, code, "x", Message(), io.BytesIO())
+def http_error(code: int, body: bytes = b"") -> HTTPError:
+    return HTTPError(NVD, code, "x", Message(), io.BytesIO(body))
+
+
+GEMINI = "https://generativelanguage.googleapis.com/v1/interactions"
+
+
+def test_data_is_sent_and_the_answer_is_not_kept(internet):
+    for _ in range(2):
+        assert web.post_json(GEMINI, {"a": "ñ"}, {"X-key": "k"}) == {"a": 1}
+
+    first, _ = internet.requests
+    assert first.get_method() == "POST"
+    assert json.loads(first.data) == {"a": "ñ"}
+    assert dict(first.header_items()) == {
+        "User-agent": "python-client",
+        "Content-type": "application/json",
+        "X-key": "k",
+    }
+    assert "k" not in first.full_url.split("/")[-1]
+    assert not web.cache_folder().exists()
+    assert len(internet.waits) == 1
+
+
+def test_data_is_not_sent_to_other_servers(internet):
+    with pytest.raises(ValueError, match="no permitido"):
+        web.post_json("https://example.com/", {}, {})
+    assert internet.requests == []
+
+
+def test_error_with_a_known_cause(internet):
+    body = (
+        b'[{"error": {"status": "INVALID_ARGUMENT", "details": [{"reason": "API_KEY_INVALID"}]}}]'
+    )
+    internet.answer = http_error(400, body)
+
+    with pytest.raises(web.WebError, match=r"con el error 400 \(API_KEY_INVALID\)$"):
+        web.post_json(GEMINI, {}, {})
+
+
+def test_error_text_is_not_shown(internet):
+    # Podría repetir la clave u otros datos de la petición.
+    internet.answer = http_error(400, b'{"message": "AIzaSecreta", "reason": "AIzaSecreta"}')
+
+    with pytest.raises(web.WebError) as caught:
+        web.post_json(GEMINI, {}, {})
+    assert str(caught.value).endswith("respondió con el error 400")
 
 
 @pytest.mark.parametrize(

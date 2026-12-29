@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import time
 from hashlib import sha256
 from http.client import HTTPException
@@ -11,8 +12,13 @@ from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 # Servidores permitidos y segundos entre peticiones. NVD admite 5 cada 30 segundos sin clave.
-SERVERS = {"services.nvd.nist.gov": 6.0, "api.first.org": 1.0, "www.cisa.gov": 1.0}
-TIMEOUT = 60
+SERVERS = {
+    "services.nvd.nist.gov": 6.0,
+    "api.first.org": 1.0,
+    "www.cisa.gov": 1.0,
+    "generativelanguage.googleapis.com": 6.0,
+}
+TIMEOUT = 120
 MAX_BYTES = 100_000_000
 DAY = 24 * 60 * 60
 
@@ -63,41 +69,64 @@ def _save(path: Path, answer: object) -> None:
         pass  # Sin caché también funciona: solo habrá que volver a preguntar.
 
 
-def _download(url: str, server: str) -> bytes:
+def _server(url: str) -> str:
+    parts = urlsplit(url)
+    if parts.scheme != "https" or parts.netloc not in SERVERS:
+        raise ValueError(f"servidor no permitido: {url}")
+    return parts.netloc
+
+
+def _cause(error: HTTPError) -> str:
+    """El código del error, como API_KEY_INVALID. El resto podría repetir datos enviados."""
+    try:
+        text = error.read(10_000).decode("utf-8", "replace")
+    except (OSError, HTTPException):
+        return ""
+    found = re.findall(r'"(?:reason|status)":\s*"([A-Z_]{3,60})"', text)
+    return f" ({found[-1]})" if found else ""
+
+
+def _download(request: Request, server: str) -> object:
     if server in _last_request:
         wait = _last_request[server] + SERVERS[server] - time.monotonic()
         if wait > 0:
             time.sleep(wait)
-    request = Request(url, headers={"User-Agent": "python-client"})
+    request.add_header("User-Agent", "python-client")
     try:
         with _OPENER.open(request, timeout=TIMEOUT) as response:
             body = response.read(MAX_BYTES + 1)
     except HTTPError as error:
-        raise WebError(f"{server} respondió con el error {error.code}", error.code) from error
+        message = f"{server} respondió con el error {error.code}{_cause(error)}"
+        raise WebError(message, error.code) from error
     except (OSError, HTTPException) as error:
         raise WebError(f"no se pudo conectar con {server}") from error
     finally:
         _last_request[server] = time.monotonic()
     if len(body) > MAX_BYTES:
         raise WebError(f"{server} dio una respuesta demasiado grande")
-    return body
+    try:
+        return json.loads(body)
+    except ValueError as error:
+        raise WebError(f"{server} dio una respuesta que no se entiende") from error
 
 
 def get_json(url: str, params: dict) -> object:
     """Respuesta de un servidor permitido, o la guardada si tiene menos de un día."""
-    parts = urlsplit(url)
-    if parts.scheme != "https" or parts.netloc not in SERVERS:
-        raise ValueError(f"servidor no permitido: {url}")
+    server = _server(url)
     if params:
         url = f"{url}?{urlencode(params)}"
     path = cache_folder() / f"{sha256(url.encode()).hexdigest()}.json"
     saved = _saved(path)
     if saved:
         return saved["answer"]
-    body = _download(url, parts.netloc)
-    try:
-        answer = json.loads(body)
-    except ValueError as error:
-        raise WebError(f"{parts.netloc} dio una respuesta que no se entiende") from error
+    answer = _download(Request(url), server)
     _save(path, answer)
     return answer
+
+
+def post_json(url: str, body: dict, headers: dict) -> object:
+    """Envía datos a un servidor permitido. Ni ellos ni la respuesta se guardan en la caché."""
+    server = _server(url)
+    data = json.dumps(body, ensure_ascii=False).encode()
+    headers = {"Content-Type": "application/json", **headers}
+    return _download(Request(url, data=data, headers=headers), server)

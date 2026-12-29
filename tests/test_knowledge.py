@@ -82,7 +82,7 @@ def test_what_detect_found_does_not_change():
 
     assert json.dumps([detection, inventory]) == before
     assert result["coverage"] == detection["coverage"]
-    added = {"techniques", "measures"}
+    added = {"techniques", "measures", "explanation", "explanation_error"}
     for old, new in zip(detection["findings"], result["findings"], strict=True):
         assert {k: v for k, v in new.items() if k not in added} == {
             k: v for k, v in old.items() if k != "techniques"
@@ -103,6 +103,7 @@ def test_meta():
         "with the permission of The MITRE Corporation.",
         "nvd_date": None,
         "nvd_notice": None,
+        "model": None,
         "epss_date": None,
         "kev_date": None,
         "warnings": ["captura truncada"],

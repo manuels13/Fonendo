@@ -86,13 +86,12 @@ def _explain(args: argparse.Namespace) -> dict:
     for option, given in (("--dry-run", args.dry_run), ("--model", args.model)):
         if given and not args.llm:
             raise DocumentError(f"{option} necesita --llm")
-    if not args.llm:
-        return explain(args.source, args.inventory, args.cve)
+    model = (args.model or DEFAULT_MODEL) if args.llm else None
     if not args.dry_run:
-        raise DocumentError("todavía no se puede enviar nada al modelo: añade --dry-run")
+        return explain(args.source, args.inventory, args.cve, model)
     if args.cve:
         raise DocumentError("--dry-run no se combina con --cve: los CVE no se envían al modelo")
-    return prepare(args.source, args.inventory, args.model or DEFAULT_MODEL)
+    return prepare(args.source, args.inventory, model)
 
 
 def _knowledge_summary(document: dict) -> str:
@@ -108,6 +107,9 @@ def _knowledge_summary(document: dict) -> str:
         exploited = sum(map(bool, found.values()))
         if exploited:
             summary += f" ({_count(exploited, 'ya explotado', 'ya explotados')})"
+    if document["meta"]["model"]:
+        summary += f", {sum(map(bool, (f['explanation'] for f in document['findings'])))}"
+        summary += " explicados por el modelo"
     return summary
 
 
@@ -176,7 +178,10 @@ def _parser() -> argparse.ArgumentParser:
         "números de los CVE a FIRST. Tarda unos 12 segundos por modelo",
     )
     command.add_argument(
-        "--llm", action="store_true", help="pide a Gemini que explique cada hallazgo"
+        "--llm",
+        action="store_true",
+        help="pide a Gemini que explique cada hallazgo, con la clave de GEMINI_API_KEY. "
+        "Mira antes lo que se envía con --dry-run",
     )
     command.add_argument(
         "--dry-run",

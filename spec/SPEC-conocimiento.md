@@ -77,6 +77,8 @@ Para cada hallazgo, el modelo recibe los datos y las medidas de la parte 1, y de
 - todas las medidas estaban en la lista enviada;
 - no menciona técnicas, CVE, normas ni direcciones que no se le dieron.
 
+También se rechaza si afirma que ha habido un ataque.
+
 Si no lo cumple, se pide una segunda vez. Si vuelve a fallar, no hay cuota o el servicio no responde, ese hallazgo queda sin explicación del modelo, con sus tablas y el motivo. El comando termina bien.
 
 Estas comprobaciones detectan identificadores inventados, no un razonamiento equivocado. El texto se marca siempre como generado por un modelo.
@@ -100,10 +102,13 @@ Tampoco se envía al modelo el texto que declaran los equipos. Lo controla el eq
 
 - Gemini, por HTTP y con la biblioteca estándar. El proveedor está detrás de una sola función, para poder cambiarlo.
 - El modelo se elige con `--model`. Por defecto, `gemini-helium`, uno de los que Google recomienda para proyectos nuevos (leído el 2026-12-29).
+- Se usa la versión `v1` de la API, la estable. Con la cuota agotada o un fallo del servicio se espera 30 segundos y se reintenta una vez; si sigue igual, no se insiste con los demás hallazgos.
+- `explanation` lleva `generated_by` con el modelo y `devices` con la IP de cada `equipo-N`, que no sale del ordenador. `explanation_error` dice por qué falta.
 - La clave se lee de la variable `GEMINI_API_KEY`. Nunca se escribe en la salida, los avisos ni los errores.
 
 Condiciones de Gemini, leídas el 2026-12-28 (vigentes desde el 23 de marzo de 2026):
 
+- La página de precios dice que lo enviado en la capa gratuita se usa para mejorar los productos de Google (leído el 2026-12-29).
 - Piden no enviar información sensible ni confidencial a la capa gratuita. Fuera del EEE, Suiza y Reino Unido, Google puede usar lo enviado para mejorar sus productos, y pueden leerlo personas.
 - En el EEE, Suiza y Reino Unido se aplican las condiciones de datos de la capa de pago también a la gratuita.
 - Quien ofrezca a usuarios de esas zonas una aplicación que use la API debe usar la capa de pago. Aquí cada usuario pone su propia clave.

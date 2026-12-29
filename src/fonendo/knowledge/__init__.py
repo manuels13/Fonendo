@@ -7,10 +7,12 @@ from fonendo.detection import SCHEMA_VERSION as DETECTION_SCHEMA_VERSION
 from fonendo.documents import DocumentError, read
 from fonendo.inventory import SCHEMA_VERSION as INVENTORY_SCHEMA_VERSION
 from fonendo.knowledge import cve
+from fonendo.knowledge.explanation import explain_all
 from fonendo.knowledge.request import SERVER, build_request
 from fonendo.knowledge.tables import attack, measures_for
 
 SCHEMA_VERSION = 1
+NOT_EXPLAINED = {"explanation": None, "explanation_error": None}
 
 __all__ = ["build", "explain", "prepare"]
 
@@ -20,8 +22,12 @@ def _technique(number: str) -> dict:
     return {"id": number, "name": found["name"], "url": found["url"]}
 
 
-def build(detection: dict, inventory: dict, found: dict | None = None) -> dict:
-    """`found` es lo que devuelve la búsqueda de CVE, o None si no se pidió."""
+def build(
+    detection: dict, inventory: dict, search_cves: bool = False, model: str | None = None
+) -> dict:
+    """Solo se conecta a Internet con `search_cves` o con `model`."""
+    found = cve.search(inventory) if search_cves else None
+    told = explain_all(detection["findings"], inventory, model) if model else None
     findings, used = [], {}
     for item in detection["findings"]:
         measures = measures_for(item["rule"], item["techniques"])
@@ -34,6 +40,7 @@ def build(detection: dict, inventory: dict, found: dict | None = None) -> dict:
                     {key: measure[key] for key in ("id", "name", "source", "advice")}
                     for measure in measures
                 ],
+                **(told["findings"][item["id"]] if told else NOT_EXPLAINED),
             }
         )
     meta = detection["meta"]
@@ -45,7 +52,12 @@ def build(detection: dict, inventory: dict, found: dict | None = None) -> dict:
             "attack_version": attack()["version"],
             "attack_notice": attack()["notice"],
             **(found["meta"] if found else cve.NOT_SEARCHED),
-            "warnings": meta["warnings"] + (found["warnings"] if found else []),
+            "model": model,
+            "warnings": [
+                *meta["warnings"],
+                *(found["warnings"] if found else []),
+                *(told["warnings"] if told else []),
+            ],
         },
         "findings": findings,
         # Aquí se describe una sola vez cada medida, aunque valga para varios hallazgos.
@@ -74,12 +86,13 @@ def _from_files(detection_path: Path, inventory_path: Path, make: Callable) -> d
         ) from error
 
 
-def explain(detection_path: Path, inventory_path: Path, search_cves: bool = False) -> dict:
-    """Explica los hallazgos. Solo se conecta a Internet con `search_cves`."""
+def explain(
+    detection_path: Path, inventory_path: Path, search_cves: bool = False, model: str | None = None
+) -> dict:
+    """Explica los hallazgos. Solo se conecta a Internet con `search_cves` o con `model`."""
 
     def make(detection: dict, inventory: dict) -> dict:
-        found = cve.search(inventory) if search_cves else None
-        return build(detection, inventory, found)
+        return build(detection, inventory, search_cves, model)
 
     return _from_files(detection_path, inventory_path, make)
 

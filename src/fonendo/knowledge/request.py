@@ -165,11 +165,16 @@ def _amounts(details: dict) -> dict[str, dict]:
     return amounts
 
 
+def aliases(finding: dict) -> dict[str, str]:
+    """Qué equipo es cada `equipo-N`. No sale del ordenador: sirve para leer la explicación."""
+    return {f"equipo-{number}": ip for number, ip in enumerate(_parts(finding), 1)}
+
+
 def _devices(finding: dict, inventory: dict) -> list[dict]:
     hosts = {host["ip"]: host for host in inventory["hosts"]}
-    amounts = _amounts(finding["details"])
+    amounts, parts = _amounts(finding["details"]), _parts(finding)
     devices = []
-    for number, (ip, part) in enumerate(_parts(finding).items(), 1):
+    for alias, ip in aliases(finding).items():
         host = hosts.get(ip, {"labels": [], "roles": []})
         services = [
             f"{role['role']} {role['protocol'] if role['protocol'] in SERVICES else 'unknown'}"
@@ -177,8 +182,8 @@ def _devices(finding: dict, inventory: dict) -> list[dict]:
         ]
         devices.append(
             {
-                "id": f"equipo-{number}",
-                "part": part,
+                "id": alias,
+                "part": parts[ip],
                 "labels": [entry["label"] for entry in host["labels"]],
                 "services": sorted(set(services)),
                 **amounts.get(ip, {}),

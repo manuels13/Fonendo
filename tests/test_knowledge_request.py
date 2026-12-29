@@ -317,7 +317,6 @@ def test_another_model(files, capsys):
         (["--dry-run"], "--dry-run necesita --llm"),
         (["--model", "x"], "--model necesita --llm"),
         (["--llm", "--dry-run", "--cve"], "--dry-run no se combina con --cve"),
-        (["--llm"], "todavía no se puede enviar"),
     ],
 )
 def test_wrong_options(files, capsys, options, text):

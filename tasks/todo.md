@@ -299,13 +299,13 @@ Spec: `spec/SPEC-conocimiento.md`. Plan: `tasks/plan.md`.
 - Depende de: 2
 
 ### Punto de control K
-- [ ] El usuario ve lo que se enviaría en una captura pública y lo aprueba. Hasta entonces no se llama a ningún modelo
+- [x] El usuario ve lo que se enviaría en una captura pública y lo aprueba. Hasta entonces no se llama a ningún modelo
 
 ## 7. Explicación del modelo
-- [ ] `--llm` pide la explicación a Gemini y la comprueba antes de aceptarla
+- [x] `--llm` pide la explicación a Gemini y la comprueba antes de aceptarla
 - Acepta: criterios 5, 6 y 9, con un modelo falso
 - Verifica: `pytest tests/test_knowledge_explain.py`
-- Ficheros: `knowledge/gemini.py`, `knowledge/explain.py`, `knowledge/__init__.py`, `cli.py`, `tests/test_knowledge_explain.py`
+- Ficheros: `knowledge/gemini.py`, `knowledge/explanation.py`, `knowledge/__init__.py`, `cli.py`, `tests/test_knowledge_explain.py`
 - Depende de: 6
 
 ## 8. Comprobación final
