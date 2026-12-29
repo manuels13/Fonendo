@@ -12,7 +12,7 @@ from fonendo.inventory.observations import build_observations
 from fonendo.inventory.services import orient
 from fonendo.inventory.tls import build_tls
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 CAPTURE_SCHEMA_VERSION = 6
 
 

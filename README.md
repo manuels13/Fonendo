@@ -112,7 +112,10 @@ estaciones = ["10.0.0.15"]
 [[activos]]
 ip = "10.0.0.20"
 nombre = "PLC bombeo"
+cpe = "cpe:2.3:o:schneider-electric:modicon_m340_firmware:2.7"
 ```
+
+`cpe` es opcional: dice el modelo y la versión exactos del equipo, con el nombre que les da [NVD](https://nvd.nist.gov).
 
 ## Límites
 

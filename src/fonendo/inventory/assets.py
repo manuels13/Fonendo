@@ -3,6 +3,7 @@
 Nada de esto se deduce de la captura.
 """
 
+import re
 import tomllib
 from collections import Counter
 from dataclasses import dataclass, field
@@ -16,6 +17,17 @@ Network = IPv4Network | IPv6Network
 
 KNOWN_ZONES = ("IT", "DMZ", "OT")
 SECTIONS = {"zonas", "maestros", "ingenieria", "activos"}
+
+# Un campo de un CPE 2.3: los signos van precedidos de una barra invertida.
+_FIELD = r"(?:[a-z0-9._-]|\\[!-/:-@\[-`{-~])+"
+_NAME = rf"(?!-:){_FIELD}"
+# Fabricante, producto, versión y hasta siete campos más. `*` es "cualquiera" y `-`, "ninguno".
+CPE = re.compile(
+    rf"cpe:2\.3:[aho]:{_NAME}:{_NAME}:(?P<version>{_FIELD})(?::(?:\*|{_FIELD})){{0,7}}"
+)
+CPE_WITHOUT_VERSION = re.compile(
+    rf"cpe:2\.3:[aho]:{_NAME}:{_FIELD}(?::(?:-|[^:]*[*?][^:]*)(?::.*)?)?"
+)
 
 
 @dataclass(frozen=True)
@@ -108,19 +120,37 @@ def _addresses(data: dict, section: str, key: str) -> list[str] | None:
     return [_ip(value, key) for value in _list(table[key], key)]
 
 
+def _cpe(value: str, ip: str) -> str:
+    cpe = value.lower()
+    found = CPE.fullmatch(cpe)
+    if found and found["version"] != "-":
+        return cpe
+    example = "cpe:2.3:o:fabricante:producto:2.7"
+    if CPE_WITHOUT_VERSION.fullmatch(cpe):
+        raise ValueError(
+            f"el 'cpe' del activo '{ip}' no indica una versión concreta, y sin ella saldrían "
+            f"vulnerabilidades de todas. Ejemplo: {example}"
+        )
+    raise ValueError(f"el 'cpe' del activo '{ip}' está mal escrito. Ejemplo: {example}")
+
+
 def _details(items: object) -> dict[str, dict]:
     details: dict[str, dict] = {}
     for item in _list(items, "activos"):
-        _check_keys(item, {"ip", "nombre", "sistema"}, "activos")
+        _check_keys(item, {"ip", "nombre", "sistema", "cpe"}, "activos")
         if "ip" not in item:
             raise ValueError("falta la 'ip' de un activo")
         ip = _ip(item["ip"], "activos")
         if ip in details:
             raise ValueError(f"el activo '{ip}' está repetido")
-        for key in ("nombre", "sistema"):
+        for key in ("nombre", "sistema", "cpe"):
             if not isinstance(item.get(key, ""), str):
                 raise ValueError(f"'{key}' debe ser un texto en el activo '{ip}'")
-        details[ip] = {"name": item.get("nombre"), "system": item.get("sistema")}
+        details[ip] = {
+            "name": item.get("nombre"),
+            "system": item.get("sistema"),
+            "cpe": _cpe(item["cpe"], ip) if "cpe" in item else None,
+        }
     return details
 
 
@@ -177,6 +207,10 @@ def draft(inventory: dict) -> str:
             '# ip = "10.0.0.20"',
             '# nombre = "PLC bombeo"',
             '# sistema = "Windows XP"',
+            "#",
+            "# `cpe` dice el modelo y la versión exactos, para buscar sus vulnerabilidades.",
+            "# La versión se mira en el equipo; el nombre se busca en https://nvd.nist.gov",
+            '# cpe = "cpe:2.3:o:schneider-electric:modicon_m340_firmware:2.7"',
             "",
         ]
     )

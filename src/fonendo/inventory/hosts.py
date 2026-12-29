@@ -118,6 +118,7 @@ def build_hosts(capture: dict, services: Iterable[Service], assets: Assets) -> l
                 "zone": assets.zone(ip),
                 "name": details.get("name"),
                 "system": details.get("system"),
+                "cpe": details.get("cpe"),
                 "roles": roles.get(ip, []),
                 "labels": build_labels(roles.get(ip, [])),
                 "unit_ids": sorted(unit_ids[ip]),

@@ -310,7 +310,7 @@ def test_cli_result_does_not_mix_with_the_json(tmp_path, capsys):
     main(["inventory", str(source)])
 
     shown = capsys.readouterr()
-    assert json.loads(shown.out)["meta"]["schema_version"] == 2
+    assert json.loads(shown.out)["meta"]["schema_version"] == 3
     assert shown.err.splitlines() == [
         "Correcto: 2 equipos (0 maestros Modbus, 0 esclavos Modbus), 0 observaciones"
     ]

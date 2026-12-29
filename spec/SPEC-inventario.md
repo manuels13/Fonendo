@@ -39,7 +39,7 @@ Las técnicas que justifican estos campos están en `docs/ideas/attack-ics.md`.
 |---|---|
 | `meta` | versión del esquema, SHA-256 de la captura, avisos heredados de `ingesta` |
 | `declared` | lo que dice `activos.toml`, o `null` si no se usa. En las listas, `null` es "no declarado" y `[]`, "ninguno" |
-| `hosts` | IP, si se le ha visto enviar algo (`seen_sending`), MAC vistas, subred, zona declarada o `null`, nombre y sistema según `activos.toml` o `null`, sistemas que declara el propio equipo, roles, etiquetas con su prueba, unit id que responden, identidad que declara cada unit id (detrás de una pasarela hay varios equipos con la misma IP) |
+| `hosts` | IP, si se le ha visto enviar algo (`seen_sending`), MAC vistas, subred, zona declarada o `null`, nombre, sistema y `cpe` según `activos.toml` o `null`, sistemas que declara el propio equipo, roles, etiquetas con su prueba, unit id que responden, identidad que declara cada unit id (detrás de una pasarela hay varios equipos con la misma IP) |
 | `shared_macs` | MAC que comparten varias IP |
 | `forged_addresses` | MAC tras las que aparecen 100 o más IP nuevas en 10 s que nunca contestan. Esas IP parecen inventadas y no salen en `hosts`, `links` ni `shared_macs`; un aviso en `meta` dice cuántas son. Ver `SPEC-datos-de-red.md` |
 | `other_systems` | equipos que declaran un sistema pero no aparecen en ninguna conversación, como los switches; la IP, si la hay, es la que ellos anuncian |
@@ -100,7 +100,10 @@ estaciones = ["10.0.0.15"]
 ip = "10.0.0.20"
 nombre = "PLC bombeo"
 sistema = "Windows XP"
+cpe = "cpe:2.3:o:microsoft:windows_xp:5.1"
 ```
+
+`cpe` tiene que llevar una versión concreta. Se rechazan `*` y `-`, porque sin versión saldrían las vulnerabilidades de todas.
 
 Se lee con `tomllib`. `IT`, `DMZ` y `OT` tienen significado propio; se admiten otras zonas, que solo cuentan para `cross_zone_control`. El inventario avisa de que no ver tráfico entre IT y OT no demuestra que estén separadas. Si dos zonas contienen la misma IP, vale la subred más pequeña. Una dirección suelta asigna una zona, pero no define la subred. Una clave desconocida es un error, para que una errata no pase inadvertida. Los maestros autorizados y las estaciones de ingeniería pasan a la salida para que los use `deteccion`. Sin este fichero, las subredes se suponen `/24` (`/64` en IPv6) y `meta` lo indica.
 

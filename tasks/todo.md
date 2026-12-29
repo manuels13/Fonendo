@@ -271,7 +271,7 @@ Spec: `spec/SPEC-conocimiento.md`. Plan: `tasks/plan.md`.
 - [x] El usuario revisa un JSON de ejemplo y las medidas elegidas a mano
 
 ## 3. Modelo de cada equipo
-- [ ] `cpe` en `activos.toml`, copiado en `hosts`; `inventory` pasa al esquema 3
+- [x] `cpe` en `activos.toml`, copiado en `hosts`; `inventory` pasa al esquema 3
 - Acepta: un CPE mal escrito o sin versión se rechaza con un mensaje claro; el borrador de `activos.toml` explica cómo encontrarlo
 - Verifica: `pytest tests/test_assets.py tests/test_inventory.py`
 - Ficheros: `inventory/assets.py`, `inventory/hosts.py`, `inventory/__init__.py`, `detection/__init__.py`, pruebas
