@@ -1,7 +1,7 @@
 import pytest
 
-from icsagent.detection import build
-from icsagent.inventory import build as build_inventory
+from fonendo.detection import build
+from fonendo.inventory import build as build_inventory
 from tests.fixtures.captures import capture
 from tests.test_detection import coverage, detect, found
 from tests.test_detection_access import without_direction

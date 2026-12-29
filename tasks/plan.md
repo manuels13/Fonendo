@@ -88,7 +88,7 @@ La primera tarea monta el camino completo con dos reglas: comando, lectura, hall
 | Los umbrales salen de una sola planta | Medio | Guardar en cada hallazgo el umbral aplicado; revisarlos cuando haya otra captura |
 | Contar en ventanas de tiempo es lento con muchas peticiones | Medio | Una sola pasada sobre datos ordenados; medir en la tarea 8 |
 
-# Datos de red
+# Datos de red (terminado)
 
 Spec: `spec/SPEC-datos-de-red.md`.
 
@@ -111,3 +111,31 @@ Los datos avanzan en el orden en que se usan: `ingest`, `inventory` y `detect`. 
 | Los campos nuevos ralentizan `ingest` | Medio | Medir en la tarea 1, antes de seguir |
 | Más de 100 000 IP inventadas ocupan mucha memoria | Medio | Guardar solo la IP y la hora; medir con `Cyber4OT_096` |
 | Un ICMP o un túnel lleva varias cabeceras IP y se cuenta la que no es | Medio | Para `senders` y ARP vale la cabecera externa; pruebas con ambos casos |
+
+# Conocimiento
+
+Spec: `spec/SPEC-conocimiento.md`.
+
+## Enfoque
+
+Tres capas independientes, de la más segura a la más incierta: tablas sin conexión, consulta de CVE y explicación del modelo. Cada una deja el comando funcionando. Antes de enviar nada a un modelo, el usuario ve qué se enviaría.
+
+## Decisiones
+
+- **Paquete `knowledge`**, con un comando `explain`. Lee los JSON de `detect` e `inventory`, y comprueba que son de la misma captura.
+- **El extracto de ATT&CK se guarda en el paquete** (`knowledge/attack.json`) y lo genera `tools/extract_attack.py` a partir del fichero oficial. Una prueba comprueba que todas las técnicas y medidas de las reglas están en él.
+- **Las medidas de una regla con técnica salen de ATT&CK.** Las de las 14 reglas sin técnica, de una tabla escrita a mano.
+- **Todas las conexiones pasan por una sola función**, `knowledge/web.py`, con lista de servidores permitidos. Las pruebas la bloquean, y los módulos reciben sus respuestas ya leídas.
+- **Lo que se envía al modelo se construye con una lista de campos permitidos**, no quitando los prohibidos: un campo nuevo no puede escaparse por olvido.
+- **Un hallazgo por petición.** Un fallo afecta solo a uno, y así cabe en la capa gratuita: el máximo visto en una captura es de 9 hallazgos.
+
+## Riesgos
+
+| Riesgo | Impacto | Mitigación |
+|---|---|---|
+| Se envía al modelo un dato que identifica la planta | Alto | Lista de campos permitidos, prueba con una captura llena de datos y revisión del usuario con `--dry-run` |
+| El modelo se inventa medidas o CVE | Alto | Solo elige de una lista; se rechaza cualquier identificador que no se le dio |
+| El modelo razona mal con datos correctos | Medio | Texto marcado como generado y revisión a mano de 10 explicaciones |
+| NVD devuelve CVE de otro producto o de equipos que solo lo acompañan | Medio | Exigir CPE con versión y contar solo las configuraciones marcadas como vulnerables |
+| Cambian las condiciones, los modelos o la API de Gemini | Medio | Un solo fichero por proveedor y `--model` |
+| La clave aparece en un error | Alto | Va en una cabecera, nunca en la URL, y hay una prueba que la busca en todas las salidas |

@@ -1,4 +1,4 @@
-from icsagent.inventory.assets import Assets
+from fonendo.inventory.assets import Assets
 from tests.fixtures.captures import modbus
 from tests.test_detection import MASTER, OTHER, PLC, PLC_2, STATION, ask, coverage, detect, found
 

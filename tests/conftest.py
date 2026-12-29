@@ -1,7 +1,9 @@
+import socket
+
 import pytest
 from scapy.all import conf
 
-from icsagent.ingest import runner
+from fonendo.ingest import runner
 
 
 def _stay_offline(*_):
@@ -10,6 +12,13 @@ def _stay_offline(*_):
 
 # Al montar un paquete sin MAC de destino, scapy envía un ARP para averiguarla.
 conf.neighbor.resolve = _stay_offline
+
+
+def _no_connections(*_, **__):
+    raise AssertionError("ninguna prueba se conecta a la red")
+
+
+socket.getaddrinfo = socket.socket.connect = socket.socket.connect_ex = _no_connections
 
 
 @pytest.fixture(scope="session")

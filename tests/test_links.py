@@ -1,6 +1,6 @@
 import pytest
 
-from icsagent.inventory import build
+from fonendo.inventory import build
 from tests.fixtures.captures import capture, conversation
 
 CLIENT = "10.0.0.9:50000"

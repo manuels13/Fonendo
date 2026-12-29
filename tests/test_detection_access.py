@@ -2,7 +2,7 @@ from dataclasses import replace
 
 import pytest
 
-from icsagent.inventory.assets import Assets
+from fonendo.inventory.assets import Assets
 from tests.test_detection import coverage, detect, found
 from tests.test_observations import CONTROL, JUMP, MASTER, OFFICE, PLC, ZONES, use
 

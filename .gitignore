@@ -8,5 +8,6 @@ __pycache__/
 captura*.json
 inventario*.json
 hallazgos*.json
+explicado*.json
 activos*.toml
 ejemplos/

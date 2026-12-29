@@ -2,11 +2,11 @@ import json
 
 import pytest
 
-from icsagent.cli import main
-from icsagent.detection import build
-from icsagent.detection.findings import Finding, number
-from icsagent.inventory import build as build_inventory
-from icsagent.inventory.assets import Assets
+from fonendo.cli import main
+from fonendo.detection import build
+from fonendo.detection.findings import Finding, number
+from fonendo.inventory import build as build_inventory
+from fonendo.inventory.assets import Assets
 from tests.fixtures.captures import capture, conversation, modbus
 
 MASTER, OTHER, STATION = "10.0.0.9", "10.0.0.66", "10.0.0.15"
@@ -269,7 +269,7 @@ def test_unknown_schema_version_says_what_to_run_again(capsys, files, index, com
     assert run(*files) == 1
     error = capsys.readouterr().err
     assert "versión 99" in error
-    assert f"icsagent {command}" in error
+    assert f"fonendo {command}" in error
 
 
 @pytest.mark.parametrize("index", [0, 1])
@@ -285,7 +285,7 @@ def test_damaged_json_is_a_clear_error(capsys, files, index, content):
 
 def test_swapped_files_are_a_clear_error(capsys, files):
     assert run(files[1], files[0]) == 1
-    assert "no es una salida válida de 'icsagent ingest'" in capsys.readouterr().err
+    assert "no es una salida válida de 'fonendo ingest'" in capsys.readouterr().err
 
 
 def test_missing_file_is_a_clear_error(capsys, tmp_path, files):

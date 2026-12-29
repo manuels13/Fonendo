@@ -5,7 +5,7 @@ import struct
 import pytest
 from scapy.all import ICMP, IP, TCP, UDP, Dot1Q, IPv6, Raw, RawPcapWriter, raw, wrpcap
 
-from icsagent.ingest import ingest, runner
+from fonendo.ingest import ingest, runner
 from tests.fixtures import pcaps
 
 INNER = (

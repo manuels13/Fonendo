@@ -5,8 +5,8 @@ from pathlib import Path
 import pytest
 from scapy.all import RawPcapWriter
 
-from icsagent.cli import main
-from icsagent.ingest import ingest, runner
+from fonendo.cli import main
+from fonendo.ingest import ingest, runner
 from tests.fixtures import pcaps
 
 

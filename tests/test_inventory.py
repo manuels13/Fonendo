@@ -2,8 +2,8 @@ import json
 
 import pytest
 
-from icsagent.cli import main
-from icsagent.inventory import build
+from fonendo.cli import main
+from fonendo.inventory import build
 from tests.fixtures.captures import capture, conversation, modbus
 
 MASTER, PLC = "10.0.0.9:49152", "10.0.0.20:502"
@@ -310,7 +310,7 @@ def test_cli_result_does_not_mix_with_the_json(tmp_path, capsys):
     main(["inventory", str(source)])
 
     shown = capsys.readouterr()
-    assert json.loads(shown.out)["meta"]["schema_version"] == 2
+    assert json.loads(shown.out)["meta"]["schema_version"] == 3
     assert shown.err.splitlines() == [
         "Correcto: 2 equipos (0 maestros Modbus, 0 esclavos Modbus), 0 observaciones"
     ]

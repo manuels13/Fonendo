@@ -11,7 +11,7 @@ Quien lo usa es un auditor que tiene una captura y quizá, no siempre, la lista 
 ## Comando
 
 ```bash
-icsagent detect captura.json inventario.json --out hallazgos.json
+fonendo detect captura.json inventario.json --out hallazgos.json
 ```
 
 Los dos ficheros deben venir de la misma captura: se comprueba con el SHA-256. `activos.toml` no se vuelve a leer, porque ya va dentro del inventario (`declared`).
@@ -38,7 +38,7 @@ Por stderr sale un resumen con los hallazgos de cada gravedad y las reglas que n
 | `techniques` | identificadores de ATT&CK for ICS, o `[]` |
 | `source_ip`, `target_ips` | equipos implicados |
 | `details` | datos propios de la regla: función, dirección, umbral superado |
-| `count` | cuántas veces ocurre |
+| `count` | cuántos hay, según la regla: órdenes, conexiones, direcciones… |
 | `evidence` | hasta 10 frames de la captura que lo prueban |
 
 Lo que se repite se agrupa: mil órdenes iguales son un hallazgo con `count: 1000`, y un acceso a varios equipos es uno por origen y servicio. Si no se sabe quién inició la conexión, `source_ip` es `null` y `target_ips` lleva los dos extremos. Una misma orden puede dar dos hallazgos si cumple dos reglas.
@@ -151,11 +151,11 @@ Son pocas instalaciones: otra red puede necesitar otros valores. Cada hallazgo g
 ## Estructura
 
 ```
-src/icsagent/detection/__init__.py   Lee, comprueba y monta la salida
-src/icsagent/detection/rules/        Reglas, un fichero por grupo
-src/icsagent/detection/thresholds.py Umbrales
-src/icsagent/detection/windows.py    Ventanas de tiempo
-src/icsagent/detection/writes.py     Resumen de escrituras
+src/fonendo/detection/__init__.py   Lee, comprueba y monta la salida
+src/fonendo/detection/rules/        Reglas, un fichero por grupo
+src/fonendo/detection/thresholds.py Umbrales
+src/fonendo/detection/windows.py    Ventanas de tiempo
+src/fonendo/detection/writes.py     Resumen de escrituras
 ```
 
 Cada regla es una función que recibe la captura y el inventario, y devuelve sus hallazgos. Una lista las reúne: no hace falta un motor de reglas.

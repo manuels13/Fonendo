@@ -1,8 +1,8 @@
 import pytest
 from scapy.all import DNS, DNSQR, ICMP, IP, TCP, UDP, ICMPv6DestUnreach, IPv6, wrpcap
 
-from icsagent.ingest import ek, ingest
-from icsagent.ingest.conversations import ConversationTable
+from fonendo.ingest import ek, ingest
+from fonendo.ingest.conversations import ConversationTable
 from tests.fixtures import pcaps
 
 

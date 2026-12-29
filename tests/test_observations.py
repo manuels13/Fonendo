@@ -2,8 +2,8 @@ from ipaddress import ip_network
 
 import pytest
 
-from icsagent.inventory import build
-from icsagent.inventory.assets import Assets
+from fonendo.inventory import build
+from fonendo.inventory.assets import Assets
 from tests.fixtures.captures import capture, conversation, modbus
 
 OFFICE, JUMP, MASTER, PLC = "192.168.1.5", "172.16.0.5", "10.0.0.9", "10.0.0.20"

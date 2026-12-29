@@ -2,9 +2,9 @@ import json
 
 import pytest
 
-from icsagent.cli import main
-from icsagent.inventory import InventoryError, build
-from icsagent.inventory.assets import load
+from fonendo.cli import main
+from fonendo.inventory import InventoryError, build
+from fonendo.inventory.assets import load
 from tests.fixtures.captures import capture, conversation, modbus
 
 OFFICE, JUMP, MASTER, PLC = "192.168.1.5", "172.16.0.5", "10.0.0.9", "10.0.0.20"
@@ -24,7 +24,9 @@ estaciones = ["10.0.0.15"]
 ip = "10.0.0.20"
 nombre = "PLC bombeo"
 sistema = "S7-1200"
+cpe = "cpe:2.3:o:siemens:simatic_s7-1200_firmware:4.2"
 """
+CPE = "cpe:2.3:o:siemens:simatic_s7-1200_firmware:4.2"
 
 
 @pytest.fixture
@@ -68,14 +70,15 @@ def test_declared_data_reaches_the_inventory(assets):
 
     assert zones(result) == {PLC: "OT", JUMP: "DMZ", OFFICE: "IT"}
     plc = result["hosts"][0]
-    assert (plc["name"], plc["system"]) == ("PLC bombeo", "S7-1200")
+    assert (plc["name"], plc["system"], plc["cpe"]) == ("PLC bombeo", "S7-1200", CPE)
+    assert result["hosts"][1]["cpe"] is None
     assert [link["crosses_zone"] for link in result["links"]] == [True, True]
     assert result["meta"]["assumed_subnets"] is False
     assert result["declared"] == {
         "zones": {"IT": ["192.168.1.0/24"], "DMZ": ["172.16.0.0/24"], "OT": ["10.0.0.0/24"]},
         "authorized_masters": ["10.0.0.9"],
         "engineering_stations": ["10.0.0.15"],
-        "assets": [{"ip": "10.0.0.20", "name": "PLC bombeo", "system": "S7-1200"}],
+        "assets": [{"ip": PLC, "name": "PLC bombeo", "system": "S7-1200", "cpe": CPE}],
     }
 
 
@@ -147,6 +150,73 @@ def test_wrong_file_gives_a_clear_message(assets, text, hint):
 
     assert "activos.toml" in str(caught.value)
     assert hint in str(caught.value)
+
+
+def declared_cpe(assets, value: str) -> str:
+    return assets(f"[[activos]]\nip = '{PLC}'\ncpe = '{value}'").details[PLC]["cpe"]
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        CPE,
+        f"{CPE}:sp1",
+        f"{CPE}:*:*:*:*:*:*:*",
+        "cpe:2.3:a:7-zip:7-zip:9.20:beta:*:*:*:*:x64:*",
+        r"cpe:2.3:a:claws-mail:vcalendar:2.0\:rc1\+x",
+    ],
+)
+def test_valid_cpe(assets, value):
+    assert declared_cpe(assets, value) == value
+
+
+def test_cpe_is_stored_in_lower_case(assets):
+    assert declared_cpe(assets, CPE.upper()) == CPE
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "",
+        "S7-1200",
+        "cpe:/o:siemens:simatic_s7-1200_firmware:4.2",
+        "cpe:2.3:x:siemens:simatic_s7-1200_firmware:4.2",
+        "cpe:2.3:o:*:simatic_s7-1200_firmware:4.2",
+        "cpe:2.3:o:siemens:-:4.2",
+        "cpe:2.3:o:siemens::4.2",
+        "cpe:2.3:o:siemens:simatic s7:4.2",
+        "cpe:2.3:o:siemens:s7&apiKey=1:4.2",
+        "cpe:2.3:o:siemens:válvula:4.2",
+        f"{CPE}:",
+        f"{CPE}:*:*:*:*:*:*:*:*",
+        f" {CPE}",
+    ],
+)
+def test_badly_written_cpe(assets, value):
+    with pytest.raises(InventoryError, match=f"'cpe' del activo '{PLC}' está mal escrito"):
+        declared_cpe(assets, value)
+
+
+@pytest.mark.parametrize("version", ["", ":*", ":-", ":4.*", ":4.?", ":*:sp1"])
+def test_cpe_without_an_exact_version(assets, version):
+    with pytest.raises(InventoryError, match=f"'cpe' del activo '{PLC}' no indica una versión"):
+        declared_cpe(assets, f"cpe:2.3:o:siemens:simatic_s7-1200_firmware{version}")
+
+
+def test_cpe_must_be_a_text(assets):
+    with pytest.raises(InventoryError, match="'cpe' debe ser un texto"):
+        assets(f"[[activos]]\nip = '{PLC}'\ncpe = 3")
+
+
+def test_draft_explains_where_to_find_the_cpe(tmp_path, source, assets):
+    path = tmp_path / "activos.toml"
+    main(["inventory", str(source), "--draft-assets", str(path)])
+
+    lines = path.read_text(encoding="utf-8").splitlines()
+    example = next(line for line in lines if line.startswith("# cpe = "))
+    assert any("nvd.nist.gov" in line for line in lines)
+    # Quien copie el ejemplo tiene que obtener algo válido.
+    assert assets(f"[[activos]]\nip = '{PLC}'\n{example[2:]}").details[PLC]["cpe"]
 
 
 def test_file_saved_by_windows_notepad(tmp_path):
