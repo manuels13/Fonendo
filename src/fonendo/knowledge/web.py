@@ -26,9 +26,10 @@ DAY = 24 * 60 * 60
 class WebError(Exception):
     """Fallo de la consulta, con un mensaje apto para el usuario."""
 
-    def __init__(self, message: str, code: int | None = None):
+    def __init__(self, message: str, code: int | None = None, wait: int | None = None):
         super().__init__(message)
         self.code = code
+        self.wait = wait  # Segundos que el servidor pide esperar.
 
 
 class _NoRedirect(HTTPRedirectHandler):
@@ -90,6 +91,11 @@ def _cause(error: HTTPError) -> str:
     return f" ({found[-1]})" if found else ""
 
 
+def _wait(error: HTTPError) -> int | None:
+    text = (error.headers or {}).get("Retry-After") or ""
+    return int(text) if re.fullmatch(r"[0-9]{1,7}", text) else None
+
+
 def _download(request: Request, server: str) -> object:
     if server in _last_request:
         wait = _last_request[server] + SERVERS[server] - time.monotonic()
@@ -101,7 +107,11 @@ def _download(request: Request, server: str) -> object:
             body = response.read(MAX_BYTES + 1)
     except HTTPError as error:
         message = f"{server} respondió con el error {error.code}{_cause(error)}"
-        raise WebError(message, error.code) from error
+        wait = _wait(error)
+        if wait is not None:
+            minutes = -(-wait // 60)
+            message += f"; se puede repetir en {minutes // 60} h {minutes % 60} min"
+        raise WebError(message, error.code, wait) from error
     except (OSError, HTTPException) as error:
         raise WebError(f"no se pudo conectar con {server}") from error
     finally:

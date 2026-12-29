@@ -30,7 +30,9 @@ def ask(request: dict, key: str) -> str | None:
             answer = web.post_json(URL, request, headers)
             break
         except web.WebError as error:
-            if wait is None or (error.code != 429 and (error.code or 0) < 500):
+            temporary = error.code == 429 or (error.code or 0) >= 500
+            # Una cuota diaria no vuelve en unos minutos.
+            if wait is None or not temporary or (error.wait or 0) > RETRY_WAITS[-1]:
                 raise
         time.sleep(wait)
     try:

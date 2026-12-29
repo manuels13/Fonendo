@@ -225,6 +225,15 @@ def test_busy_service_is_tried_again(model, code):
     assert [item for item in model[1] if not isinstance(item, tuple)] == [30, 60, 120]
 
 
+@pytest.mark.parametrize(("wait", "requests"), [(120, 4), (121, 1)])
+def test_it_does_not_wait_for_a_daily_quota(model, wait, requests):
+    model[0][:] = [web.WebError("sin cuota", 429, wait)]
+    findings, inventory = many(3)
+    explanation.explain_all(findings, inventory, "m")
+
+    assert len([item for item in model[1] if isinstance(item, tuple)]) == requests
+
+
 @pytest.mark.parametrize(("code", "requests"), [(429, 4), (503, 4), (400, 1), (403, 1), (None, 1)])
 def test_without_service_it_does_not_insist(model, code, requests):
     model[0][:] = [web.WebError("no se puede", code)]

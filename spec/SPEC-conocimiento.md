@@ -102,7 +102,7 @@ Tampoco se envía al modelo el texto que declaran los equipos. Lo controla el eq
 
 - Gemini, por HTTP y con la biblioteca estándar. El proveedor está detrás de una sola función, para poder cambiarlo.
 - El modelo se elige con `--model`. Por defecto, `gemini-helium`, uno de los que Google recomienda para proyectos nuevos (leído el 2026-12-29).
-- Se usa la versión `v1` de la API, la estable. Con la cuota agotada o un fallo del servicio se reintenta a los 30, 60 y 120 segundos. Si sigue igual, no se insiste con los demás hallazgos.
+- Se usa la versión `v1` de la API, la estable. Con la cuota agotada o un fallo del servicio se reintenta a los 30, 60 y 120 segundos, salvo que el servidor pida esperar más. La capa gratuita admite 20 peticiones al día con `gemini-helium` (visto el 2026-12-29), una por hallazgo. Si sigue igual, no se insiste con los demás hallazgos.
 - `explanation` lleva `generated_by` con el modelo y `devices` con la IP de cada `equipo-N`, que no sale del ordenador. `explanation_error` dice por qué falta.
 - La clave se lee de la variable `GEMINI_API_KEY`. Nunca se escribe en la salida, los avisos ni los errores.
 

@@ -202,6 +202,28 @@ def test_error_with_the_other_format(internet):
         web.post_json(GEMINI, {}, {})
 
 
+@pytest.mark.parametrize(
+    ("header", "wait", "text"),
+    [
+        ("53064", 53064, "; se puede repetir en 14 h 45 min"),
+        ("30", 30, "; se puede repetir en 0 h 1 min"),
+        ("Wed, 30 Dec 2026 08:00:00 GMT", None, ""),
+        ("-5", None, ""),
+        (None, None, ""),
+    ],
+)
+def test_how_long_to_wait(internet, header, wait, text):
+    # La cuota gratuita de Gemini es diaria: hay que decir cuándo se renueva.
+    internet.answer = http_error(429, b'{"error": {"code": "too_many_requests"}}')
+    if header:
+        internet.answer.headers["Retry-After"] = header
+
+    with pytest.raises(web.WebError) as caught:
+        web.post_json(GEMINI, {}, {})
+    assert caught.value.wait == wait
+    assert str(caught.value).endswith(f"con el error 429 (too_many_requests){text}")
+
+
 @pytest.mark.parametrize("name", ["reason", "code"])
 def test_error_text_is_not_shown(internet, name):
     # Podría repetir la clave u otros datos de la petición.
