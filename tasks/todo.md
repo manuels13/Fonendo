@@ -278,10 +278,10 @@ Spec: `spec/SPEC-conocimiento.md`. Plan: `tasks/plan.md`.
 - Depende de: nada
 
 ## 4. CVE desde NVD
-- [ ] `--cve` busca los CVE de los equipos con `cpe`, con caché de un día
+- [x] `--cve` busca los CVE de los equipos con `cpe`, con caché de un día
 - Acepta: respeta el límite de peticiones; sin red o con un error de NVD, el comando termina bien y avisa; la salida dice siempre que no encontrar CVE no significa que el equipo sea seguro
 - Verifica: `pytest tests/test_knowledge_cve.py`
-- Ficheros: `knowledge/web.py`, `knowledge/cve.py`, `knowledge/__init__.py`, `cli.py`, `tests/test_knowledge_cve.py`
+- Ficheros: `knowledge/web.py`, `knowledge/cve.py`, `knowledge/__init__.py`, `cli.py`, `tests/test_knowledge_cve.py`, `tests/test_knowledge_web.py`
 - Depende de: 2 y 3
 
 ## 5. EPSS y KEV

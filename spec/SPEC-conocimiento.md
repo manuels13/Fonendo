@@ -47,6 +47,11 @@ cpe = "cpe:2.3:o:schneider-electric:modicon_m340_firmware:2.7"
 
 - Solo se buscan los equipos con `cpe`. Si un equipo declara su modelo por Modbus, se avisa para que el usuario busque su CPE. No se adivina: un modelo parecido daría CVE falsos.
 - Un `cpe` sin versión se rechaza: devolvería los CVE de todas las versiones.
+- Solo cuentan los CVE en los que ese producto consta como vulnerable. NVD devuelve también aquellos en los que solo acompaña a otro.
+- Se muestra la puntuación CVSS de NVD; si no la hay, la de un tercero.
+- Entre dos peticiones a NVD pasan 6 segundos: sin clave admite 5 cada 30. Una redirección a otro servidor no se sigue.
+- `cves` es `null` si no se pudo preguntar, y `[]` si NVD no conoce ninguno. `vulnerabilities` es `null` sin `--cve`.
+- La salida y la pantalla llevan el aviso que exigen las condiciones de NVD.
 - NVD da los CVE de esa versión y su CVSS; EPSS, la probabilidad de que se exploten; y el catálogo KEV de CISA, si ya se han explotado.
 - Orden: primero los de KEV y después por EPSS.
 - Las respuestas se guardan un día en una caché local, fuera del repositorio.

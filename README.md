@@ -34,6 +34,7 @@ python -m venv .venv
 .venv\Scripts\fonendo ingest captura.pcap --out captura.json
 .venv\Scripts\fonendo inventory captura.json --out inventario.json
 .venv\Scripts\fonendo detect captura.json inventario.json --out hallazgos.json
+.venv\Scripts\fonendo explain hallazgos.json inventario.json --out explicado.json
 ```
 
 Al terminar, cada comando resume el resultado y sus avisos. "Correcto" significa que el programa ha funcionado, no que la red sea segura.
@@ -87,6 +88,20 @@ Aplica 32 reglas fijas a los dos JSON anteriores. No usa ningún modelo de lengu
 Un hallazgo dice que algo ha ocurrido y merece revisión, no que haya un ataque. Con `status: unconfirmed` falta información para saber si es indebido. Sin maestros ni zonas declarados, las reglas que dependen de ellos no se aplican.
 
 `forged_addresses` da la MAC desde la que salen las IP inventadas, pero no acusa a su dueño: herramientas como `macof` copian la MAC de otro equipo, por ejemplo la del PLC atacado.
+
+### `explain`
+
+Añade a cada hallazgo qué significa en MITRE ATT&CK for ICS y cómo frenarlo.
+
+- `findings`: los de `detect`, con el nombre y el enlace de su técnica y las medidas que la frenan. `source` dice si cada medida la propone ATT&CK o la añade Fonendo.
+- `measures`: la descripción de cada medida y los controles de IEC 62443 y NIST SP 800-53 que la piden.
+- `vulnerabilities`: con `--cve`, los CVE de los equipos cuyo modelo y versión declaraste con `cpe`, de más a menos grave.
+
+Sin opciones no se conecta a Internet. Con `--cve` pregunta a NVD, la base de vulnerabilidades del Gobierno de EE. UU.: solo le envía el `cpe`, nunca direcciones ni nombres. Las respuestas se guardan un día en tu carpeta de usuario.
+
+**Que no salgan CVE no significa que un equipo sea seguro.** NVD ya no indica a qué productos afectan todos los CVE.
+
+This product uses the NVD API but is not endorsed or certified by the NVD.
 
 ### Zonas y equipos conocidos
 

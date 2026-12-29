@@ -83,7 +83,11 @@ def _detection_summary(document: dict) -> str:
 
 def _knowledge_summary(document: dict) -> str:
     findings = _count(len(document["findings"]), "hallazgo", "hallazgos")
-    return f"{findings}, {_count(len(document['measures']), 'medida', 'medidas')}"
+    summary = f"{findings}, {_count(len(document['measures']), 'medida', 'medidas')}"
+    known = [host["cves"] for host in document["vulnerabilities"] or [] if host["cves"] is not None]
+    if known:
+        summary += f", {len({cve['id'] for cves in known for cve in cves})} CVE"
+    return summary
 
 
 def _report(summary: str, warnings: list[str], out: Path | None) -> None:
@@ -144,8 +148,15 @@ def _parser() -> argparse.ArgumentParser:
     command.add_argument(
         "inventory", metavar="inventario", type=Path, help="salida de 'fonendo inventory'"
     )
+    command.add_argument(
+        "--cve",
+        action="store_true",
+        help="busca en Internet los CVE de los equipos con 'cpe': a NVD solo se le envía el cpe; "
+        "tarda unos 6 segundos por modelo",
+    )
     command.set_defaults(
-        run=lambda args: explain(args.source, args.inventory), summary=_knowledge_summary
+        run=lambda args: explain(args.source, args.inventory, args.cve),
+        summary=_knowledge_summary,
     )
 
     parser.set_defaults(assets=None, draft_assets=None, inventory=None)
@@ -184,6 +195,8 @@ def main(argv: list[str] | None = None) -> int:
         else:
             sys.stdout.write(text)
         _report(args.summary(document), document["meta"]["warnings"], args.out)
+        if document["meta"].get("nvd_notice"):
+            print(document["meta"]["nvd_notice"], file=sys.stderr)
     except (IngestError, InventoryError, DocumentError, OSError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1

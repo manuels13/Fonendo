@@ -101,6 +101,8 @@ def test_meta():
         "attack_version": "20.2",
         "attack_notice": "© 2026 The MITRE Corporation. This work is reproduced and distributed "
         "with the permission of The MITRE Corporation.",
+        "nvd_date": None,
+        "nvd_notice": None,
         "warnings": ["captura truncada"],
     }
 
