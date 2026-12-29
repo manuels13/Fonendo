@@ -2,9 +2,9 @@ import json
 
 import pytest
 
-from icsagent.cli import main
-from icsagent.inventory import InventoryError, build
-from icsagent.inventory.assets import load
+from fonendo.cli import main
+from fonendo.inventory import InventoryError, build
+from fonendo.inventory.assets import load
 from tests.fixtures.captures import capture, conversation, modbus
 
 OFFICE, JUMP, MASTER, PLC = "192.168.1.5", "172.16.0.5", "10.0.0.9", "10.0.0.20"

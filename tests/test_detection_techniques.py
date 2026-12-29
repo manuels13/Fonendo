@@ -6,7 +6,7 @@ import struct
 import pytest
 from scapy.all import ARP, Ether
 
-from icsagent.cli import main
+from fonendo.cli import main
 from tests.fixtures import pcaps
 from tests.fixtures.pcaps import adu
 

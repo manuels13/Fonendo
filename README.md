@@ -1,4 +1,4 @@
-# icsagent
+# Fonendo
 
 Auditoría pasiva de redes industriales (ICS/OT) a partir de capturas de tráfico. Proyecto de portfolio en desarrollo.
 
@@ -26,14 +26,14 @@ python -m venv .venv
 .venv\Scripts\pip install -e ".[dev]"
 ```
 
-`tshark` se busca en `--tshark`, en la variable `ICSAGENT_TSHARK`, en el PATH y en `C:\Program Files\Wireshark`.
+`tshark` se busca en `--tshark`, en la variable `FONENDO_TSHARK`, en el PATH y en `C:\Program Files\Wireshark`.
 
 ## Uso
 
 ```powershell
-.venv\Scripts\icsagent ingest captura.pcap --out captura.json
-.venv\Scripts\icsagent inventory captura.json --out inventario.json
-.venv\Scripts\icsagent detect captura.json inventario.json --out hallazgos.json
+.venv\Scripts\fonendo ingest captura.pcap --out captura.json
+.venv\Scripts\fonendo inventory captura.json --out inventario.json
+.venv\Scripts\fonendo detect captura.json inventario.json --out hallazgos.json
 ```
 
 Al terminar, cada comando resume el resultado y sus avisos. "Correcto" significa que el programa ha funcionado, no que la red sea segura.
@@ -93,8 +93,8 @@ Un hallazgo dice que algo ha ocurrido y merece revisión, no que haya un ataque.
 Qué es IT, DMZ u OT y qué maestros están autorizados no se puede saber por el tráfico: se declara en `activos.toml`. El programa prepara un borrador con lo observado, todo comentado:
 
 ```powershell
-.venv\Scripts\icsagent inventory captura.json --draft-assets activos.toml
-.venv\Scripts\icsagent inventory captura.json --assets activos.toml --out inventario.json
+.venv\Scripts\fonendo inventory captura.json --draft-assets activos.toml
+.venv\Scripts\fonendo inventory captura.json --assets activos.toml --out inventario.json
 ```
 
 ```toml

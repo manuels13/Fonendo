@@ -8,7 +8,7 @@ import struct
 import tempfile
 from pathlib import Path
 
-from icsagent.ingest import runner
+from fonendo.ingest import runner
 from tests.fixtures import pcaps
 from tests.fixtures.pcaps import adu, client_hello, server_hello, tls_record
 

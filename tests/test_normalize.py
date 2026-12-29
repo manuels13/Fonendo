@@ -2,7 +2,7 @@
 
 import json
 
-from icsagent.ingest import normalize
+from fonendo.ingest import normalize
 from tests.fixtures.regenerate import SAVED
 
 

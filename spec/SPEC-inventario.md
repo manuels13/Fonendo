@@ -9,9 +9,9 @@ A partir del JSON de `ingesta`, decir qué equipos hay, qué papel tiene cada un
 ## Comandos
 
 ```bash
-icsagent inventory captura.json --out inventario.json
-icsagent inventory captura.json --assets activos.toml --out inventario.json
-icsagent inventory captura.json --draft-assets activos.toml
+fonendo inventory captura.json --out inventario.json
+fonendo inventory captura.json --assets activos.toml --out inventario.json
+fonendo inventory captura.json --draft-assets activos.toml
 ```
 
 `--draft-assets` escribe un borrador con las subredes y los maestros observados, comentados, para que el usuario los revise. No sobrescribe un fichero existente.

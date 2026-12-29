@@ -2,8 +2,8 @@ import json
 
 import pytest
 
-from icsagent.cli import main
-from icsagent.inventory import build
+from fonendo.cli import main
+from fonendo.inventory import build
 from tests.fixtures.captures import capture, conversation, modbus
 
 MASTER, PLC = "10.0.0.9:49152", "10.0.0.20:502"

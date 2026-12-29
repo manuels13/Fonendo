@@ -3,10 +3,10 @@ from dataclasses import replace
 
 import pytest
 
-from icsagent.cli import main
-from icsagent.ingest import ingest
-from icsagent.ingest.modbus import pair_exceptions
-from icsagent.models import ModbusRecord
+from fonendo.cli import main
+from fonendo.ingest import ingest
+from fonendo.ingest.modbus import pair_exceptions
+from fonendo.models import ModbusRecord
 from tests.fixtures import pcaps
 from tests.fixtures.pcaps import adu
 

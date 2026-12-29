@@ -1,8 +1,8 @@
 """IP inventadas: fuera del inventario, sin perder ningún equipo real."""
 
-from icsagent.detection import build as detect
-from icsagent.inventory import build
-from icsagent.inventory.assets import Assets, load
+from fonendo.detection import build as detect
+from fonendo.inventory import build
+from fonendo.inventory.assets import Assets, load
 from tests.fixtures.captures import capture, conversation, sender
 
 ATTACKER, PLC, OTHER = "02:00:00:00:00:66", "02:00:00:00:00:20", "02:00:00:00:00:09"

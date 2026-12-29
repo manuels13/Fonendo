@@ -54,21 +54,21 @@ Si `tshark` se interrumpe a media lectura, se trata como una captura dañada: qu
 ```bash
 python -m venv .venv
 .venv/Scripts/pip install -e ".[dev]"
-.venv/Scripts/icsagent ingest captura.pcap --out captura.json
-.venv/Scripts/icsagent ingest captura.pcap --modbus-port 5020
+.venv/Scripts/fonendo ingest captura.pcap --out captura.json
+.venv/Scripts/fonendo ingest captura.pcap --modbus-port 5020
 .venv/Scripts/pytest
 .venv/Scripts/ruff check .
 .venv/Scripts/ruff format .
 ```
 
-`tshark` se busca en `--tshark`, después en la variable `ICSAGENT_TSHARK`, en el PATH y en la ruta de instalación habitual.
+`tshark` se busca en `--tshark`, después en la variable `FONENDO_TSHARK`, en el PATH y en la ruta de instalación habitual.
 
 ## Estructura
 
 ```
-src/icsagent/cli.py       Punto de entrada
-src/icsagent/ingest/      Ejecución de tshark y normalización
-src/icsagent/models.py    Dataclasses de los registros
+src/fonendo/cli.py       Punto de entrada
+src/fonendo/ingest/      Ejecución de tshark y normalización
+src/fonendo/models.py    Dataclasses de los registros
 tests/                    Pruebas
 tests/fixtures/           Generadores Scapy y pcaps sintéticos
 spec/                     Especificaciones

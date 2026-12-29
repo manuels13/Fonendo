@@ -5,7 +5,7 @@ import struct
 import pytest
 from scapy.all import ARP, ICMP, IP, TCP, UDP, Ether, IPv6, RawPcapWriter, raw, wrpcap
 
-from icsagent.ingest import ingest, network
+from fonendo.ingest import ingest, network
 from tests.fixtures.pcaps import adu
 
 ROUTER = "02:00:00:00:00:01"

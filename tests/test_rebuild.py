@@ -5,8 +5,8 @@ import struct
 import pytest
 from scapy.all import ICMP, IP, TCP, IPv6, RawPcapWriter, raw, wrpcap
 
-from icsagent import detection, inventory
-from icsagent.ingest import ingest
+from fonendo import detection, inventory
+from fonendo.ingest import ingest
 from tests.fixtures import pcaps
 from tests.fixtures.pcaps import adu
 

@@ -11,10 +11,10 @@ Decir qué significa cada hallazgo de `deteccion` y qué se puede hacer: su téc
 ## Comandos
 
 ```bash
-icsagent explain hallazgos.json inventario.json --out explicado.json
-icsagent explain hallazgos.json inventario.json --cve --out explicado.json
-icsagent explain hallazgos.json inventario.json --llm --out explicado.json
-icsagent explain hallazgos.json inventario.json --llm --dry-run
+fonendo explain hallazgos.json inventario.json --out explicado.json
+fonendo explain hallazgos.json inventario.json --cve --out explicado.json
+fonendo explain hallazgos.json inventario.json --llm --out explicado.json
+fonendo explain hallazgos.json inventario.json --llm --dry-run
 ```
 
 **Sin `--cve` ni `--llm` no se conecta a Internet.** `--dry-run` escribe lo que se enviaría al modelo y no envía nada.

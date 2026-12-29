@@ -5,7 +5,7 @@ from dataclasses import asdict
 import pytest
 from scapy.all import Ether, wrpcap
 
-from icsagent.ingest import ingest, runner, systems
+from fonendo.ingest import ingest, runner, systems
 from tests.fixtures import pcaps
 
 WEB = ("10.0.0.30", 80)

@@ -1,7 +1,7 @@
 # Tareas: ingesta
 
 ## 1. Esqueleto y CLI
-- [x] `icsagent ingest <pcap> --out <json>` localiza `tshark` y escribe el bloque `meta`
+- [x] `fonendo ingest <pcap> --out <json>` localiza `tshark` y escribe el bloque `meta`
 - Acepta: fichero inexistente, corrupto o falta de `tshark` dan código distinto de 0 y mensaje claro, sin traza (criterio 5)
 - Verifica: `pytest tests/test_cli.py` y `ruff check .`
 - Ficheros: `pyproject.toml`, `cli.py`, `ingest/runner.py`, `models.py`, `tests/test_cli.py`
@@ -70,7 +70,7 @@ Una rama (`inventario`) y un commit por tarea.
 - [x] Todas las pruebas pasan y `SPEC-ingesta.md` describe el esquema 2
 
 ## 3. Equipos y roles
-- [x] `icsagent inventory` escribe `meta` y `hosts` con roles, subredes, MAC e identidad
+- [x] `fonendo inventory` escribe `meta` y `hosts` con roles, subredes, MAC e identidad
 - Acepta: criterios 2 (maestro), 5, 8 y 9 de la spec; un JSON no válido o de otra versión da un mensaje claro
 - Verifica: `pytest tests/test_inventory.py`
 - Ficheros: `cli.py`, `inventory/__init__.py`, `inventory/hosts.py`, `tests/test_inventory.py`
@@ -136,7 +136,7 @@ Una rama (`inventario`) y un commit por tarea.
 Cada tarea termina con todas las pruebas y `ruff` en verde.
 
 ## 1. Comando y primeras reglas
-- [x] `icsagent detect` de principio a fin, con `rogue_master`, `masters_not_declared` y `coverage`
+- [x] `fonendo detect` de principio a fin, con `rogue_master`, `masters_not_declared` y `coverage`
 - Acepta: criterios 6 y 8; el SHA-256 de los dos ficheros coincide; el resumen sale por stderr; `--out` no puede pisar una entrada
 - Verifica: `pytest tests/test_detection.py tests/test_cli.py`
 - Ficheros: `cli.py`, `detection/__init__.py`, `detection/findings.py`, `detection/rules/masters.py`, `tests/test_detection.py`
@@ -261,7 +261,7 @@ Spec: `spec/SPEC-conocimiento.md`. Plan: `tasks/plan.md`.
 - Depende de: nada
 
 ## 2. Comando `explain` sin conexión
-- [ ] `icsagent explain` añade a cada hallazgo sus técnicas y medidas
+- [ ] `fonendo explain` añade a cada hallazgo sus técnicas y medidas
 - Acepta: criterios 1 y 7; rechaza ficheros de otra captura o de otro esquema con un mensaje claro
 - Verifica: `pytest tests/test_knowledge.py tests/test_cli.py`
 - Ficheros: `knowledge/__init__.py`, `cli.py`, `tests/conftest.py`, `tests/test_knowledge.py`, `.gitignore`

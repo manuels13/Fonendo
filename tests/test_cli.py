@@ -4,7 +4,7 @@ import sys
 
 import pytest
 
-from icsagent.cli import main
+from fonendo.cli import main
 from tests.fixtures import pcaps
 
 

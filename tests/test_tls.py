@@ -1,5 +1,5 @@
-from icsagent.ingest import ingest
-from icsagent.ingest.tls import records
+from fonendo.ingest import ingest
+from fonendo.ingest.tls import records
 from tests.fixtures import pcaps
 from tests.fixtures.pcaps import client_hello, server_hello, tls_record
 

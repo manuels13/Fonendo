@@ -11,7 +11,7 @@ Quien lo usa es un auditor que tiene una captura y quizá, no siempre, la lista 
 ## Comando
 
 ```bash
-icsagent detect captura.json inventario.json --out hallazgos.json
+fonendo detect captura.json inventario.json --out hallazgos.json
 ```
 
 Los dos ficheros deben venir de la misma captura: se comprueba con el SHA-256. `activos.toml` no se vuelve a leer, porque ya va dentro del inventario (`declared`).
@@ -151,11 +151,11 @@ Son pocas instalaciones: otra red puede necesitar otros valores. Cada hallazgo g
 ## Estructura
 
 ```
-src/icsagent/detection/__init__.py   Lee, comprueba y monta la salida
-src/icsagent/detection/rules/        Reglas, un fichero por grupo
-src/icsagent/detection/thresholds.py Umbrales
-src/icsagent/detection/windows.py    Ventanas de tiempo
-src/icsagent/detection/writes.py     Resumen de escrituras
+src/fonendo/detection/__init__.py   Lee, comprueba y monta la salida
+src/fonendo/detection/rules/        Reglas, un fichero por grupo
+src/fonendo/detection/thresholds.py Umbrales
+src/fonendo/detection/windows.py    Ventanas de tiempo
+src/fonendo/detection/writes.py     Resumen de escrituras
 ```
 
 Cada regla es una función que recibe la captura y el inventario, y devuelve sus hallazgos. Una lista las reúne: no hace falta un motor de reglas.

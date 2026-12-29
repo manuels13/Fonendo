@@ -1,7 +1,7 @@
 import pytest
 from scapy.all import conf
 
-from icsagent.ingest import runner
+from fonendo.ingest import runner
 
 
 def _stay_offline(*_):
