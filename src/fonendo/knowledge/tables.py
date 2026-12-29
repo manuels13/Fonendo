@@ -4,8 +4,17 @@ import json
 from functools import cache
 from importlib.resources import files
 
-# Reglas sin técnica de ATT&CK: medidas elegidas a mano, de más a menos directa.
+# Medidas elegidas a mano, de más a menos directa.
 RULE_MEASURES = {
+    # Contra estas técnicas, ATT&CK propone una sola medida y no la más directa.
+    "listen_only": ("M0937", "M0807"),
+    "request_flood": ("M0937", "M0807"),
+    "syn_flood": ("M0937", "M0930"),
+    "device_identification": ("M0930", "M0937"),
+    "function_scan": ("M0937", "M0807"),
+    "host_sweep": ("M0930", "M0937"),
+    "unit_id_sweep": ("M0937", "M0807"),
+    # Reglas sin técnica.
     "multiple_writers": ("M0800", "M0807", "M0813"),
     "unsolicited_response": ("M0802", "M0937"),
     "transaction_id_jump": ("M0802", "M0937"),
@@ -32,18 +41,25 @@ def attack() -> dict:
 
 
 def measures_for(rule: str, techniques: list[str]) -> list[dict]:
-    """`advice` dice cómo se aplica la medida contra esas técnicas, si ATT&CK lo explica."""
+    """Primero las elegidas a mano y después las que ATT&CK propone contra esas técnicas.
+
+    `advice` dice cómo se aplica la medida, si ATT&CK lo explica.
+    """
+    chosen = RULE_MEASURES.get(rule, ())
+    if not (chosen or techniques or rule in INFORMATIVE):
+        raise KeyError(rule)
     advice: dict[str, list[str]] = {}
-    if techniques:
-        for technique in techniques:
-            for measure, text in attack()["techniques"][technique]["measures"].items():
-                known = advice.setdefault(measure, [])
-                if text not in known:
-                    known.append(text)
-        advice = dict(sorted(advice.items()))
-    elif rule not in INFORMATIVE:
-        advice = {measure: [] for measure in RULE_MEASURES[rule]}
+    for technique in techniques:
+        for measure, text in attack()["techniques"][technique]["measures"].items():
+            known = advice.setdefault(measure, [])
+            if text not in known:
+                known.append(text)
     return [
-        {"id": measure, **attack()["measures"][measure], "advice": texts}
-        for measure, texts in advice.items()
+        {
+            "id": measure,
+            **attack()["measures"][measure],
+            "source": "attack" if measure in advice else "fonendo",
+            "advice": advice.get(measure, []),
+        }
+        for measure in [*chosen, *sorted(advice.keys() - set(chosen))]
     ]

@@ -5,10 +5,12 @@ import json
 import sys
 from pathlib import Path
 
-from fonendo.detection import DetectionError, detect
+from fonendo.detection import detect
+from fonendo.documents import DocumentError
 from fonendo.ingest import ingest
 from fonendo.ingest.runner import IngestError
 from fonendo.inventory import InventoryError, draft_assets, inventory
+from fonendo.knowledge import explain
 
 
 def _port(text: str) -> int:
@@ -79,6 +81,11 @@ def _detection_summary(document: dict) -> str:
     return summary
 
 
+def _knowledge_summary(document: dict) -> str:
+    findings = _count(len(document["findings"]), "hallazgo", "hallazgos")
+    return f"{findings}, {_count(len(document['measures']), 'medida', 'medidas')}"
+
+
 def _report(summary: str, warnings: list[str], out: Path | None) -> None:
     """Muestra el resultado por stderr, para no mezclarlo con el JSON de la salida."""
     status = "Correcto, con avisos" if warnings else "Correcto"
@@ -130,6 +137,17 @@ def _parser() -> argparse.ArgumentParser:
         run=lambda args: detect(args.source, args.inventory), summary=_detection_summary
     )
 
+    command = commands.add_parser("explain", help="añade a cada hallazgo sus técnicas y medidas")
+    command.add_argument(
+        "source", metavar="hallazgos", type=Path, help="salida de 'fonendo detect'"
+    )
+    command.add_argument(
+        "inventory", metavar="inventario", type=Path, help="salida de 'fonendo inventory'"
+    )
+    command.set_defaults(
+        run=lambda args: explain(args.source, args.inventory), summary=_knowledge_summary
+    )
+
     parser.set_defaults(assets=None, draft_assets=None, inventory=None)
     for command in commands.choices.values():
         command.add_argument("--out", type=Path, help="fichero de salida (por defecto, pantalla)")
@@ -166,7 +184,7 @@ def main(argv: list[str] | None = None) -> int:
         else:
             sys.stdout.write(text)
         _report(args.summary(document), document["meta"]["warnings"], args.out)
-    except (IngestError, InventoryError, DetectionError, OSError) as error:
+    except (IngestError, InventoryError, DocumentError, OSError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
     return 0

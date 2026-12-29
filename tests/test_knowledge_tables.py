@@ -27,7 +27,7 @@ def test_techniques_of_the_rules_are_current_and_have_measures():
         assert attack()["techniques"][technique]["measures"], technique
 
 
-def test_rules_without_technique_have_their_own_measures():
+def test_measures_chosen_by_hand_exist():
     assert RULE_MEASURES.keys() | INFORMATIVE <= RULE_NAMES
     assert not RULE_MEASURES.keys() & INFORMATIVE
     for rule, measures in RULE_MEASURES.items():
@@ -41,7 +41,7 @@ def test_no_rule_is_forgotten():
     without_technique = {rule for rule, technique in rows if technique == "—"} & RULE_NAMES
 
     assert len(without_technique) == 14
-    assert RULE_MEASURES.keys() | INFORMATIVE == without_technique
+    assert without_technique <= RULE_MEASURES.keys() | INFORMATIVE
 
 
 def test_measures_of_a_finding():
@@ -81,6 +81,39 @@ def test_measures_of_a_rule_without_technique():
 
     assert found == list(RULE_MEASURES["old_tls"])
     assert measures_for("masters_not_declared", []) == []
+
+
+def test_where_each_measure_comes_from():
+    # ATT&CK solo propone un temporizador contra la denegación de servicio.
+    found = measures_for("listen_only", ["T0814"])
+
+    assert [(item["id"], item["source"]) for item in found] == [
+        ("M0937", "fonendo"),
+        ("M0807", "fonendo"),
+        ("M0815", "attack"),
+    ]
+    assert found[0]["advice"] == []
+
+
+def test_measure_chosen_by_hand_that_is_also_in_attack():
+    found = measures_for("multiple_writers", ["T0848"])
+
+    assert [(item["id"], item["source"]) for item in found] == [
+        ("M0800", "fonendo"),
+        ("M0807", "attack"),
+        ("M0813", "attack"),
+        ("M0802", "attack"),
+        ("M0930", "attack"),
+        ("M0937", "attack"),
+    ]
+
+
+def test_no_finding_depends_on_a_single_measure():
+    single = {"device_identification", "function_scan", "host_sweep", "unit_id_sweep"}
+    single |= {"listen_only", "request_flood", "syn_flood"}
+
+    for rule in single:
+        assert "M0937" in RULE_MEASURES[rule], rule
 
 
 def test_unknown_rule_or_technique_is_an_error():

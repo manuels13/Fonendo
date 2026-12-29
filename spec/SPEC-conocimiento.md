@@ -29,6 +29,7 @@ Cada una funciona sin las siguientes.
 - 47 de las 53 medidas de ATT&CK indican su control en IEC 62443 y NIST SP 800-53. Se copian tal cual.
 - NIST SP 800-82r3 no publica una tabla que un programa pueda leer. Se enlaza por los controles de SP 800-53, que son los que adapta a OT en su apéndice F.
 - 14 reglas no tienen técnica, como `cleartext_control` u `old_tls`. Sus medidas van en una tabla propia, escrita a mano y con identificadores de ATT&CK.
+- Contra algunas técnicas, ATT&CK propone una sola medida y no la más directa: para `listen_only`, un temporizador. Siete reglas llevan por eso medidas añadidas a mano. `source` dice si cada una viene de `attack` o la añade `fonendo`.
 - El repositorio guarda un extracto de 132 KB, no el fichero de 5 MB: las 104 técnicas vigentes, 52 medidas y cómo se aplica cada una a cada técnica. Lo genera `tools/extract_attack.py` a partir del oficial. Lleva la licencia y el aviso de copyright que exige MITRE.
 - Se deja fuera `M0816`, que no es una medida: dice que mitigar es difícil o no sirve.
 - `masters_not_declared` e `incomplete_audit` son informativas y no llevan medidas.
@@ -104,7 +105,8 @@ Condiciones de Gemini, leídas el 2026-12-28 (vigentes desde el 23 de marzo de 2
 | Bloque | Contenido |
 |---|---|
 | `meta` | versión del esquema, SHA-256 de la captura, versión de ATT&CK, modelo usado, fechas de NVD, EPSS y KEV, y avisos |
-| `findings` | los de `deteccion`, sin cambios, con `techniques` ampliadas, `measures` con sus controles y `explanation` o el motivo por el que falta |
+| `findings` | los de `deteccion`, sin cambios, con `techniques` ampliadas, sus `measures` con el consejo para esa técnica, y `explanation` o el motivo por el que falta |
+| `measures` | cada medida usada, una sola vez: descripción y controles de IEC 62443 y NIST SP 800-53 |
 | `vulnerabilities` | por equipo: CPE, CVE, CVSS, EPSS y si está en KEV |
 | `coverage` | la de `deteccion`, sin cambios |
 

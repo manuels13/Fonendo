@@ -1,8 +1,8 @@
 """Inventario de equipos a partir del JSON de la ingesta."""
 
-import json
 from pathlib import Path
 
+from fonendo.documents import DocumentError, read
 from fonendo.inventory.assets import Assets, draft, load
 from fonendo.inventory.errors import InventoryError
 from fonendo.inventory.forged import find_forged, forged_ips
@@ -80,23 +80,13 @@ def build(capture: dict, assets: Assets | None = None) -> dict:
 def inventory(source: Path, assets: Path | None = None) -> dict:
     """Lee la salida de `ingest` y devuelve el inventario."""
     declared = load(assets) if assets else None
-    if not source.is_file():
-        raise InventoryError(f"no existe el fichero '{source}'")
-    invalid = f"'{source}' no es una salida válida de 'fonendo ingest'"
-    try:
-        capture = json.loads(source.read_text(encoding="utf-8"))
-        version = capture["meta"]["schema_version"]
-    except (ValueError, KeyError, TypeError) as error:
-        raise InventoryError(invalid) from error
-    if version != CAPTURE_SCHEMA_VERSION:
-        raise InventoryError(
-            f"'{source}' usa la versión {version} del esquema y hace falta la "
-            f"{CAPTURE_SCHEMA_VERSION}: vuelve a ejecutar 'fonendo ingest'"
-        )
+    capture = read(source, "ingest", CAPTURE_SCHEMA_VERSION, {"conversations", "senders"})
     try:
         return build(capture, declared)
     except (ValueError, KeyError, TypeError) as error:
-        raise InventoryError(invalid) from error
+        raise DocumentError(
+            f"faltan datos en '{source}': vuelve a ejecutar 'fonendo ingest'"
+        ) from error
 
 
 def draft_assets(source: Path, target: Path) -> None:

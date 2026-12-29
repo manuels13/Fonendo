@@ -261,14 +261,14 @@ Spec: `spec/SPEC-conocimiento.md`. Plan: `tasks/plan.md`.
 - Depende de: nada
 
 ## 2. Comando `explain` sin conexión
-- [ ] `fonendo explain` añade a cada hallazgo sus técnicas y medidas
+- [x] `fonendo explain` añade a cada hallazgo sus técnicas y medidas
 - Acepta: criterios 1 y 7; rechaza ficheros de otra captura o de otro esquema con un mensaje claro
 - Verifica: `pytest tests/test_knowledge.py tests/test_cli.py`
-- Ficheros: `knowledge/__init__.py`, `cli.py`, `tests/conftest.py`, `tests/test_knowledge.py`, `.gitignore`
+- Ficheros: `knowledge/__init__.py`, `documents.py`, `cli.py`, `tests/conftest.py`, `tests/test_knowledge.py`
 - Depende de: 1
 
 ### Punto de control J
-- [ ] El usuario revisa un JSON de ejemplo y las medidas elegidas a mano
+- [x] El usuario revisa un JSON de ejemplo y las medidas elegidas a mano
 
 ## 3. Modelo de cada equipo
 - [ ] `cpe` en `activos.toml`, copiado en `hosts`; `inventory` pasa al esquema 3
