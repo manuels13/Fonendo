@@ -292,7 +292,7 @@ Spec: `spec/SPEC-conocimiento.md`. Plan: `tasks/plan.md`.
 - Depende de: 4
 
 ## 6. Lo que se envía al modelo
-- [ ] `--llm --dry-run` escribe las peticiones, seudonimizadas, sin enviarlas
+- [x] `--llm --dry-run` escribe las peticiones, seudonimizadas, sin enviarlas
 - Acepta: criterio 4
 - Verifica: `pytest tests/test_knowledge_request.py`
 - Ficheros: `knowledge/request.py`, `knowledge/__init__.py`, `cli.py`, `tests/test_knowledge_request.py`

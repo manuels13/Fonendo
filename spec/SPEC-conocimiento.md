@@ -92,12 +92,14 @@ Estas comprobaciones detectan identificadores inventados, no un razonamiento equ
 
 **Nunca se envían** IP, MAC, nombres de equipos, nombre o huella de la captura, valores escritos ni el contenido de `activos.toml`, salvo el CPE.
 
+Tampoco se envían direcciones de registros, unit id ni las zonas y maestros declarados. Los textos que salen pertenecen a listas cerradas de Fonendo: reglas, servicios, etiquetas y versiones de TLS. Las peticiones llevan `store: false`: si no, Google las guarda un día en la capa gratuita y 55 en la de pago.
+
 Tampoco se envía al modelo el texto que declaran los equipos. Lo controla el equipo y podría llevar instrucciones para el LLM.
 
 ## Modelo
 
 - Gemini, por HTTP y con la biblioteca estándar. El proveedor está detrás de una sola función, para poder cambiarlo.
-- El modelo se elige con `--model`. El valor por defecto se decide al programarlo, entre los estables con capa gratuita.
+- El modelo se elige con `--model`. Por defecto, `gemini-helium`, uno de los que Google recomienda para proyectos nuevos (leído el 2026-12-29).
 - La clave se lee de la variable `GEMINI_API_KEY`. Nunca se escribe en la salida, los avisos ni los errores.
 
 Condiciones de Gemini, leídas el 2026-12-28 (vigentes desde el 23 de marzo de 2026):

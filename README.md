@@ -99,6 +99,8 @@ Añade a cada hallazgo qué significa en MITRE ATT&CK for ICS y cómo frenarlo.
 
 Sin opciones no se conecta a Internet. Con `--cve` pregunta a NVD, la base de vulnerabilidades del Gobierno de EE. UU.: solo le envía el `cpe`, nunca direcciones ni nombres. Después envía los números de los CVE a FIRST, que publica [EPSS](https://www.first.org/epss), y descarga el catálogo de CISA. Las respuestas se guardan un día en tu carpeta de usuario.
 
+Con `--llm --dry-run` escribe las peticiones que se harían al modelo, sin enviarlas. Los equipos van como `equipo-1`, `equipo-2`…: no se envían direcciones, nombres, valores escritos ni lo que declaran los equipos.
+
 **Que no salgan CVE no significa que un equipo sea seguro.** NVD ya no indica a qué productos afectan todos los CVE.
 
 This product uses the NVD API but is not endorsed or certified by the NVD.

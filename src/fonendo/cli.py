@@ -10,7 +10,8 @@ from fonendo.documents import DocumentError
 from fonendo.ingest import ingest
 from fonendo.ingest.runner import IngestError
 from fonendo.inventory import InventoryError, draft_assets, inventory
-from fonendo.knowledge import explain
+from fonendo.knowledge import explain, prepare
+from fonendo.knowledge.request import DEFAULT_MODEL
 
 
 def _port(text: str) -> int:
@@ -81,7 +82,23 @@ def _detection_summary(document: dict) -> str:
     return summary
 
 
+def _explain(args: argparse.Namespace) -> dict:
+    for option, given in (("--dry-run", args.dry_run), ("--model", args.model)):
+        if given and not args.llm:
+            raise DocumentError(f"{option} necesita --llm")
+    if not args.llm:
+        return explain(args.source, args.inventory, args.cve)
+    if not args.dry_run:
+        raise DocumentError("todavía no se puede enviar nada al modelo: añade --dry-run")
+    if args.cve:
+        raise DocumentError("--dry-run no se combina con --cve: los CVE no se envían al modelo")
+    return prepare(args.source, args.inventory, args.model or DEFAULT_MODEL)
+
+
 def _knowledge_summary(document: dict) -> str:
+    if "requests" in document:
+        requests = _count(len(document["requests"]), "petición preparada", "peticiones preparadas")
+        return f"{requests}, ninguna enviada"
     findings = _count(len(document["findings"]), "hallazgo", "hallazgos")
     summary = f"{findings}, {_count(len(document['measures']), 'medida', 'medidas')}"
     known = [host["cves"] for host in document["vulnerabilities"] or [] if host["cves"] is not None]
@@ -158,10 +175,16 @@ def _parser() -> argparse.ArgumentParser:
         help="busca en Internet los CVE de los equipos con 'cpe'. Se envían el cpe a NVD y los "
         "números de los CVE a FIRST. Tarda unos 12 segundos por modelo",
     )
-    command.set_defaults(
-        run=lambda args: explain(args.source, args.inventory, args.cve),
-        summary=_knowledge_summary,
+    command.add_argument(
+        "--llm", action="store_true", help="pide a Gemini que explique cada hallazgo"
     )
+    command.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="con --llm, escribe lo que se enviaría al modelo y no envía nada",
+    )
+    command.add_argument("--model", help=f"modelo de Gemini (por defecto, {DEFAULT_MODEL})")
+    command.set_defaults(run=_explain, summary=_knowledge_summary)
 
     parser.set_defaults(assets=None, draft_assets=None, inventory=None)
     for command in commands.choices.values():
