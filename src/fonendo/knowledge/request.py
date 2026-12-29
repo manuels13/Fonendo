@@ -93,12 +93,49 @@ MEANINGS = {
     "no se ven.",
 }
 
+# Qué cuenta `count` en cada regla: casi nunca son "veces".
+COUNTED = {
+    "rogue_master": "peticiones enviadas",
+    "masters_not_declared": "maestros vistos",
+    "unauthorized_write": "órdenes de escritura",
+    "multiple_writers": "esclavos en los que escriben varios equipos",
+    "slave_as_master": "peticiones enviadas",
+    "device_restart": "órdenes enviadas",
+    "listen_only": "órdenes enviadas",
+    "repeated_writes": "escrituras en ese punto en toda la captura",
+    "request_flood": "peticiones recibidas en toda la captura",
+    "syn_flood": "conexiones sin respuesta en toda la captura",
+    "device_identification": "preguntas enviadas",
+    "address_sweep": "lecturas que parecen exploración",
+    "function_scan": "peticiones rechazadas",
+    "port_scan": "destinos distintos (equipo y puerto) probados",
+    "unit_id_sweep": "identificadores de esclavo distintos por los que se pregunta",
+    "host_sweep": "direcciones distintas que no contestan",
+    "mac_change": "direcciones MAC distintas de la misma IP",
+    "shared_mac": "direcciones IP distintas con la misma MAC",
+    "forged_addresses": "direcciones IP que nunca contestan",
+    "unsolicited_response": "respuestas sin petición",
+    "transaction_id_jump": "retrocesos de la cuenta",
+    "control_from_other_subnet": "parejas de equipos que se comunican así",
+    "remote_access_to_supervisory": "parejas de equipos que se comunican así",
+    "remote_access_to_control_device": "parejas de equipos que se comunican así",
+    "unexpected_control_client": "parejas de equipos que se comunican así",
+    "cross_zone_control": "parejas de equipos que se comunican así",
+    "it_ot_direct": "parejas de equipos que se comunican así",
+    "cleartext_control": "conversaciones de red",
+    "cleartext_login": "conversaciones de red",
+    "old_tls": "sesiones TLS",
+    "malformed_modbus": "conexiones con datos incorrectos",
+    "incomplete_audit": "conexiones sin leer",
+}
+
 INSTRUCTIONS = f"""\
 Ayudas a explicar una auditoría pasiva de una red industrial a quien trabaja en la planta. \
 Recibes un hallazgo en JSON, detectado con reglas fijas a partir de tráfico capturado.
 
 Cómo leer los datos:
-- `meaning` dice qué detecta la regla y `count`, cuántas veces se ha visto.
+- `meaning` dice qué detecta la regla. `count` es un número y `counted`, de qué: por ejemplo, 2 \
+direcciones. No lo conviertas en "veces" ni "ocasiones".
 - `status`: `confirmed`, el hecho es seguro; `unconfirmed`, falta información para saber si es \
 indebido. Ninguno de los dos significa que haya un ataque.
 - `peak` es lo máximo visto en `window_seconds` segundos y `threshold`, el umbral de la regla.
@@ -231,6 +268,7 @@ def build_request(finding: dict, inventory: dict, model: str) -> dict:
             "severity": finding["severity"],
             "status": finding["status"],
             "count": finding["count"],
+            "counted": COUNTED[finding["rule"]],
             "details": _details(finding["details"]),
         },
         "devices": devices[:MAX_DEVICES],

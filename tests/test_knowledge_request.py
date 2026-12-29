@@ -10,7 +10,7 @@ from fonendo.detection import build as detect
 from fonendo.detection.rules import RULES
 from fonendo.inventory import build as build_inventory
 from fonendo.inventory.assets import Assets, Network, ip_network
-from fonendo.knowledge.request import MAX_DEVICES, MEANINGS, build_request
+from fonendo.knowledge.request import COUNTED, MAX_DEVICES, MEANINGS, build_request
 from tests.fixtures.captures import capture, conversation, modbus
 
 MASTER, INTRUDER, PLC = "10.0.0.9", "10.0.0.66", "10.0.0.20"
@@ -78,6 +78,7 @@ def test_what_is_sent():
         "severity": "high",
         "status": "confirmed",
         "count": 1,
+        "counted": "órdenes de escritura",
         "details": {"functions": [6], "rejected": 0},
     }
     assert sent["devices"] == [
@@ -276,7 +277,15 @@ def test_finding_without_measures():
 
 
 def test_every_rule_is_explained():
-    assert MEANINGS.keys() == {rule.name for rule in RULES}
+    assert MEANINGS.keys() == COUNTED.keys() == {rule.name for rule in RULES}
+
+
+def test_count_is_not_always_how_many_times():
+    # Sin decirlo, el modelo escribía que una IP con dos MAC se había visto «en 2 ocasiones».
+    request = build_request(finding(rule="mac_change", count=2), documents()[1], "m")
+
+    sent = data(request)["finding"]
+    assert (sent["count"], sent["counted"]) == (2, "direcciones MAC distintas de la misma IP")
 
 
 @pytest.fixture

@@ -38,7 +38,7 @@ Por stderr sale un resumen con los hallazgos de cada gravedad y las reglas que n
 | `techniques` | identificadores de ATT&CK for ICS, o `[]` |
 | `source_ip`, `target_ips` | equipos implicados |
 | `details` | datos propios de la regla: función, dirección, umbral superado |
-| `count` | cuántas veces ocurre |
+| `count` | cuántos hay, según la regla: órdenes, conexiones, direcciones… |
 | `evidence` | hasta 10 frames de la captura que lo prueban |
 
 Lo que se repite se agrupa: mil órdenes iguales son un hallazgo con `count: 1000`, y un acceso a varios equipos es uno por origen y servicio. Si no se sabe quién inició la conexión, `source_ip` es `null` y `target_ips` lleva los dos extremos. Una misma orden puede dar dos hallazgos si cumple dos reglas.

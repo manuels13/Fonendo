@@ -87,7 +87,7 @@ Estas comprobaciones detectan identificadores inventados, no un razonamiento equ
 
 | Destino | Qué recibe | Cuándo |
 |---|---|---|
-| API del modelo | regla, gravedad, papeles de los equipos, servicios, cifras y medidas. Los equipos van como `equipo-1`, `equipo-2` | `--llm` |
+| API del modelo | regla, gravedad, papeles de los equipos, servicios, cifras y medidas. Cada cifra dice qué cuenta: órdenes, conexiones, direcciones… Los equipos van como `equipo-1`, `equipo-2` | `--llm` |
 | NVD (Gobierno de EE. UU.) | el CPE de cada equipo: fabricante, modelo y versión | `--cve` |
 | EPSS (FIRST) | los identificadores de los CVE | `--cve` |
 | CISA | nada: se descarga el catálogo KEV entero | `--cve` |
@@ -102,7 +102,7 @@ Tampoco se envía al modelo el texto que declaran los equipos. Lo controla el eq
 
 - Gemini, por HTTP y con la biblioteca estándar. El proveedor está detrás de una sola función, para poder cambiarlo.
 - El modelo se elige con `--model`. Por defecto, `gemini-helium`, uno de los que Google recomienda para proyectos nuevos (leído el 2026-12-29).
-- Se usa la versión `v1` de la API, la estable. Con la cuota agotada o un fallo del servicio se espera 30 segundos y se reintenta una vez; si sigue igual, no se insiste con los demás hallazgos.
+- Se usa la versión `v1` de la API, la estable. Con la cuota agotada o un fallo del servicio se reintenta a los 30, 60 y 120 segundos. Si sigue igual, no se insiste con los demás hallazgos.
 - `explanation` lleva `generated_by` con el modelo y `devices` con la IP de cada `equipo-N`, que no sale del ordenador. `explanation_error` dice por qué falta.
 - La clave se lee de la variable `GEMINI_API_KEY`. Nunca se escribe en la salida, los avisos ni los errores.
 

@@ -81,12 +81,12 @@ def _server(url: str) -> str:
 
 
 def _cause(error: HTTPError) -> str:
-    """El código del error, como API_KEY_INVALID. El resto podría repetir datos enviados."""
+    """El código, como API_KEY_INVALID. El resto del error podría repetir datos enviados."""
     try:
         text = error.read(10_000).decode("utf-8", "replace")
     except (OSError, HTTPException):
         return ""
-    found = re.findall(r'"(?:reason|status)":\s*"([A-Z_]{3,60})"', text)
+    found = re.findall(r'"(?:reason|status|code)":\s*"([A-Z_]{3,60}|[a-z_]{3,60})"', text)
     return f" ({found[-1]})" if found else ""
 
 

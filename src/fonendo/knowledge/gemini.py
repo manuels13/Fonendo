@@ -8,8 +8,8 @@ from fonendo.knowledge import web
 
 URL = "https://generativelanguage.googleapis.com/v1/interactions"
 KEY_NAME = "GEMINI_API_KEY"
-# Segundos antes de volver a intentarlo, una sola vez, si se acaba la cuota o el servicio falla.
-RETRY_WAIT = 30
+# Segundos antes de cada nuevo intento, si se acaba la cuota o el servicio está saturado.
+RETRY_WAITS = (30, 60, 120)
 
 
 def read_key() -> str:
@@ -25,13 +25,14 @@ def read_key() -> str:
 def ask(request: dict, key: str) -> str | None:
     """El texto de la respuesta, o None si el modelo no la terminó."""
     headers = {"x-goog-api-key": key}
-    try:
-        answer = web.post_json(URL, request, headers)
-    except web.WebError as error:
-        if error.code != 429 and (error.code or 0) < 500:
-            raise
-        time.sleep(RETRY_WAIT)
-        answer = web.post_json(URL, request, headers)
+    for wait in (*RETRY_WAITS, None):
+        try:
+            answer = web.post_json(URL, request, headers)
+            break
+        except web.WebError as error:
+            if wait is None or (error.code != 429 and (error.code or 0) < 500):
+                raise
+        time.sleep(wait)
     try:
         if answer["status"] != "completed":
             return None

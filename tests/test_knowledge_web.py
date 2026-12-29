@@ -194,9 +194,19 @@ def test_error_with_a_known_cause(internet):
         web.post_json(GEMINI, {}, {})
 
 
-def test_error_text_is_not_shown(internet):
+def test_error_with_the_other_format(internet):
+    # Así contesta Gemini cuando está saturado.
+    internet.answer = http_error(503, b'{"error": {"message": "x", "code": "service_unavailable"}}')
+
+    with pytest.raises(web.WebError, match=r"con el error 503 \(service_unavailable\)$"):
+        web.post_json(GEMINI, {}, {})
+
+
+@pytest.mark.parametrize("name", ["reason", "code"])
+def test_error_text_is_not_shown(internet, name):
     # Podría repetir la clave u otros datos de la petición.
-    internet.answer = http_error(400, b'{"message": "AIzaSecreta", "reason": "AIzaSecreta"}')
+    body = {"message": "AIzaSecreta", name: "AIzaSecreta"}
+    internet.answer = http_error(400, json.dumps(body).encode())
 
     with pytest.raises(web.WebError) as caught:
         web.post_json(GEMINI, {}, {})

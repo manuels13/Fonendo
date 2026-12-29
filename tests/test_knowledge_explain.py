@@ -216,16 +216,16 @@ def test_nothing_is_sent_if_a_finding_is_wrong(model):
 
 
 @pytest.mark.parametrize("code", [429, 500, 503])
-def test_busy_service_is_tried_again_once(model, code):
-    model[0][:] = [web.WebError("ocupado", code), interaction(answer())]
+def test_busy_service_is_tried_again(model, code):
+    model[0][:] = [*[web.WebError("ocupado", code)] * 3, interaction(answer())]
     findings, inventory = many(1)
     result = explanation.explain_all(findings, inventory, "m")
 
     assert result["findings"]["H001"]["explanation"]
-    assert model[1][1] == gemini.RETRY_WAIT
+    assert [item for item in model[1] if not isinstance(item, tuple)] == [30, 60, 120]
 
 
-@pytest.mark.parametrize(("code", "requests"), [(429, 2), (503, 2), (400, 1), (403, 1), (None, 1)])
+@pytest.mark.parametrize(("code", "requests"), [(429, 4), (503, 4), (400, 1), (403, 1), (None, 1)])
 def test_without_service_it_does_not_insist(model, code, requests):
     model[0][:] = [web.WebError("no se puede", code)]
     findings, inventory = many(3)
