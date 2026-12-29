@@ -1,0 +1,1529 @@
+{
+ "version": "20.2",
+ "notice": "© 2026 The MITRE Corporation. This work is reproduced and distributed with the permission of The MITRE Corporation.",
+ "techniques": {
+  "T0800": {
+   "name": "Activate Firmware Update Mode",
+   "url": "https://attack.mitre.org/techniques/T0800",
+   "measures": {
+    "M0807": "Use host-based allowlists to prevent devices from accepting connections from unauthorized systems. For example, allowlists can be used to ensure devices can only connect with master stations or known management/engineering workstations.",
+    "M0804": "Devices that allow remote management of firmware should require authentication before allowing any changes. The authentication mechanisms should also support Account Use Policies, Password Policies, and User Account Management",
+    "M0813": "Authenticate connections from software and devices to prevent unauthorized systems from accessing protected management functions.",
+    "M0802": "Protocols used for device management should authenticate all network messages to prevent unauthorized system changes.",
+    "M0801": "All devices or systems changes, including all administrative functions, should require authentication. Consider using access management technologies to enforce authorization on all management interface access attempts, especially when the device does not inherently provide strong authentication and authorization functions.",
+    "M0937": "Filter for protocols and payloads associated with firmware activation or updating activity.",
+    "M0930": "Segment operational network and systems to restrict access to critical system functions to predetermined management systems.",
+    "M0800": "Restrict configurations changes and firmware updating abilities to only authorized individuals."
+   }
+  },
+  "T0801": {
+   "name": "Monitor Process State",
+   "url": "https://attack.mitre.org/techniques/T0801",
+   "measures": {}
+  },
+  "T0802": {
+   "name": "Automated Collection",
+   "url": "https://attack.mitre.org/techniques/T0802",
+   "measures": {
+    "M0807": "Utilize network allowlists to restrict unnecessary connections to network devices (e.g., comm servers, serial to ethernet converters) and services, especially in cases when devices have limits on the number of simultaneous sessions they support.",
+    "M0930": "Prevent unauthorized systems from accessing control servers or field devices containing industrial information, especially services used for common automation protocols (e.g., DNP3, OPC)."
+   }
+  },
+  "T0806": {
+   "name": "Brute Force I/O",
+   "url": "https://attack.mitre.org/techniques/T0806",
+   "measures": {
+    "M0807": "Utilize network allowlists to restrict unnecessary connections to network devices (e.g., comm servers, serial to ethernet converters) and services, especially in cases when devices have limits on the number of simultaneous sessions they support.",
+    "M0930": "Segment operational assets and their management devices based on their functional role within the process. Enabling more strict isolation to more critical control and operational information within the control environment.",
+    "M0937": "Allow/denylists can be used to block access when excessive I/O connections are detected from a system or device during a specified time period.",
+    "M0813": "Devices should authenticate all messages between master and outstation assets."
+   }
+  },
+  "T0809": {
+   "name": "Data Destruction",
+   "url": "https://attack.mitre.org/techniques/T0809",
+   "measures": {
+    "M0922": "Protect files stored locally with proper permissions to limit opportunities for adversaries to impact data storage.",
+    "M0953": "Utilize central storage servers for critical operations where possible (e.g., historians) and keep remote backups. For outstations, use local redundant storage for event recorders. Have backup control system platforms, preferably as hot-standbys to respond immediately to data destruction events.",
+    "M0926": "Minimize permissions and access for service accounts to limit the information that may be impacted by malicious users or software."
+   }
+  },
+  "T0811": {
+   "name": "Data from Information Repositories",
+   "url": "https://attack.mitre.org/techniques/T0811",
+   "measures": {
+    "M0947": "Consider periodic reviews of accounts and privileges for critical and sensitive repositories.",
+    "M0941": "Information which is sensitive to the operation and architecture of the process environment may be encrypted to ensure confidentiality and restrict access to only those who need to know.",
+    "M0922": "Protect files with proper permissions to limit opportunities for adversaries to interact and collect information from databases.",
+    "M0918": "Ensure users and user groups have appropriate permissions for their roles through Identity and Access Management (IAM) controls to prevent misuse. Implement user accounts for each individual that may access the repositories for role enforcement and non-repudiation of actions.",
+    "M0926": "Minimize permissions and access for service accounts to limit the information that may be exposed or collected by malicious users or software.",
+    "M0917": "Develop and publish policies that define acceptable information to be stored in repositories."
+   }
+  },
+  "T0813": {
+   "name": "Denial of Control",
+   "url": "https://attack.mitre.org/techniques/T0813",
+   "measures": {
+    "M0810": "Provide operators with redundant, out-of-band communication to support monitoring and control of the operational processes, especially when recovering from a network outage. Out-of-band communication should utilize diverse systems and technologies to minimize common failure modes and vulnerabilities within the communications infrastructure. For example, wireless networks (e.g., 3G, 4G) can be used to provide diverse and redundant delivery of data.",
+    "M0953": "Take and store data backups from end user systems and critical servers. Ensure backup and storage systems are hardened and kept separate from the corporate network to prevent compromise. Maintain and exercise incident response plans, including the management of gold-copy back-up images and configurations for key systems to enable quick recovery and response from adversarial activities that impact control, view, or availability.",
+    "M0811": "Hot-standbys in diverse locations can ensure continued operations if the primarily system are compromised or unavailable. At the network layer, protocols such as the Parallel Redundancy Protocol can be used to simultaneously use redundant and diverse communication over a local network."
+   }
+  },
+  "T0814": {
+   "name": "Denial of Service",
+   "url": "https://attack.mitre.org/techniques/T0814",
+   "measures": {
+    "M0815": "System and process restarts should be performed when a timeout condition occurs."
+   }
+  },
+  "T0815": {
+   "name": "Denial of View",
+   "url": "https://attack.mitre.org/techniques/T0815",
+   "measures": {
+    "M0810": "Provide operators with redundant, out-of-band communication to support monitoring and control of the operational processes, especially when recovering from a network outage. Out-of-band communication should utilize diverse systems and technologies to minimize common failure modes and vulnerabilities within the communications infrastructure. For example, wireless networks (e.g., 3G, 4G) can be used to provide diverse and redundant delivery of data.",
+    "M0953": "Take and store data backups from end user systems and critical servers. Ensure backup and storage systems are hardened and kept separate from the corporate network to prevent compromise. Maintain and exercise incident response plans, including the management of gold-copy back-up images and configurations for key systems to enable quick recovery and response from adversarial activities that impact control, view, or availability.",
+    "M0811": "Hot-standbys in diverse locations can ensure continued operations if the primarily system are compromised or unavailable. At the network layer, protocols such as the Parallel Redundancy Protocol can be used to simultaneously use redundant and diverse communication over a local network."
+   }
+  },
+  "T0816": {
+   "name": "Device Restart/Shutdown",
+   "url": "https://attack.mitre.org/techniques/T0816",
+   "measures": {
+    "M0807": "Use host-based allowlists to prevent devices from accepting connections from unauthorized systems. For example, allowlists can be used to ensure devices can only connect with master stations or known management/engineering workstations.",
+    "M0804": "All field controllers should require users to authenticate for all remote or local management sessions. The authentication mechanisms should also support Account Use Policies, Password Policies, and User Account Management.",
+    "M0930": "Segment operational network and systems to restrict access to critical system functions to predetermined management systems.",
+    "M0802": "Protocols used for control functions should provide authenticity through MAC functions or digital signatures. If not, utilize bump-in-the-wire devices or VPNs to enforce communication authenticity between devices that are not capable of supporting this (e.g., legacy controllers, RTUs).",
+    "M0800": "All field controllers should restrict the modification of programs to only certain users (e.g., engineers, field technician), preferably through implementing a role-based access mechanism.",
+    "M0942": "Ensure remote commands that enable device shutdown are disabled if they are not necessary. Examples include DNP3's 0x0D function code or unnecessary device management functions.",
+    "M0937": "Application denylists can be used to block automation protocol functions used to initiate device shutdowns or restarts, such as DNP3's 0x0D function code, or vulnerabilities that can be used to trigger device shutdowns (e.g., CVE-2014-9195, CVE-2015-5374).",
+    "M0801": "All devices or systems changes, including all administrative functions, should require authentication. Consider using access management technologies to enforce authorization on all management interface access attempts, especially when the device does not inherently provide strong authentication and authorization functions.",
+    "M0813": "Authenticate connections from software and devices to prevent unauthorized systems from accessing protected management functions."
+   }
+  },
+  "T0817": {
+   "name": "Drive-by Compromise",
+   "url": "https://attack.mitre.org/techniques/T0817",
+   "measures": {
+    "M0951": "Ensure all browsers and plugins are kept updated to help prevent the exploit phase of this technique. Use modern browsers with security features enabled.",
+    "M0948": "Built-in browser sandboxes and application isolation may be used to contain web-based malware.",
+    "M0950": "Utilize exploit protection to prevent activities which may be exploited through malicious web sites.",
+    "M0921": "Restrict browsers to limit the capabilities of malicious ads and Javascript."
+   }
+  },
+  "T0819": {
+   "name": "Exploit Public-Facing Application",
+   "url": "https://attack.mitre.org/techniques/T0819",
+   "measures": {
+    "M0951": "Regularly scan externally facing systems for vulnerabilities and establish procedures to rapidly patch systems when critical vulnerabilities are discovered through scanning and public disclosure.",
+    "M0916": "Regularly scan externally facing systems for vulnerabilities and establish procedures to rapidly patch systems when critical vulnerabilities are discovered through scanning and public disclosure.",
+    "M0950": "Web Application Firewalls may be used to limit exposure of applications to prevent exploit traffic from reaching the application.",
+    "M0926": "Use least privilege for service accounts.",
+    "M0948": "Application isolation will limit the other processes and system features an exploited target can access. Examples of built in features are software restriction policies, AppLocker for Windows, and SELinux or AppArmor for Linux.",
+    "M0930": "Segment externally facing servers and services from the rest of the network with a DMZ or on separate hosting infrastructure."
+   }
+  },
+  "T0820": {
+   "name": "Exploitation for Evasion",
+   "url": "https://attack.mitre.org/techniques/T0820",
+   "measures": {
+    "M0919": "Develop a robust cyber threat intelligence capability to determine what types and levels of threat may use software exploits and 0-days against a particular organization.",
+    "M0950": "Security applications that look for behavior used during exploitation such as Windows Defender Exploit Guard (WDEG) and the Enhanced Mitigation Experience Toolkit (EMET) can be used to mitigate some exploitation behavior. Control flow integrity checking is another way to potentially identify and stop a software exploit from occurring. Many of these protections depend on the architecture and target application binary for compatibility and may not work for all software or services targeted.",
+    "M0948": "Make it difficult for adversaries to advance their operation through exploitation of undiscovered or unpatched vulnerabilities by using sandboxing. Other types of virtualization and application microsegmentation may also mitigate the impact of some types of exploitation. Risks of additional exploits and weaknesses in these systems may still exist.",
+    "M0951": "Update software regularly by employing patch management for internal enterprise endpoints and servers."
+   }
+  },
+  "T0821": {
+   "name": "Modify Controller Tasking",
+   "url": "https://attack.mitre.org/techniques/T0821",
+   "measures": {
+    "M0800": "All field controllers should restrict the modification of controller tasks to only certain users (e.g., engineers, field technician), preferably through implementing a role-based access mechanism.",
+    "M0804": "All field controllers should require users to authenticate for all remote or local management sessions. The authentication mechanisms should also support Account Use Policies, Password Policies, and User Account Management.",
+    "M0947": "Provide the ability to verify the integrity of controller tasking. While techniques like CRCs and checksums are commonly used, they are not cryptographically secure and can be vulnerable to collisions. Preferably cryptographic hash functions (e.g., SHA-2, SHA-3) should be used.",
+    "M0945": "Utilize code signatures to verify the integrity and authenticity of programs installed on safety or control assets, including the associated controller tasking."
+   }
+  },
+  "T0822": {
+   "name": "External Remote Services",
+   "url": "https://attack.mitre.org/techniques/T0822",
+   "measures": {
+    "M0930": "Deny direct remote access to internal systems through the use of network proxies, gateways, and firewalls. Consider a jump server or host into the DMZ for greater access control. Leverage this DMZ or corporate resources for vendor access.",
+    "M0936": "Configure features related to account use like login attempt lockouts, specific login times, and password strength requirements as examples. Consider these features as they relate to assets which may impact safety and availability.",
+    "M0935": "Limit access to remote services through centrally managed concentrators such as VPNs and other managed remote access systems.",
+    "M0927": "Set and enforce secure password policies for accounts.",
+    "M0918": "Consider utilizing jump boxes for external remote access. Additionally, dynamic account management may be used to easily remove accounts when not in use.",
+    "M0942": "Consider removal of remote services which are not regularly in use, or only enabling them when required (e.g., vendor remote access). Ensure all external remote access point (e.g., jump boxes, VPN concentrator) are configured with least functionality, especially the removal of unnecessary services.",
+    "M0932": "Use strong multi-factor authentication for remote service accounts to mitigate an adversary's ability to leverage stolen credentials. Be aware of multi-factor authentication interception techniques for some implementations."
+   }
+  },
+  "T0823": {
+   "name": "Graphical User Interface",
+   "url": "https://attack.mitre.org/techniques/T0823",
+   "measures": {}
+  },
+  "T0826": {
+   "name": "Loss of Availability",
+   "url": "https://attack.mitre.org/techniques/T0826",
+   "measures": {
+    "M0810": "Provide operators with redundant, out-of-band communication to support monitoring and control of the operational processes, especially when recovering from a network outage. Out-of-band communication should utilize diverse systems and technologies to minimize common failure modes and vulnerabilities within the communications infrastructure. For example, wireless networks (e.g., 3G, 4G) can be used to provide diverse and redundant delivery of data.",
+    "M0811": "Hot-standbys in diverse locations can ensure continued operations if the primarily system is compromised or unavailable. At the network layer, protocols such as the Parallel Redundancy Protocol can be used to simultaneously use redundant and diverse communication over a local network.",
+    "M0953": "Take and store data backups from end user systems and critical servers. Ensure backup and storage systems are hardened and kept separate from the corporate network to prevent compromise. Maintain and exercise incident response plans, including the management of gold-copy back-up images and configurations for key systems to enable quick recovery and response from adversarial activities that impact control, view, or availability."
+   }
+  },
+  "T0827": {
+   "name": "Loss of Control",
+   "url": "https://attack.mitre.org/techniques/T0827",
+   "measures": {
+    "M0953": "Take and store data backups from end user systems and critical servers. Ensure backup and storage systems are hardened and kept separate from the corporate network to prevent compromise. Maintain and exercise incident response plans, including the management of gold-copy back-up images and configurations for key systems to enable quick recovery and response from adversarial activities that impact control, view, or availability.",
+    "M0811": "Hot-standbys in diverse locations can ensure continued operations if the primarily system are compromised or unavailable. At the network layer, protocols such as the Parallel Redundancy Protocol can be used to simultaneously use redundant and diverse communication over a local network.",
+    "M0810": "Provide operators with redundant, out-of-band communication to support monitoring and control of the operational processes, especially when recovering from a network outage. Out-of-band communication should utilize diverse systems and technologies to minimize common failure modes and vulnerabilities within the communications infrastructure. For example, wireless networks (e.g., 3G, 4G) can be used to provide diverse and redundant delivery of data."
+   }
+  },
+  "T0828": {
+   "name": "Loss of Productivity and Revenue",
+   "url": "https://attack.mitre.org/techniques/T0828",
+   "measures": {
+    "M0953": "Take and store data backups from end user systems and critical servers. Ensure backup and storage systems are hardened and kept separate from the corporate network to prevent compromise. Maintain and exercise incident response plans, including the management of gold-copy back-up images and configurations for key systems to enable quick recovery and response from adversarial activities that impact control, view, or availability."
+   }
+  },
+  "T0829": {
+   "name": "Loss of View",
+   "url": "https://attack.mitre.org/techniques/T0829",
+   "measures": {
+    "M0811": "Hot-standbys in diverse locations can ensure continued operations if the primarily system are compromised or unavailable. At the network layer, protocols such as the Parallel Redundancy Protocol can be used to simultaneously use redundant and diverse communication over a local network.",
+    "M0810": "Provide operators with redundant, out-of-band communication to support monitoring and control of the operational processes, especially when recovering from a network outage. Out-of-band communication should utilize diverse systems and technologies to minimize common failure modes and vulnerabilities within the communications infrastructure. For example, wireless networks (e.g., 3G, 4G) can be used to provide diverse and redundant delivery of data.",
+    "M0953": "Take and store data backups from end user systems and critical servers. Ensure backup and storage systems are hardened and kept separate from the corporate network to prevent compromise. Maintain and exercise incident response plans, including the management of gold-copy back-up images and configurations for key systems to enable quick recovery and response from adversarial activities that impact control, view, or availability."
+   }
+  },
+  "T0830": {
+   "name": "Adversary-in-the-Middle",
+   "url": "https://attack.mitre.org/techniques/T0830",
+   "measures": {
+    "M0930": "Network segmentation can be used to isolate infrastructure components that do not require broad network access. This may mitigate, or at least alleviate, the scope of AiTM activity.",
+    "M0810": "Utilize out-of-band communication to validate the integrity of data from the primary channel.",
+    "M0813": "To protect against AiTM, authentication mechanisms should not send credentials across the network in plaintext and should also implement mechanisms to prevent replay attacks (such as nonces or timestamps). Challenge-response based authentication techniques that do not directly send credentials over the network provide better protection from AiTM.",
+    "M0814": "Statically defined ARP entries can prevent manipulation and sniffing of switched network traffic, as some AiTM techniques depend on sending spoofed ARP messages to manipulate network host's dynamic ARP tables.",
+    "M0931": "Network intrusion detection and prevention systems that can identify traffic patterns indicative of AiTM activity can be used to mitigate activity at the network level.",
+    "M0947": "Limit access to network infrastructure and resources that can be used to reshape traffic or otherwise produce AiTM conditions.",
+    "M0942": "Disable unnecessary legacy network protocols that may be used for AiTM if applicable.",
+    "M0802": "Communication authenticity will ensure that any messages tampered with through AiTM can be detected, but cannot prevent eavesdropping on these. In addition, providing communication authenticity around various discovery protocols, such as DNS, can be used to prevent various AiTM procedures."
+   }
+  },
+  "T0831": {
+   "name": "Manipulation of Control",
+   "url": "https://attack.mitre.org/techniques/T0831",
+   "measures": {
+    "M0810": "Utilize out-of-band communication to validate the integrity of data from the primary channel.",
+    "M0953": "Take and store data backups from end user systems and critical servers. Ensure backup and storage systems are hardened and kept separate from the corporate network to prevent compromise. Maintain and exercise incident response plans, including the management of gold-copy back-up images and configurations for key systems to enable quick recovery and response from adversarial activities that impact control, view, or availability.",
+    "M0802": "Protocols used for control functions should provide authenticity through MAC functions or digital signatures. If not, utilize bump-in-the-wire devices or VPNs to enforce communication authenticity between devices that are not capable of supporting this (e.g., legacy controllers, RTUs)."
+   }
+  },
+  "T0832": {
+   "name": "Manipulation of View",
+   "url": "https://attack.mitre.org/techniques/T0832",
+   "measures": {
+    "M0802": "Protocols used for control functions should provide authenticity through MAC functions or digital signatures. If not, utilize bump-in-the-wire devices or VPNs to enforce communication authenticity between devices that are not capable of supporting this (e.g., legacy controllers, RTUs).",
+    "M0810": "Utilize out-of-band communication to validate the integrity of data from the primary channel.",
+    "M0953": "Take and store data backups from end user systems and critical servers. Ensure backup and storage systems are hardened and kept separate from the corporate network to prevent compromise. Maintain and exercise incident response plans, including the management of gold-copy back-up images and configurations for key systems to enable quick recovery and response from adversarial activities that impact control, view, or availability."
+   }
+  },
+  "T0834": {
+   "name": "Native API",
+   "url": "https://attack.mitre.org/techniques/T0834",
+   "measures": {
+    "M0938": "Minimize the exposure of API calls that allow the execution of code."
+   }
+  },
+  "T0835": {
+   "name": "Manipulate I/O Image",
+   "url": "https://attack.mitre.org/techniques/T0835",
+   "measures": {}
+  },
+  "T0836": {
+   "name": "Modify Parameter",
+   "url": "https://attack.mitre.org/techniques/T0836",
+   "measures": {
+    "M0947": "Provide the ability to verify the integrity and authenticity of changes to parameter values.",
+    "M0804": "All field controllers should require that user authenticate for all remote or local management sessions. The authentication mechanisms should also support Account Use Policies, Password Policies, and User Account Management.",
+    "M0800": "All field controllers should restrict the modification of parameter values to only certain users (e.g., engineers, field technician), preferably through implementing a role-based access mechanism. They should also restrict online edits and enable write protection for parameters.",
+    "M0818": "Devices and programs should validate the content of any remote parameter changes, including those from HMIs, control servers, or engineering workstations."
+   }
+  },
+  "T0837": {
+   "name": "Loss of Protection",
+   "url": "https://attack.mitre.org/techniques/T0837",
+   "measures": {}
+  },
+  "T0838": {
+   "name": "Modify Alarm Settings",
+   "url": "https://attack.mitre.org/techniques/T0838",
+   "measures": {
+    "M0804": "All field controllers should require users to authenticate for all remote or local management sessions. The authentication mechanisms should also support Account Use Policies, Password Policies, and User Account Management.",
+    "M0930": "Segment operational network and systems to restrict access to critical system functions to predetermined management systems.",
+    "M0807": "Use host-based allowlists to prevent devices from accepting connections from unauthorized systems. For example, allowlists can be used to ensure devices can only connect with master stations or known management/engineering workstations.",
+    "M0813": "Authenticate connections from software and devices to prevent unauthorized systems from accessing protected management functions.",
+    "M0800": "Only authorized personnel should be able to change settings for alarms.",
+    "M0918": "Limit privileges of user accounts and groups so that only designated administrators or engineers can interact with alarm management and alarm configuration thresholds.",
+    "M0801": "All devices or systems changes, including all administrative functions, should require authentication. Consider using access management technologies to enforce authorization on all management interface access attempts, especially when the device does not inherently provide strong authentication and authorization functions."
+   }
+  },
+  "T0840": {
+   "name": "Network Connection Enumeration",
+   "url": "https://attack.mitre.org/techniques/T0840",
+   "measures": {}
+  },
+  "T0842": {
+   "name": "Network Sniffing",
+   "url": "https://attack.mitre.org/techniques/T0842",
+   "measures": {
+    "M0926": "Restrict root or administrator access on user accounts to limit the ability to capture promiscuous traffic on a network through common packet capture tools.",
+    "M0930": "Segment networks and systems appropriately to reduce access to critical system and services communications.",
+    "M0932": "Use multi-factor authentication wherever possible.",
+    "M0808": "Ensure that wired and/or wireless traffic is encrypted when feasible. Use best practices for authentication protocols, such as Kerberos, and ensure web traffic that may contain credentials is protected by SSL/TLS.",
+    "M0814": "Statically defined ARP entries can prevent manipulation and sniffing of switched network traffic, as some AiTM techniques depend on sending spoofed ARP messages to manipulate network host's dynamic ARP tables."
+   }
+  },
+  "T0843": {
+   "name": "Program Download",
+   "url": "https://attack.mitre.org/techniques/T0843",
+   "measures": {
+    "M0813": "Authenticate connections from software and devices to prevent unauthorized systems from accessing protected management functions.",
+    "M0947": "Provide the ability to verify the integrity of programs downloaded on a controller. While techniques like CRCs and checksums are commonly used, they are not cryptographically secure and can be vulnerable to collisions. Preferably cryptographic hash functions (e.g., SHA-2, SHA-3) should be used.",
+    "M0937": "Filter for protocols and payloads associated with program download activity to prevent unauthorized device configurations.",
+    "M0807": "Use host-based allowlists to prevent devices from accepting connections from unauthorized systems. For example, allowlists can be used to ensure devices can only connect with master stations or known management/engineering workstations.",
+    "M0930": "Segment operational network and systems to restrict access to critical system functions to predetermined management systems.",
+    "M0800": "All field controllers should restrict the download of programs, including online edits and program appends, to only certain users (e.g., engineers, field technician), preferably through implementing a role-based access mechanism.",
+    "M0945": "Utilize code signatures to verify the integrity and authenticity of programs downloaded to the device.",
+    "M0802": "Protocols used for device management should authenticate all network messages to prevent unauthorized system changes.",
+    "M0801": "Authenticate all access to field controllers before authorizing access to, or modification of, a device's state, logic, or programs. Centralized authentication techniques can help manage the large number of field controller accounts needed across the ICS.",
+    "M0804": "All field controllers should require users to authenticate for all remote or local management sessions. The authentication mechanisms should also support Account Use Policies, Password Policies, and User Account Management."
+   }
+  },
+  "T0843.001": {
+   "name": "Program Download: Download All",
+   "url": "https://attack.mitre.org/techniques/T0843/001",
+   "measures": {
+    "M0945": "Utilize code signatures to verify the integrity and authenticity of programs downloaded to the device.",
+    "M0947": "Provide the ability to verify the integrity of programs downloaded on a controller. While techniques like CRCs and checksums are commonly used, they are not cryptographically secure and can be vulnerable to collisions. Preferably cryptographic hash functions (e.g., SHA-2, SHA-3) should be used.",
+    "M0802": "Protocols used for device management should authenticate all network messages to prevent unauthorized system changes.",
+    "M0800": "ll field controllers should restrict the download of programs, including online edits and program appends, to only certain users (e.g., engineers, field technician), preferably through implementing a role-based access mechanism.",
+    "M0801": "Authenticate all access to field controllers before authorizing access to, or modification of, a device's state, logic, or programs. Centralized authentication techniques can help manage the large number of field controller accounts needed across the ICS.",
+    "M0937": "Filter for protocols and payloads associated with program download activity to prevent unauthorized device configurations.",
+    "M0930": "Segment operational network and systems to restrict access to critical system functions to predetermined management systems.",
+    "M0804": "All field controllers should require users to authenticate for all remote or local management sessions. The authentication mechanisms should also support Account Use Policies, Password Policies, and User Account Management.",
+    "M0813": "Authenticate connections from software and devices to prevent unauthorized systems from accessing protected management functions.",
+    "M0807": "Use host-based allowlists to prevent devices from accepting connections from unauthorized systems. For example, allowlists can be used to ensure devices can only connect with master stations or known management/engineering workstations."
+   }
+  },
+  "T0843.002": {
+   "name": "Program Download: Online Edit",
+   "url": "https://attack.mitre.org/techniques/T0843/002",
+   "measures": {
+    "M0804": "All field controllers should require users to authenticate for all remote or local management sessions. The authentication mechanisms should also support Account Use Policies, Password Policies, and User Account Management.",
+    "M0802": "Protocols used for device management should authenticate all network messages to prevent unauthorized system changes.",
+    "M0930": "Segment operational network and systems to restrict access to critical system functions to predetermined management systems.",
+    "M0807": "Use host-based allowlists to prevent devices from accepting connections from unauthorized systems. For example, allowlists can be used to ensure devices can only connect with master stations or known management/engineering workstations.",
+    "M0800": "ll field controllers should restrict the download of programs, including online edits and program appends, to only certain users (e.g., engineers, field technician), preferably through implementing a role-based access mechanism.",
+    "M0801": "Authenticate all access to field controllers before authorizing access to, or modification of, a device's state, logic, or programs. Centralized authentication techniques can help manage the large number of field controller accounts needed across the ICS.",
+    "M0937": "Filter for protocols and payloads associated with program download activity to prevent unauthorized device configurations.",
+    "M0947": "Provide the ability to verify the integrity of programs downloaded on a controller. While techniques like CRCs and checksums are commonly used, they are not cryptographically secure and can be vulnerable to collisions. Preferably cryptographic hash functions (e.g., SHA-2, SHA-3) should be used.",
+    "M0813": "Authenticate connections from software and devices to prevent unauthorized systems from accessing protected management functions.",
+    "M0945": "Utilize code signatures to verify the integrity and authenticity of programs downloaded to the device."
+   }
+  },
+  "T0843.003": {
+   "name": "Program Download: Program Append",
+   "url": "https://attack.mitre.org/techniques/T0843/003",
+   "measures": {
+    "M0937": "Filter for protocols and payloads associated with program download activity to prevent unauthorized device configurations.",
+    "M0813": "Authenticate connections from software and devices to prevent unauthorized systems from accessing protected management functions.",
+    "M0807": "Use host-based allowlists to prevent devices from accepting connections from unauthorized systems. For example, allowlists can be used to ensure devices can only connect with master stations or known management/engineering workstations.",
+    "M0804": "All field controllers should require users to authenticate for all remote or local management sessions. The authentication mechanisms should also support Account Use Policies, Password Policies, and User Account Management.",
+    "M0802": "Protocols used for device management should authenticate all network messages to prevent unauthorized system changes.",
+    "M0800": "ll field controllers should restrict the download of programs, including online edits and program appends, to only certain users (e.g., engineers, field technician), preferably through implementing a role-based access mechanism.",
+    "M0947": "Provide the ability to verify the integrity of programs downloaded on a controller. While techniques like CRCs and checksums are commonly used, they are not cryptographically secure and can be vulnerable to collisions. Preferably cryptographic hash functions (e.g., SHA-2, SHA-3) should be used.",
+    "M0945": "Utilize code signatures to verify the integrity and authenticity of programs downloaded to the device.",
+    "M0930": "Segment operational network and systems to restrict access to critical system functions to predetermined management systems.",
+    "M0801": "Authenticate all access to field controllers before authorizing access to, or modification of, a device's state, logic, or programs. Centralized authentication techniques can help manage the large number of field controller accounts needed across the ICS."
+   }
+  },
+  "T0845": {
+   "name": "Program Upload",
+   "url": "https://attack.mitre.org/techniques/T0845",
+   "measures": {
+    "M0813": "Authenticate connections from software and devices to prevent unauthorized systems from accessing protected management functions.",
+    "M0802": "Protocols used for device management should authenticate all network messages to prevent unauthorized system changes.",
+    "M0800": "All field controllers should restrict program uploads to only certain users (e.g., engineers, field technician), preferably through implementing a role-based access mechanism.",
+    "M0801": "Authenticate all access to field controllers before authorizing access to, or modification of, a device's state, logic, or programs. Centralized authentication techniques can help manage the large number of field controller accounts needed across the ICS.",
+    "M0930": "Segment operational network and systems to restrict access to critical system functions to predetermined management systems.",
+    "M0937": "Filter for protocols and payloads associated with program upload activity to prevent unauthorized access to device configurations.",
+    "M0807": "Use host-based allowlists to prevent devices from accepting connections from unauthorized systems. For example, allowlists can be used to ensure devices can only connect with master stations or known management/engineering workstations.",
+    "M0804": "All field controllers should require users to authenticate for all remote or local management sessions. The authentication mechanisms should also support Account Use Policies, Password Policies, and User Account Management."
+   }
+  },
+  "T0846": {
+   "name": "Remote System Discovery",
+   "url": "https://attack.mitre.org/techniques/T0846",
+   "measures": {
+    "M0814": "ICS environments typically have more statically defined devices, therefore minimize the use of both IT discovery protocols (e.g., DHCP, LLDP) and discovery functions in automation protocols. Examples of automation protocols with discovery capabilities include OPC UA Device Discovery, BACnet, and Ethernet/IP."
+   }
+  },
+  "T0846.001": {
+   "name": "Remote System Discovery: Port Scan",
+   "url": "https://attack.mitre.org/techniques/T0846/001",
+   "measures": {
+    "M0814": "ICS environments typically have more statically defined devices, therefore minimize the use of both IT discovery protocols (e.g., DHCP, LLDP) and discovery functions in automation protocols. Examples of automation protocols with discovery capabilities include OPC UA Device Discovery, BACnet, and Ethernet/IP.",
+    "M0930": "Ensure proper network segmentation is followed to protect critical systems and devices.",
+    "M0931": "Use network intrusion detection/prevention systems to detect and prevent port scans."
+   }
+  },
+  "T0846.002": {
+   "name": "Remote System Discovery: Broadcast Discovery",
+   "url": "https://attack.mitre.org/techniques/T0846/002",
+   "measures": {
+    "M0930": "Ensure proper network segmentation is followed to protect critical systems and devices.",
+    "M0814": "ICS environments typically have more statically defined devices, therefore minimize the use of both IT discovery protocols (e.g., DHCP, LLDP) and discovery functions in automation protocols. Examples of automation protocols with discovery capabilities include OPC UA Device Discovery, BACnet, and Ethernet/IP."
+   }
+  },
+  "T0846.003": {
+   "name": "Remote System Discovery: Multicast Discovery",
+   "url": "https://attack.mitre.org/techniques/T0846/003",
+   "measures": {
+    "M0814": "ICS environments typically have more statically defined devices, therefore minimize the use of both IT discovery protocols (e.g., DHCP, LLDP) and discovery functions in automation protocols. Examples of automation protocols with discovery capabilities include OPC UA Device Discovery, BACnet, and Ethernet/IP.",
+    "M0930": "Ensure proper network segmentation is followed to protect critical servers and devices."
+   }
+  },
+  "T0847": {
+   "name": "Replication Through Removable Media",
+   "url": "https://attack.mitre.org/techniques/T0847",
+   "measures": {
+    "M0928": "Harden the system through operating system controls to prevent the known or unknown use of malicious removable media.",
+    "M0934": "Enforce system policies or physical restrictions to limit hardware such as USB devices on critical assets.",
+    "M0942": "Consider the disabling of features such as AutoRun."
+   }
+  },
+  "T0848": {
+   "name": "Rogue Master",
+   "url": "https://attack.mitre.org/techniques/T0848",
+   "measures": {
+    "M0813": "Devices should authenticate all messages between master and outstation assets.",
+    "M0937": "Perform inline allowlisting of automation protocol commands to prevent devices from sending unauthorized command or reporting messages. Allow/denylist techniques need to be designed with sufficient accuracy to prevent the unintended blocking of valid reporting messages.",
+    "M0930": "Segment operational assets and their management devices based on their functional role within the process. Enabling more strict isolation to more critical control and operational information within the control environment.",
+    "M0807": "Use host-based allowlists to prevent devices from accepting connections from unauthorized systems. For example, allowlists can be used to ensure devices can only connect with master stations or known management/engineering workstations.",
+    "M0802": "Protocols used for control functions should provide authenticity through MAC functions or digital signatures. If not, utilize bump-in-the-wire devices or VPNs to enforce communication authenticity between devices that are not capable of supporting this (e.g., legacy controllers, RTUs)."
+   }
+  },
+  "T0849": {
+   "name": "Masquerading",
+   "url": "https://attack.mitre.org/techniques/T0849",
+   "measures": {
+    "M0945": "Require signed binaries.",
+    "M0938": "Use tools that restrict program execution via application control by attributes other than file name for common system and application utilities.",
+    "M0922": "Use file system access controls to protect system and application folders."
+   }
+  },
+  "T0851": {
+   "name": "Rootkit",
+   "url": "https://attack.mitre.org/techniques/T0851",
+   "measures": {
+    "M0945": "Digital signatures may be used to ensure application DLLs are authentic prior to execution.",
+    "M0947": "Audit the integrity of PLC system and application code functionality, such as the manipulation of standard function blocks (e.g., Organizational Blocks) that manage the execution of application logic programs."
+   }
+  },
+  "T0852": {
+   "name": "Screen Capture",
+   "url": "https://attack.mitre.org/techniques/T0852",
+   "measures": {}
+  },
+  "T0858": {
+   "name": "Change Operating Mode",
+   "url": "https://attack.mitre.org/techniques/T0858",
+   "measures": {
+    "M0802": "Protocols used for device management should authenticate all network messages to prevent unauthorized system changes.",
+    "M0804": "All field controllers should require users to authenticate for all remote or local management sessions. The authentication mechanisms should also support Account Use Policies, Password Policies, and User Account Management.",
+    "M0813": "Authenticate connections from software and devices to prevent unauthorized systems from accessing protected management functions.",
+    "M0801": "Authenticate all access to field controllers before authorizing access to, or modification of, a device's state, logic, or programs. Centralized authentication techniques can help manage the large number of field controller accounts needed across the ICS.",
+    "M0807": "Use host-based allowlists to prevent devices from accepting connections from unauthorized systems. For example, allowlists can be used to ensure devices can only connect with master stations or known management/engineering workstations.",
+    "M0930": "Segment operational network and systems to restrict access to critical system functions to predetermined management systems.",
+    "M0800": "All field controllers should restrict operating mode changes to only required authenticated users (e.g., engineers, field technicians), preferably through implementing a role-based access mechanism. Further, physical mechanisms (e.g., keys) can also be used to limit unauthorized operating mode changes."
+   }
+  },
+  "T0859": {
+   "name": "Valid Accounts",
+   "url": "https://attack.mitre.org/techniques/T0859",
+   "measures": {
+    "M0801": "Authenticate all access to field controllers before authorizing access to, or modification of, a device's state, logic, or programs. Centralized authentication techniques can help manage the large number of field controller accounts needed across the ICS.",
+    "M0926": "Audit domain and local accounts and their permission levels routinely to look for situations that could allow an adversary to gain system wide access with stolen privileged account credentials.These audits should also identify if default accounts have been enabled, or if new local accounts are created that have not be authorized. Follow best practices for design and administration of an enterprise network to limit privileged account use across administrative tiers.",
+    "M0918": "Ensure users and user groups have appropriate permissions for their roles through Identity and Access Management (IAM) controls. Implement strict IAM controls to prevent access to systems except for the applications, users, and services that require access. Implement user accounts for each individual for enforcement and non-repudiation of actions.",
+    "M0937": "Consider using IP allowlisting along with user account management to ensure that data access is restricted not only to valid users but only from expected IP ranges to mitigate the use of stolen credentials to access data.",
+    "M0932": "Integrating multi-factor authentication (MFA) as part of organizational policy can greatly reduce the risk of an adversary gaining access to valid credentials that may be used for additional tactics such as initial access, lateral movement, and collecting information. MFA can also be used to restrict access to cloud resources and APIs.",
+    "M0927": "Applications and appliances that utilize default username and password should be changed immediately after the installation, and before deployment to a production environment.",
+    "M0913": "Ensure that applications and devices do not store sensitive data or credentials insecurely (e.g., plaintext credentials in code, published credentials in repositories, or credentials in public cloud storage).",
+    "M0947": "Routinely audit source code, application configuration files, open repositories, and public cloud storage for insecure use and storage of credentials.",
+    "M0936": "Configure features related to account use like login attempt lockouts, specific login times, and password strength requirements as examples. Consider these features as they relate to assets which may impact safety and availability.",
+    "M0915": "Consider configuration and use of a network-wide authentication service such as Active Directory, LDAP, or RADIUS capabilities which can be found in ICS devices."
+   }
+  },
+  "T0860": {
+   "name": "Wireless Compromise",
+   "url": "https://attack.mitre.org/techniques/T0860",
+   "measures": {
+    "M0802": "Do not inherently rely on the authenticity provided by the network/link layer (e.g., 802.11, LTE, 802.15.4), as link layer equipment may have long lifespans and protocol vulnerabilities may not be easily patched. Provide defense-in-depth by implementing authenticity within the associated application-layer protocol, or through a network-layer VPN. Furthermore, ensure communication schemes provide strong replay protection, employing techniques such as timestamps or cryptographic nonces.",
+    "M0813": "Ensure wireless networks require the authentication of all devices, and that all wireless devices also authenticate network infrastructure devices (i.e., mutual authentication). For defense-in-depth purposes, utilize VPNs or ensure that application-layer protocols also authenticate the system or device. Use protocols that provide strong authentication (e.g., IEEE 802.1X), and enforce basic protections, such as MAC filtering, when stronger cryptographic techniques are not available.",
+    "M0806": "Techniques can include (i) reducing transmission power on wireless signals, (ii) adjusting antenna gain to prevent extensions beyond organizational boundaries, and (iii) employing RF shielding techniques to block excessive signal propagation.",
+    "M0808": "Utilize strong cryptographic techniques and protocols to prevent eavesdropping on network communications."
+   }
+  },
+  "T0861": {
+   "name": "Point & Tag Identification",
+   "url": "https://attack.mitre.org/techniques/T0861",
+   "measures": {
+    "M0800": "Systems and devices should restrict access to any data with potential confidentiality concerns, including point and tag information.",
+    "M0807": "Use host-based allowlists to prevent devices from accepting connections from unauthorized systems. For example, allowlists can be used to ensure devices can only connect with master stations or known management/engineering workstations.",
+    "M0937": "Perform inline allowlisting of automation protocol commands to prevent devices from sending unauthorized command or reporting messages. Allow/denylist techniques need to be designed with sufficient accuracy to prevent the unintended blocking of valid messages.",
+    "M0804": "All field controllers should require users to authenticate for all remote or local management sessions. The authentication mechanisms should also support Account Use Policies, Password Policies, and User Account Management.",
+    "M0813": "Devices should authenticate all messages between master and outstation assets.",
+    "M0801": "Authenticate all access to field controllers before authorizing access to, or modification of, a device's state, logic, or programs. Centralized authentication techniques can help manage the large number of field controller accounts needed across the ICS.",
+    "M0930": "Segment operational assets and their management devices based on their functional role within the process. Enabling more strict isolation to more critical control and operational information within the control environment.",
+    "M0802": "Protocols used for control functions should provide authenticity through MAC functions or digital signatures. If not, utilize bump-in-the-wire devices or VPNs to enforce communication authenticity between devices that are not capable of supporting this (e.g., legacy controllers, RTUs)."
+   }
+  },
+  "T0862": {
+   "name": "Supply Chain Compromise",
+   "url": "https://attack.mitre.org/techniques/T0862",
+   "measures": {
+    "M0951": "A patch management process should be implemented to check unused dependencies, unmaintained and/or previously vulnerable dependencies, unnecessary features, components, files, and documentation.",
+    "M0947": "Perform audits or scans of systems, permissions, insecure software, insecure configurations, etc. to identify potential weaknesses. Perform periodic integrity checks of the device to validate the correctness of the firmware, software, programs, and configurations. Integrity checks, which typically include cryptographic hashes or digital signatures, should be compared to those obtained at known valid states, especially after events like device reboots, program downloads, or program restarts.",
+    "M0916": "Implement continuous monitoring of vulnerability sources. Also, use automatic and manual code review tools.",
+    "M0817": "A supply chain management program should include methods the assess the trustworthiness and technical maturity of a supplier, along with technical methods (e.g., code-signing, bill of materials) needed to validate the integrity of newly obtained devices and components. Develop procurement language that emphasizes the expectations for suppliers regarding the artifacts, audit records, and technical capabilities needed to validate the integrity of the devices supply chain.",
+    "M0945": "When available utilize hardware and software root-of-trust to verify the authenticity of a system. This may be achieved through cryptographic means, such as digital signatures or hashes, of critical software and firmware throughout the supply chain."
+   }
+  },
+  "T0863": {
+   "name": "User Execution",
+   "url": "https://attack.mitre.org/techniques/T0863",
+   "measures": {
+    "M0938": "Application control may be able to prevent the running of executables masquerading as other files.",
+    "M0921": "If a link is being visited by a user, block unknown or unused files in transit by default that should not be downloaded or by policy from suspicious sites as a best practice to prevent some vectors, such as .scr, .exe, .pif, .cpl, etc. Some download scanning devices can open and analyze compressed and encrypted formats, such as zip and rar that may be used to conceal malicious files.",
+    "M0917": "Use user training as a way to bring awareness to common phishing and spearphishing techniques and how to raise suspicion for potentially malicious events.",
+    "M0931": "If a link is being visited by a user, network intrusion prevention systems and systems designed to scan and remove malicious downloads can be used to block activity.",
+    "M0949": "Ensure anti-virus solution can detect malicious files that allow user execution (e.g., Microsoft Office Macros, program installers).",
+    "M0945": "Prevent the use of unsigned executables, such as installers and scripts."
+   }
+  },
+  "T0864": {
+   "name": "Transient Cyber Asset",
+   "url": "https://attack.mitre.org/techniques/T0864",
+   "measures": {
+    "M0941": "Consider implementing full disk encryption, especially if engineering workstations are transient assets that are more likely to be lost, stolen, or tampered with.",
+    "M0947": "Integrity checking of transient assets can include performing the validation of the booted operating system and programs using TPM-based technologies, such as Secure Boot and Trusted Boot. It can also include verifying filesystem changes, such as programs and configuration files stored on the system, executing processes, libraries, accounts, and open ports.",
+    "M0949": "Install anti-virus software on all workstation and transient assets that may have external access, such as to web, email, or remote file shares.",
+    "M0930": "Segment and control software movement between business and OT environments by way of one directional DMZs. Web access should be restricted from the OT environment. Engineering workstations, including transient cyber assets (TCAs) should have minimal connectivity to external networks, including Internet and email, further limit the extent to which these devices are dual-homed to multiple networks.",
+    "M0951": "Update software on control network assets when possible. If feasible, use modern operating systems and software to reduce exposure to known vulnerabilities."
+   }
+  },
+  "T0865": {
+   "name": "Spearphishing Attachment",
+   "url": "https://attack.mitre.org/techniques/T0865",
+   "measures": {
+    "M0917": "Users can be trained to identify social engineering techniques and spearphishing emails.",
+    "M0931": "Network intrusion prevention systems and systems designed to scan and remove malicious email attachments can be used to block activity.",
+    "M0949": "Deploy anti-virus on all systems that support external email.",
+    "M0921": "Consider restricting access to email within critical process environments. Additionally, downloads and attachments may be disabled if email is still necessary."
+   }
+  },
+  "T0866": {
+   "name": "Exploitation of Remote Services",
+   "url": "https://attack.mitre.org/techniques/T0866",
+   "measures": {
+    "M0916": "Regularly scan the internal network for available services to identify new and potentially vulnerable services.",
+    "M0942": "Ensure that unnecessary ports and services are closed to prevent risk of discovery and potential exploitation.",
+    "M0950": "Security applications that look for behavior used during exploitation such as Windows Defender Exploit Guard (WDEG) and the Enhanced Mitigation Experience Toolkit (EMET) can be used to mitigate some exploitation behavior. Control flow integrity checking is another way to potentially identify and stop a software exploit from occurring. Many of these protections depend on the architecture and target application binary for compatibility and may not work for all software or services targeted.",
+    "M0919": "Develop a robust cyber threat intelligence capability to determine what types and levels of threat may use software exploits and 0-days against a particular organization.",
+    "M0930": "Segment networks and systems appropriately to reduce access to critical system and services communications.",
+    "M0948": "Make it difficult for adversaries to advance their operation through exploitation of undiscovered or unpatched vulnerabilities by using sandboxing. Other types of virtualization and application microsegmentation may also mitigate the impact of some types of exploitation. Risks of additional exploits and weaknesses in these systems may still exist.",
+    "M0926": "Minimize permissions and access for service accounts to limit impact of exploitation.",
+    "M0951": "Update software regularly by employing patch management for internal enterprise endpoints and servers."
+   }
+  },
+  "T0867": {
+   "name": "Lateral Tool Transfer",
+   "url": "https://attack.mitre.org/techniques/T0867",
+   "measures": {
+    "M0931": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary malware or unusual data transfer over known tools and protocols like FTP can be used to mitigate activity at the network level. Signatures are often for unique indicators within protocols and may be based on the specific obfuscation technique used by a particular adversary or tool and will likely be different across various malware families and versions. Adversaries will likely change tool C2 signatures over time or construct protocols in such a way as to avoid detection by common defensive tools."
+   }
+  },
+  "T0868": {
+   "name": "Detect Operating Mode",
+   "url": "https://attack.mitre.org/techniques/T0868",
+   "measures": {
+    "M0813": "Authenticate connections from software and devices to prevent unauthorized systems from accessing protected management functions.",
+    "M0804": "All field controllers should require users to authenticate for all remote or local management sessions. The authentication mechanisms should also support Account Use Policies, Password Policies, and User Account Management.",
+    "M0937": "Perform inline allowlisting of automation protocol commands to prevent devices from sending unauthorized command or reporting messages. Allow/denylist techniques need to be designed with sufficient accuracy to prevent the unintended blocking of valid messages.",
+    "M0801": "Authenticate all access to field controllers before authorizing access to, or modification of, a device's state, logic, or programs. Centralized authentication techniques can help manage the large number of field controller accounts needed across the ICS.",
+    "M0802": "Protocols used for control functions should provide authenticity through MAC functions or digital signatures. If not, utilize bump-in-the-wire devices or VPNs to enforce communication authenticity between devices that are not capable of supporting this (e.g., legacy controllers, RTUs).",
+    "M0807": "Use host-based allowlists to prevent devices from accepting connections from unauthorized systems. For example, allowlists can be used to ensure devices can only connect with master stations or known management/engineering workstations.",
+    "M0800": "All field controllers should restrict the modification of programs to only certain users (e.g., engineers, field technician), preferably through implementing a role-based access mechanism.",
+    "M0930": "Segment operational network and systems to restrict access to critical system functions to predetermined management systems."
+   }
+  },
+  "T0869": {
+   "name": "Standard Application Layer Protocol",
+   "url": "https://attack.mitre.org/techniques/T0869",
+   "measures": {
+    "M0930": "Ensure proper network segmentation between higher level corporate resources and the control process environment.",
+    "M0931": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary malware can be used to mitigate activity at the network level.",
+    "M0807": "Network allowlists can be implemented through either host-based files or system host files to specify what external connections (e.g., IP address, MAC address, port, protocol) can be made from a device. Allowlist techniques that operate at the application layer (e.g., DNP3, Modbus, HTTP) are addressed in the Filter Network Traffic mitigation."
+   }
+  },
+  "T0869.001": {
+   "name": "Standard Application Layer Protocol: DNS",
+   "url": "https://attack.mitre.org/techniques/T0869/001",
+   "measures": {
+    "M0931": "Use network security controls to identify and, where operationally safe, block DNS tunneling, unauthorized resolver use, suspicious DoH/DoT destinations, and known malicious DNS infrastructure at controlled ICS egress points.",
+    "M0937": "Require ICS assets to use approved DNS resolvers and restrict direct DNS, DoT, and DoH to unauthorized external resolvers or services. Apply allowlists for documented vendor/cloud dependencies and monitor exceptions rather than assuming all encrypted DNS is malicious."
+   }
+  },
+  "T0869.002": {
+   "name": "Standard Application Layer Protocol: Publish/Subscribe Protocols",
+   "url": "https://attack.mitre.org/techniques/T0869/002",
+   "measures": {
+    "M0937": "Restrict MQTT, AMQP, DDS, and other publish/subscribe traffic to approved brokers, peers, ports, topics, namespaces, and security zones. Block unauthorized external broker access while preserving documented IIoT/OT messaging paths.",
+    "M0931": "Use protocol-aware network controls to detect and, where operationally safe, prevent connections to unapproved brokers or malicious infrastructure and misuse of publish/subscribe protocol features for command-and-control."
+   }
+  },
+  "T0871": {
+   "name": "Execution through API",
+   "url": "https://attack.mitre.org/techniques/T0871",
+   "measures": {
+    "M0938": "Minimize the exposure of API calls that allow the execution of code.",
+    "M0800": "All APIs used to perform execution, especially those hosted on embedded controllers (e.g., PLCs), should provide adequate authorization enforcement of user access. Minimize user's access to only required API calls.",
+    "M0804": "All APIs on remote systems or local processes should require the authentication of users before executing any code or system changes.",
+    "M0801": "Access Management technologies can be used to enforce authorization policies and decisions, especially when existing field devices do not provide capabilities to support user identification and authentication. These technologies typically utilize an in-line network device or gateway system to prevent access to unauthenticated users, while also integrating with an authentication service to first verify user credentials."
+   }
+  },
+  "T0872": {
+   "name": "Indicator Removal on Host",
+   "url": "https://attack.mitre.org/techniques/T0872",
+   "measures": {
+    "M0922": "Protect files stored locally with proper permissions to limit opportunities for adversaries to remove indicators of their activity on the system."
+   }
+  },
+  "T0873": {
+   "name": "Project File Infection",
+   "url": "https://attack.mitre.org/techniques/T0873",
+   "measures": {
+    "M0922": "Ensure permissions restrict project file access to only engineer and technician user groups and accounts.",
+    "M0941": "When at rest, project files should be encrypted to prevent unauthorized changes.",
+    "M0947": "Review the integrity of project files to verify they have not been modified by adversary behavior. Verify a cryptographic hash for the file with a known trusted version, or look for other indicators of modification (e.g., timestamps).",
+    "M0945": "Allow for code signing of any project files stored at rest to prevent unauthorized tampering. Ensure the signing keys are not easily accessible on the same system."
+   }
+  },
+  "T0873.001": {
+   "name": "Project File Infection: Siemens Project File Format",
+   "url": "https://attack.mitre.org/techniques/T0873/001",
+   "measures": {
+    "M0945": "Allow for code signing of any project files stored at rest to prevent unauthorized tampering. Ensure the signing keys are not easily accessible on the same system.",
+    "M0941": "When at rest, project files should be encrypted to prevent unauthorized changes.",
+    "M0947": "Review the integrity of project files to verify they have not been modified by adversary behavior. Verify a cryptographic hash for the file with a known trusted version, or look for other indicators of modification (e.g., timestamps).",
+    "M0922": "Ensure permissions restrict project file access to only engineer and technician user groups and accounts."
+   }
+  },
+  "T0874": {
+   "name": "Hooking",
+   "url": "https://attack.mitre.org/techniques/T0874",
+   "measures": {
+    "M0944": "Restrict the use of untrusted or unknown libraries, such as remote or unknown DLLs.",
+    "M0947": "Perform audits or scans of systems, permissions, insecure software, insecure configurations, etc. to identify potential weaknesses. Perform periodic integrity checks of the device to validate the correctness of the firmware, software, programs, and configurations. Integrity checks, which typically include cryptographic hashes or digital signatures, should be compared to those obtained at known valid states, especially after events like device reboots, program downloads, or program restarts."
+   }
+  },
+  "T0877": {
+   "name": "I/O Image",
+   "url": "https://attack.mitre.org/techniques/T0877",
+   "measures": {}
+  },
+  "T0878": {
+   "name": "Alarm Suppression",
+   "url": "https://attack.mitre.org/techniques/T0878",
+   "measures": {
+    "M0814": "Unauthorized connections can be prevented by statically defining the hosts and ports used for automation protocol connections.",
+    "M0807": "Utilize network allowlists to restrict unnecessary connections to network devices (e.g., comm servers, serial to ethernet converters) and services, especially in cases when devices have limits on the number of simultaneous sessions they support.",
+    "M0930": "Segment operational assets and their management devices based on their functional role within the process. Enabling more strict isolation to more critical control and operational information within the control environment.",
+    "M0810": "Provide an alternative method for alarms to be reported in the event of a communication failure."
+   }
+  },
+  "T0879": {
+   "name": "Damage to Property",
+   "url": "https://attack.mitre.org/techniques/T0879",
+   "measures": {
+    "M0807": "Use host-based allowlists to prevent devices from accepting connections from unauthorized systems. For example, allowlists can be used to ensure devices can only connect with master stations or known management/engineering workstations.",
+    "M0812": "Ensure that all SIS are segmented from operational networks to prevent them from being targeted by additional adversarial behavior.",
+    "M0805": "Protection devices should have minimal digital components to prevent exposure to related adversarial techniques. Examples include interlocks, rupture disks, release valves, etc."
+   }
+  },
+  "T0880": {
+   "name": "Loss of Safety",
+   "url": "https://attack.mitre.org/techniques/T0880",
+   "measures": {
+    "M0812": "Ensure that all SIS are segmented from operational networks to prevent them from being targeted by additional adversarial behavior.",
+    "M0805": "Protection devices should have minimal digital components to prevent exposure to related adversarial techniques. Examples include interlocks, rupture disks, release valves, etc."
+   }
+  },
+  "T0881": {
+   "name": "Service Stop",
+   "url": "https://attack.mitre.org/techniques/T0881",
+   "measures": {
+    "M0918": "Limit privileges of user accounts and groups so that only authorized administrators can change service states and configurations.",
+    "M0924": "Ensure proper registry permissions are in place to inhibit adversaries from disabling or interfering with critical services.",
+    "M0922": "Ensure proper process and file permissions are in place to inhibit adversaries from disabling or interfering with critical services.",
+    "M0930": "Segment operational network and systems to restrict access to critical system functions to predetermined management systems."
+   }
+  },
+  "T0882": {
+   "name": "Theft of Operational Information",
+   "url": "https://attack.mitre.org/techniques/T0882",
+   "measures": {
+    "M0922": "Protect files stored locally with proper permissions to limit opportunities for adversaries to interact and collect information from databases.",
+    "M0809": "Example mitigations could include minimizing its distribution/storage or obfuscating the information (e.g., facility coverterms, codenames). In many cases this information may be necessary to support critical engineering, maintenance, or operational functions, therefore, it may not be feasible to implement.",
+    "M0803": "Apply DLP to protect the confidentiality of information related to operational processes, facility locations, device configurations, programs, or databases that may have information that can be used to infer organizational trade-secrets, recipes, and other intellectual property (IP).",
+    "M0941": "Encrypt any operational data with strong confidentiality requirements, including organizational trade-secrets, recipes, and other intellectual property (IP)."
+   }
+  },
+  "T0883": {
+   "name": "Internet Accessible Device",
+   "url": "https://attack.mitre.org/techniques/T0883",
+   "measures": {
+    "M0930": "Deny direct remote access to internal systems through the use of network proxies, gateways, and firewalls. Steps should be taken to periodically inventory internet accessible devices to determine if it differs from the expected."
+   }
+  },
+  "T0884": {
+   "name": "Connection Proxy",
+   "url": "https://attack.mitre.org/techniques/T0884",
+   "measures": {
+    "M0920": "If it is possible to inspect HTTPS traffic, the captures can be analyzed for connections that appear to be domain fronting.",
+    "M0931": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary malware can be used to mitigate activity at the network level. Signatures are often for unique indicators within protocols and may be based on the specific C2 protocol used by a particular adversary or tool and will likely be different across various malware families and versions. Adversaries will likely change tool C2 signatures over time or construct protocols in such a way as to avoid detection by common defensive tools.",
+    "M0937": "Traffic to known anonymity networks and C2 infrastructure can be blocked through the use of network allow and block lists. It should be noted that this kind of blocking may be circumvented by other techniques likeDomain Fronting.",
+    "M0807": "Network allowlists can be implemented through either host-based files or system host files to specify what external connections (e.g., IP address, MAC address, port, protocol) can be made from a device. Allowlist techniques that operate at the application layer (e.g., DNP3, Modbus, HTTP) are addressed in the Filter Network Traffic mitigation."
+   }
+  },
+  "T0885": {
+   "name": "Commonly Used Port",
+   "url": "https://attack.mitre.org/techniques/T0885",
+   "measures": {
+    "M0804": "All field controllers should require users to authenticate for all remote or local management sessions. The authentication mechanisms should also support Account Use Policies, Password Policies, and User Account Management.",
+    "M0931": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary malware can be used to mitigate activity at the network level. Signatures are often for unique indicators within protocols and may be based on the specific protocol used by a particular adversary or tool and will likely be different across various malware families and versions. Adversaries will likely change tool C2 signatures over time or construct protocols in such a way as to avoid detection by common defensive tools.",
+    "M0930": "Configure internal and external firewalls to block traffic using common ports that associate to network protocols that may be unnecessary for that particular network segment.",
+    "M0942": "Ensure that unnecessary ports and services are closed to prevent risk of discovery and potential exploitation."
+   }
+  },
+  "T0886": {
+   "name": "Remote Services",
+   "url": "https://attack.mitre.org/techniques/T0886",
+   "measures": {
+    "M0813": "All communication sessions to remote services should be authenticated to prevent unauthorized access.",
+    "M0800": "Provide privileges corresponding to the restriction of a GUI session to control system operations (examples include HMI read-only vs. read-write modes). Ensure local users, such as operators and engineers, are giving prioritization over remote sessions and have the authority to regain control over a remote session if needed. Prevent remote access sessions (e.g., RDP, VNC) from taking over local sessions, especially those used for ICS control, especially HMIs.",
+    "M0930": "Segment and control software movement between business and OT environments by way of one directional DMZs. Web access should be restricted from the OT environment. Engineering workstations, including transient cyber assets (TCAs) should have minimal connectivity to external networks, including Internet and email, further limit the extent to which these devices are dual-homed to multiple networks.",
+    "M0927": "Enforce strong password requirements to prevent password brute force methods for lateral movement.",
+    "M0804": "All remote services should require strong authentication before providing user access.",
+    "M0807": "Network allowlists can be implemented through either host-based files or system host files to specify what external connections (e.g., IP address, MAC address, port, protocol) can be made from a device.",
+    "M0918": "Limit the accounts that may use remote services. Limit the permissions for accounts that are at higher risk of compromise; for example, configure SSH so users can only run specific programs.",
+    "M0801": "Access Management technologies can help enforce authentication on critical remote service, examples include, but are not limited to, device management services (e.g., telnet, SSH), data access servers (e.g., HTTP, Historians), and HMI sessions (e.g., RDP, VNC).",
+    "M0937": "Filter application-layer protocol messages for remote services to block any unauthorized activity."
+   }
+  },
+  "T0887": {
+   "name": "Wireless Sniffing",
+   "url": "https://attack.mitre.org/techniques/T0887",
+   "measures": {
+    "M0806": "Reduce the range of RF communications to their intended operating range when possible. Propagation reduction methods may include (i) reducing transmission power on wireless signals, (ii) adjusting antenna gain to prevent extensions beyond organizational boundaries, and (iii) employing RF shielding techniques to block excessive signal propagation.",
+    "M0808": "Utilize strong cryptographic techniques and protocols to prevent eavesdropping on network communications."
+   }
+  },
+  "T0888": {
+   "name": "Remote System Information Discovery",
+   "url": "https://attack.mitre.org/techniques/T0888",
+   "measures": {
+    "M0814": "ICS environments typically have more statically defined devices, therefore minimize the use of both IT discovery protocols (e.g., DHCP, LLDP) and discovery functions in automation protocols. Examples of automation protocols with discovery capabilities include OPC UA Device Discovery, BACnet, and Ethernet/IP."
+   }
+  },
+  "T0889": {
+   "name": "Modify Program",
+   "url": "https://attack.mitre.org/techniques/T0889",
+   "measures": {
+    "M0947": "Provide the ability to verify the integrity of control logic or programs loaded on a controller. While techniques like CRCs and checksums are commonly used, they are not cryptographically strong and can be vulnerable to collisions. Preferably cryptographic hash functions (e.g., SHA-2, SHA-3) should be used.",
+    "M0945": "Utilize code signatures to verify the integrity and authenticity of programs installed on safety or control assets.",
+    "M0800": "All field controllers should restrict the modification of programs to only certain users (e.g., engineers, field technician), preferably through implementing a role-based access mechanism.",
+    "M0804": "All field controllers should require users to authenticate for all remote or local management sessions. The authentication mechanisms should also support Account Use Policies, Password Policies, and User Account Management."
+   }
+  },
+  "T0890": {
+   "name": "Exploitation for Privilege Escalation",
+   "url": "https://attack.mitre.org/techniques/T0890",
+   "measures": {
+    "M0950": "Security applications that look for behavior used during exploitation such as Windows Defender Exploit Guard (WDEG) and the Enhanced Mitigation Experience Toolkit (EMET) can be used to mitigate some exploitation behavior. Control flow integrity checking is another way to potentially identify and stop a software exploit from occurring. Many of these protections depend on the architecture and target application binary for compatibility and may not work for all software or services targeted.",
+    "M0948": "Make it difficult for adversaries to advance their operation through exploitation of undiscovered or unpatched vulnerabilities by using sandboxing. Other types of virtualization and application microsegmentation may also mitigate the impact of some types of exploitation. Risks of additional exploits and weaknesses in these systems may still exist.",
+    "M0951": "Update software regularly by employing patch management for internal enterprise endpoints and servers.",
+    "M0919": "Develop a robust cyber threat intelligence capability to determine what types and levels of threat may use software exploits and 0-days against a particular organization."
+   }
+  },
+  "T0892": {
+   "name": "Change Credential",
+   "url": "https://attack.mitre.org/techniques/T0892",
+   "measures": {
+    "M0927": "Applications and appliances that utilize default username and password should be changed immediately after the installation, and before deployment to a production environment.",
+    "M0953": "Take and store data backups from end user systems and critical servers. Ensure backup and storage systems are hardened and kept separate from the corporate network to prevent compromise. Maintain and exercise incident response plans, including the management of gold-copy back-up images and configurations for key systems to enable quick recovery and response from adversarial activities that impact control, view, or availability.",
+    "M0811": "Retain cold-standby or replacement hardware of similar models to ensure continued operations of critical functions if the primary system is compromised or unavailable."
+   }
+  },
+  "T0893": {
+   "name": "Data from Local System",
+   "url": "https://attack.mitre.org/techniques/T0893",
+   "measures": {
+    "M0941": "Information which is sensitive to the operation and architecture of the process environment may be encrypted to ensure confidentiality and restrict access to only those who need to know.",
+    "M0803": "Data loss prevention can restrict access to sensitive data and detect sensitive data that is unencrypted.",
+    "M0922": "Protect files stored locally with proper permissions to limit opportunities for adversaries to interact and collect information from the local system.",
+    "M0917": "Develop and publish policies that define acceptable information to be stored on local systems."
+   }
+  },
+  "T0894": {
+   "name": "System Binary Proxy Execution",
+   "url": "https://attack.mitre.org/techniques/T0894",
+   "measures": {
+    "M0938": "Disallow the execution of applications/programs which are not required for normal system functions, including any specific command-line arguments which may allow the execution of proxy commands or application binaries."
+   }
+  },
+  "T0895": {
+   "name": "Autorun Image",
+   "url": "https://attack.mitre.org/techniques/T0895",
+   "measures": {
+    "M0928": "Configure operating systems to disable the autorun of any specific file types or drives."
+   }
+  },
+  "T1691": {
+   "name": "Block Operational Technology Message",
+   "url": "https://attack.mitre.org/techniques/T1691",
+   "measures": {
+    "M0810": "Provide an alternative method for sending critical commands message to outstations, this could include using radio/cell communication to send messages to a field technician that physically performs the control function.",
+    "M0814": "Unauthorized connections can be prevented by statically defining the hosts and ports used for automation protocol connections.",
+    "M0807": "Utilize network allowlists to restrict unnecessary connections to network devices (e.g., comm servers, serial to ethernet converters) and services, especially in cases when devices have limits on the number of simultaneous sessions they support."
+   }
+  },
+  "T1691.001": {
+   "name": "Block Operational Technology Message: Command Message",
+   "url": "https://attack.mitre.org/techniques/T1691/001",
+   "measures": {
+    "M0810": "Provide an alternative method for sending critical command messages to outstations, this could include using radio/cell communication to send messages to a field technician that physically performs the control function.",
+    "M0807": "Utilize network allowlists to restrict unnecessary connections to network devices (e.g., comm servers, serial to ethernet converters) and services, especially in cases when devices have limits on the number of simultaneous sessions they support.",
+    "M0814": "Unauthorized connections can be prevented by statically defining the hosts and ports used for automation protocol connections."
+   }
+  },
+  "T1691.002": {
+   "name": "Block Operational Technology Message: Reporting Message",
+   "url": "https://attack.mitre.org/techniques/T1691/002",
+   "measures": {
+    "M0810": "Provide an alternative method for sending critical report messages to operators, this could include using radio/cell communication to obtain messages from field technicians that can locally obtain telemetry and status data.",
+    "M0807": "Utilize network allowlists to restrict unnecessary connections to network devices (e.g., comm servers, serial to ethernet converters) and services, especially in cases when devices have limits on the number of simultaneous sessions they support.",
+    "M0814": "Unauthorized connections can be prevented by statically defining the hosts and ports used for automation protocol connections."
+   }
+  },
+  "T1692": {
+   "name": "Unauthorized Message",
+   "url": "https://attack.mitre.org/techniques/T1692",
+   "measures": {
+    "M0813": "Devices should authenticate all messages between master and outstation assets.",
+    "M0807": "Use host-based allowlists to prevent devices from accepting connections from unauthorized systems. For example, allowlists can be used to ensure devices can only connect with master stations or known management/engineering workstations.",
+    "M0930": "Segment operational assets and their management devices based on their functional role within the process. Enabling more strict isolation to more critical control and operational information within the control environment.",
+    "M0802": "Protocols used for control functions should provide authenticity through MAC functions or digital signatures. If not, utilize bump-in-the-wire devices or VPNs to enforce communication authenticity between devices that are not capable of supporting this (e.g., legacy controllers, RTUs).",
+    "M0937": "Perform inline allowlisting of automation protocol commands to prevent devices from sending unauthorized command or reporting messages. Allow/denylist techniques need to be designed with sufficient accuracy to prevent the unintended blocking of valid messages."
+   }
+  },
+  "T1692.001": {
+   "name": "Unauthorized Message: Command Message",
+   "url": "https://attack.mitre.org/techniques/T1692/001",
+   "measures": {
+    "M0802": "Protocols used for control functions should provide authenticity through MAC functions or digital signatures. If not, utilize bump-in-the-wire devices or VPNs to enforce communication authenticity between devices that are not capable of supporting this (e.g., legacy controllers, RTUs).",
+    "M0818": "Devices and programs that receive command messages from remote systems (e.g., control servers) should verify those commands before taking any actions on them.",
+    "M0937": "Perform inline allowlisting of automation protocol commands to prevent devices from sending unauthorized command or reporting messages. Allow/denylist techniques need to be designed with sufficient accuracy to prevent the unintended blocking of valid messages.",
+    "M0813": "Devices should authenticate all messages between master and outstation assets.",
+    "M0807": "Use host-based allowlists to prevent devices from accepting connections from unauthorized systems. For example, allowlists can be used to ensure devices can only connect with master stations or known management/engineering workstations.",
+    "M0930": "Segment operational assets and their management devices based on their functional role within the process. Enabling more strict isolation to more critical control and operational information within the control environment."
+   }
+  },
+  "T1692.002": {
+   "name": "Unauthorized Message: Reporting Message",
+   "url": "https://attack.mitre.org/techniques/T1692/002",
+   "measures": {
+    "M0807": "Use host-based allowlists to prevent devices from accepting connections from unauthorized systems. For example, allowlists can be used to ensure devices can only connect with master stations or known management/engineering workstations.",
+    "M0930": "Segment operational assets and their management devices based on their functional role within the process. Enabling more strict isolation to more critical control and operational information within the control environment.",
+    "M0937": "Perform inline allowlisting of automation protocol commands to prevent devices from sending unauthorized command or reporting messages. Allow/denylist techniques need to be designed with sufficient accuracy to prevent the unintended blocking of valid reporting messages.",
+    "M0813": "Devices should authenticate all messages between master and outstation assets.",
+    "M0802": "Protocols used for control functions should provide authenticity through MAC functions or digital signatures. If not, utilize bump-in-the-wire devices or VPNs to enforce communication authenticity between devices that are not capable of supporting this (e.g., legacy controllers, RTUs)."
+   }
+  },
+  "T1693": {
+   "name": "Modify Firmware",
+   "url": "https://attack.mitre.org/techniques/T1693",
+   "measures": {
+    "M0802": "Protocols used for device management should authenticate all network messages to prevent unauthorized system changes.",
+    "M0930": "Segment operational network and systems to restrict access to critical system functions to predetermined management systems.",
+    "M0945": "Devices should verify that firmware has been properly signed by the vendor before allowing installation.",
+    "M0807": "Use host-based allowlists to prevent devices from accepting connections from unauthorized systems. For example, allowlists can be used to ensure devices can only connect with master stations or known management/engineering workstations.",
+    "M0808": "The encryption of firmware should be considered to prevent adversaries from identifying possible vulnerabilities within the firmware.",
+    "M0947": "Perform integrity checks of firmware before uploading it on a device. Utilize cryptographic hashes to verify the firmware has not been tampered with by comparing it to a trusted hash of the firmware. This could be from trusted data sources (e.g., vendor site) or through a third-party verification service.",
+    "M0804": "Devices that allow remote management of firmware should require authentication before allowing any changes. The authentication mechanisms should also support Account Use Policies, Password Policies, and User Account Management.",
+    "M0813": "Authenticate connections from software and devices to prevent unauthorized systems from accessing protected management functions.",
+    "M0946": "Check the integrity of the existing BIOS or EFI to determine if it is vulnerable to modification. Use Trusted Platform Module technology. Move system's root of trust to hardware to prevent tampering with the SPI flash memory. Technologies such as Intel Boot Guard can assist with this.",
+    "M0941": "The encryption of firmware should be considered to prevent adversaries from identifying possible vulnerabilities within the firmware.",
+    "M0801": "All devices or systems changes, including all administrative functions, should require authentication. Consider using access management technologies to enforce authorization on all management interface access attempts, especially when the device does not inherently provide strong authentication and authorization functions.",
+    "M0937": "Filter for protocols and payloads associated with firmware activation or updating activity."
+   }
+  },
+  "T1693.001": {
+   "name": "Modify Firmware: System Firmware",
+   "url": "https://attack.mitre.org/techniques/T1693/001",
+   "measures": {
+    "M0804": "Devices that allow remote management of firmware should require authentication before allowing any changes. The authentication mechanisms should also support Account Use Policies, Password Policies, and User Account Management.",
+    "M0808": "The encryption of firmware should be considered to prevent adversaries from identifying possible vulnerabilities within the firmware.",
+    "M0947": "Perform integrity checks of firmware before uploading it on a device. Utilize cryptographic hashes to verify the firmware has not been tampered with by comparing it to a trusted hash of the firmware. This could be from trusted data sources (e.g., vendor site) or through a third-party verification service.",
+    "M0813": "Authenticate connections from software and devices to prevent unauthorized systems from accessing protected management functions.",
+    "M0937": "Filter for protocols and payloads associated with firmware activation or updating activity.",
+    "M0941": "The encryption of firmware should be considered to prevent adversaries from identifying possible vulnerabilities within the firmware.",
+    "M0801": "All devices or systems changes, including all administrative functions, should require authentication. Consider using access management technologies to enforce authorization on all management interface access attempts, especially when the device does not inherently provide strong authentication and authorization functions.",
+    "M0802": "Protocols used for device management should authenticate all network messages to prevent unauthorized system changes.",
+    "M0930": "Segment operational network and systems to restrict access to critical system functions to predetermined management systems.",
+    "M0807": "Use host-based allowlists to prevent devices from accepting connections from unauthorized systems. For example, allowlists can be used to ensure devices can only connect with master stations or known management/engineering workstations.",
+    "M0946": "Check the integrity of the existing BIOS or EFI to determine if it is vulnerable to modification. Use Trusted Platform Module technology. Move system's root of trust to hardware to prevent tampering with the SPI flash memory. Technologies such as Intel Boot Guard can assist with this.",
+    "M0951": "Patch the BIOS and EFI as necessary.",
+    "M0945": "Devices should verify that firmware has been properly signed by the vendor before allowing installation."
+   }
+  },
+  "T1693.002": {
+   "name": "Modify Firmware: Module Firmware",
+   "url": "https://attack.mitre.org/techniques/T1693/002",
+   "measures": {
+    "M0937": "Filter for protocols and payloads associated with firmware activation or updating activity.",
+    "M0807": "Use host-based allowlists to prevent devices from accepting connections from unauthorized systems. For example, allowlists can be used to ensure devices can only connect with master stations or known management/engineering workstations.",
+    "M0930": "Segment operational network and systems to restrict access to critical system functions to predetermined management systems.",
+    "M0946": "Check the integrity of the existing BIOS or EFI to determine if it is vulnerable to modification. Use Trusted Platform Module technology. Move system's root of trust to hardware to prevent tampering with the SPI flash memory. Technologies such as Intel Boot Guard can assist with this.",
+    "M0945": "Devices should verify that firmware has been properly signed by the vendor before allowing installation.",
+    "M0808": "The encryption of firmware should be considered to prevent adversaries from identifying possible vulnerabilities within the firmware.",
+    "M0801": "All devices or systems changes, including all administrative functions, should require authentication. Consider using access management technologies to enforce authorization on all management interface access attempts, especially when the device does not inherently provide strong authentication and authorization functions.",
+    "M0802": "Protocols used for device management should authenticate all network messages to prevent unauthorized system changes.",
+    "M0947": "Perform integrity checks of firmware before uploading it on a device. Utilize cryptographic hashes to verify the firmware has not been tampered with by comparing it to a trusted hash of the firmware. This could be from trusted data sources (e.g., vendor site) or through a third-party verification service.",
+    "M0941": "The encryption of firmware should be considered to prevent adversaries from identifying possible vulnerabilities within the firmware.",
+    "M0804": "Devices that allow remote management of firmware should require authentication before allowing any changes. The authentication mechanisms should also support Account Use Policies, Password Policies, and User Account Management.",
+    "M0813": "Authenticate connections from software and devices to prevent unauthorized systems from accessing protected management functions."
+   }
+  },
+  "T1694": {
+   "name": "Insecure Credentials",
+   "url": "https://attack.mitre.org/techniques/T1694",
+   "measures": {
+    "M0801": "Ensure embedded controls and network devices are protected through access management, as these devices often have insecure credentials which could be used to gain unauthorized access."
+   }
+  },
+  "T1694.001": {
+   "name": "Insecure Credentials: Default Credentials",
+   "url": "https://attack.mitre.org/techniques/T1694/001",
+   "measures": {
+    "M0927": "Review vendor documents and security alerts for potentially unknown or overlooked default credentials within existing devices.",
+    "M0801": "Ensure embedded controls and network devices are protected through access management, as these devices often have unknown default accounts which could be used to gain unauthorized access."
+   }
+  },
+  "T1694.002": {
+   "name": "Insecure Credentials: Hardcoded Credentials",
+   "url": "https://attack.mitre.org/techniques/T1694/002",
+   "measures": {
+    "M0801": "Ensure embedded controls and network devices are protected through access management, as these devices often have unknown hardcoded accounts which could be used to gain unauthorized access."
+   }
+  },
+  "T1695": {
+   "name": "Block Communications",
+   "url": "https://attack.mitre.org/techniques/T1695",
+   "measures": {
+    "M0810": "Ensure systems and devices have an alternative method for communicating in the event that communication channels become unavailable.",
+    "M0930": "Segment operational networks to isolate critical systems and devices that do not require broad network access.",
+    "M0807": "Implement network allowlists to minimize network access to only authorized hosts."
+   }
+  },
+  "T1695.001": {
+   "name": "Block Communications: Serial COM",
+   "url": "https://attack.mitre.org/techniques/T1695/001",
+   "measures": {
+    "M0810": "Ensure devices have an alternative method for communicating in the event that a valid COM port is unavailable.",
+    "M0930": "Restrict unauthorized devices from accessing serial comm ports.",
+    "M0807": "Implement network allowlists to minimize serial comm port access to only authorized hosts, such as comm servers and RTUs."
+   }
+  },
+  "T1695.002": {
+   "name": "Block Communications: Ethernet",
+   "url": "https://attack.mitre.org/techniques/T1695/002",
+   "measures": {
+    "M0930": "Segment operational networks to isolate critical systems and devices that do not require broad network access.",
+    "M0810": "Ensure systems and devices have an alternative method for communicating in the event that Ethernet communication channels become unavailable.",
+    "M0807": "Implement network allowlists to minimize network access to only authorized hosts."
+   }
+  },
+  "T1695.003": {
+   "name": "Block Communications: Wi-Fi",
+   "url": "https://attack.mitre.org/techniques/T1695/003",
+   "measures": {
+    "M0807": "Implement network allowlists to minimize network access to only authorized hosts.",
+    "M0930": "Segment operational networks to isolate critical systems and devices that do not require broad network access.",
+    "M0810": "Ensure systems and devices have an alternative method for communicating in the event that Wi-Fi communication channels become unavailable."
+   }
+  },
+  "T1701": {
+   "name": "Command and Scripting Interpreter",
+   "url": "https://attack.mitre.org/techniques/T1701",
+   "measures": {
+    "M0938": "Execution prevention may block malicious software from accessing protected resources through the command-line interface.",
+    "M0948": "Consider the use of application isolation and sandboxing to restrict specific operating system interactions such as access through user accounts, services, system calls, registry, and network access. This may be even more useful in cases where the source of the executed script is unknown.",
+    "M0942": "Consider removing or restricting features that are unnecessary to an asset's intended function within the control environment."
+   }
+  },
+  "T1701.001": {
+   "name": "Command and Scripting Interpreter: PowerShell",
+   "url": "https://attack.mitre.org/techniques/T1701/001",
+   "measures": {
+    "M0945": "Require signed PowerShell scripts where operationally feasible and restrict execution of unsigned or untrusted scripts on ICS Windows assets. Maintain explicit exceptions for validated vendor and engineering automation.",
+    "M0926": "Restrict privileged PowerShell use to authorized engineering and administrative accounts and controlled access paths. Separate routine operator activity from privileged maintenance and engineering functions.",
+    "M0950": "Use supported exploit-protection controls on Windows-based ICS overlap assets to reduce execution paths commonly used to launch or inject PowerShell-driven payloads. Validate compatibility with HMI, historian, engineering, and vendor applications before enforcement.",
+    "M0938": "Use application control/allowlisting to restrict PowerShell hosts, script paths, interpreters, and child-process behavior to approved engineering and operational workflows. Prefer explicit allowlists over broad blocking on production OT systems.",
+    "M0942": "Where PowerShell is not required for the documented function of an ICS asset, disable or remove access to it. Do not apply this control to systems where vendor support, engineering workflows, backup, patching, or approved automation depend on PowerShell."
+   }
+  },
+  "T1701.002": {
+   "name": "Command and Scripting Interpreter: Windows Command Shell",
+   "url": "https://attack.mitre.org/techniques/T1701/002",
+   "measures": {
+    "M0938": "Restrict cmd.exe, batch files, and command-shell child processes to approved binaries, paths, parent processes, accounts, and maintenance workflows on Windows-based ICS assets. Preserve documented vendor and engineering dependencies."
+   }
+  },
+  "T1701.003": {
+   "name": "Command and Scripting Interpreter: Unix Shell",
+   "url": "https://attack.mitre.org/techniques/T1701/003",
+   "measures": {
+    "M0938": "Restrict interactive and scripted shell execution on Linux, network, and embedded ICS assets to approved accounts, management paths, commands, and vendor workflows. Where full application control is unavailable, constrain SSH/Telnet access and privileged shell use to dedicated administration paths."
+   }
+  },
+  "T1701.004": {
+   "name": "Command and Scripting Interpreter: Visual Basic",
+   "url": "https://attack.mitre.org/techniques/T1701/004",
+   "measures": {
+    "M0938": "Use application control and macro/script restrictions to prevent unapproved VBS/VBA/VBScript execution, while explicitly allowlisting required vendor macros and engineering automation.",
+    "M0949": "Apply exploit-protection controls to Windows applications capable of invoking VBA/VBScript, particularly Office and legacy applications present on ICS overlap assets, after compatibility testing.",
+    "M0950": "Harden applications that can host or launch VB/VBA/VBScript content and reduce exposed script-host execution paths where operationally feasible.",
+    "M0942": "Disable Windows Script Host, Office macro capability, or other VB execution surfaces only on ICS assets where they are not required by validated vendor or engineering workflows.",
+    "M0921": "Limit retrieval and execution of untrusted web or document-based active content on ICS workstations and jump hosts, especially where those systems can reach control assets."
+   }
+  },
+  "T1701.005": {
+   "name": "Command and Scripting Interpreter: Python",
+   "url": "https://attack.mitre.org/techniques/T1701/005",
+   "measures": {
+    "M0947": "Inventory and audit Python interpreters, packages, virtual environments, execution paths, and ICS protocol libraries on assets where Python is authorized. Alert on new interpreters or packages outside approved engineering baselines.",
+    "M0950": "Apply exploit-protection controls to Python-capable Windows/Linux ICS overlap assets where supported, particularly when Python is embedded in engineering or vendor applications.",
+    "M0938": "Restrict Python execution to approved interpreters, scripts, libraries, accounts, and paths. On engineering systems where Python is required, use positive allowlisting rather than disabling the interpreter.",
+    "M1061": "Prevent unauthorized installation of Python interpreters and packages on ICS assets."
+   }
+  },
+  "T1701.006": {
+   "name": "Command and Scripting Interpreter: JavaScript",
+   "url": "https://attack.mitre.org/techniques/T1701/006",
+   "measures": {
+    "M0942": "Disable or remove JavaScript/JScript execution surfaces that are not required for the documented role of an ICS asset, while preserving validated HMI, vendor, and engineering dependencies.",
+    "M0921": "Restrict untrusted web content and active scripting on ICS workstations, jump hosts, and other overlap assets, especially where browser access is not required for operations.",
+    "M0938": "Use application control to restrict wscript.exe, cscript.exe, mshta.exe, Node.js, and other JavaScript runtimes to approved paths, parent processes, scripts, and users.",
+    "M0950": "Harden browsers, HTML applications, and Windows scripting hosts that can execute JavaScript/JScript on ICS overlap assets."
+   }
+  }
+ },
+ "measures": {
+  "M0800": {
+   "name": "Authorization Enforcement",
+   "url": "https://attack.mitre.org/mitigations/M0800",
+   "description": "The device or system should restrict read, manipulate, or execute privileges to only authenticated users who require access based on approved security policies. Role-based Access Control (RBAC) schemes can help reduce the overhead of assigning permissions to the large number of devices within an ICS. For example, IEC 62351 provides examples of roles used to support common system operations within the electric power sector, while IEEE 1686 defines standard permissions for users of IEDs.",
+   "controls": [
+    "IEC 62443-3-3:2013 - SR 2.1",
+    "IEC 62443-4-2:2019 - CR 2.1",
+    "NIST SP 800-53 Rev. 5 - AC-3"
+   ]
+  },
+  "M0801": {
+   "name": "Access Management",
+   "url": "https://attack.mitre.org/mitigations/M0801",
+   "description": "Access Management technologies can be used to enforce authorization polices and decisions, especially when existing field devices do not provide sufficient capabilities to support user identification and authentication. These technologies typically utilize an in-line network device or gateway system to prevent access to unauthenticated users, while also integrating with an authentication service to first verify user credentials.",
+   "controls": [
+    "IEC 62443-3-3:2013 - SR 2.1",
+    "IEC 62443-4-2:2019 - CR 2.1",
+    "NIST SP 800-53 Rev. 5 - AC-3"
+   ]
+  },
+  "M0802": {
+   "name": "Communication Authenticity",
+   "url": "https://attack.mitre.org/mitigations/M0802",
+   "description": "When communicating over an untrusted network, utilize secure network protocols that both authenticate the message sender and can verify its integrity. This can be done either through message authentication codes (MACs) or digital signatures, to detect spoofed network messages and unauthorized connections.",
+   "controls": [
+    "IEC 62443-3-3:2013 - SR 3.1",
+    "IEC 62443-4-2:2019 - CR 3.1",
+    "NIST SP 800-53 Rev. 5 - SC-8; SC-23"
+   ]
+  },
+  "M0803": {
+   "name": "Data Loss Prevention",
+   "url": "https://attack.mitre.org/mitigations/M0803",
+   "description": "Data Loss Prevention (DLP) technologies can be used to help identify adversarial attempts to exfiltrate operational information, such as engineering plans, trade secrets, recipes, intellectual property, or process telemetry. DLP functionality may be built into other security products such as firewalls or standalone suites running on the network and host-based agents. DLP may be configured to prevent the transfer of information through corporate resources such as email, web, and physical media such as USB for host-based solutions.",
+   "controls": [
+    "IEC 62443-3-3:2013 - SR 4.1",
+    "IEC 62443-4-2:2019 - CR 4.1"
+   ]
+  },
+  "M0804": {
+   "name": "Human User Authentication",
+   "url": "https://attack.mitre.org/mitigations/M0804",
+   "description": "Require user authentication before allowing access to data or accepting commands to a device. While strong multi-factor authentication is preferable, it is not always feasible within ICS environments. Performing strong user authentication also requires additional security controls and processes which are often the target of related adversarial techniques (e.g., Valid Accounts, Default Credentials). Therefore, associated ATT&CK mitigations should be considered in addition to this, including Multi-factor Authentication, Account Use Policies, Password Policies, User Account Management, Privileged Account Management, and User Account Control.",
+   "controls": [
+    "IEC 62443-3-3:2013 - SR 1.1",
+    "IEC 62443-4-2:2019 - CR 1.1",
+    "NIST SP 800-53 Rev. 5 - IA-2"
+   ]
+  },
+  "M0805": {
+   "name": "Mechanical Protection Layers",
+   "url": "https://attack.mitre.org/mitigations/M0805",
+   "description": "Utilize a layered protection design based on physical or mechanical protection systems to prevent damage to property, equipment, human safety, or the environment. Examples include interlocks, rupture disk, release values, etc.",
+   "controls": []
+  },
+  "M0806": {
+   "name": "Minimize Wireless Signal Propagation",
+   "url": "https://attack.mitre.org/mitigations/M0806",
+   "description": "Wireless signals frequently propagate outside of organizational boundaries, which provide opportunities for adversaries to monitor or gain unauthorized access to the wireless network. To minimize this threat, organizations should implement measures to detect, understand, and reduce unnecessary RF propagation.",
+   "controls": [
+    "IEC 62443-3-3:2013 - SR 1.6",
+    "IEC 62443-4-2:2019 - CR 1.6",
+    "NIST SP 800-53 Rev. 5 - SC-40"
+   ]
+  },
+  "M0807": {
+   "name": "Network Allowlists",
+   "url": "https://attack.mitre.org/mitigations/M0807",
+   "description": "Network allowlists can be implemented through either host-based files or system hosts files to specify what connections (e.g., IP address, MAC address, port, protocol) can be made from a device. Allowlist techniques that operate at the application layer (e.g., DNP3, Modbus, HTTP) are addressed in Filter Network Traffic mitigation.",
+   "controls": [
+    "NIST SP 800-53 Rev. 5 - AC-3"
+   ]
+  },
+  "M0808": {
+   "name": "Encrypt Network Traffic",
+   "url": "https://attack.mitre.org/mitigations/M0808",
+   "description": "Utilize strong cryptographic techniques and protocols to prevent eavesdropping on network communications.",
+   "controls": [
+    "IEC 62443-3-3:2013 - SR 4.1",
+    "IEC 62443-4-2:2019 - CR 4.1",
+    "NIST SP 800-53 Rev. 5 - SC-8"
+   ]
+  },
+  "M0809": {
+   "name": "Operational Information Confidentiality",
+   "url": "https://attack.mitre.org/mitigations/M0809",
+   "description": "Deploy mechanisms to protect the confidentiality of information related to operational processes, facility locations, device configurations, programs, or databases that may have information that can be used to infer organizational trade-secrets, recipes, and other intellectual property (IP).",
+   "controls": [
+    "IEC 62443-3-3:2013 - SR 4.1",
+    "IEC 62443-4-2:2019 - CR 4.1"
+   ]
+  },
+  "M0810": {
+   "name": "Out-of-Band Communications Channel",
+   "url": "https://attack.mitre.org/mitigations/M0810",
+   "description": "Have alternative methods to support communication requirements during communication failures and data integrity attacks.",
+   "controls": [
+    "NIST SP 800-53 Rev. 5 - SC-37"
+   ]
+  },
+  "M0811": {
+   "name": "Redundancy of Service",
+   "url": "https://attack.mitre.org/mitigations/M0811",
+   "description": "Redundancy could be provided for both critical ICS devices and services, such as back-up devices or hot-standbys.",
+   "controls": [
+    "NIST SP 800-53 Rev. 5 - CP-9"
+   ]
+  },
+  "M0812": {
+   "name": "Safety Instrumented Systems",
+   "url": "https://attack.mitre.org/mitigations/M0812",
+   "description": "Utilize Safety Instrumented Systems (SIS) to provide an additional layer of protection to hazard scenarios that may cause property damage. A SIS will typically include sensors, logic solvers, and a final control element that can be used to automatically respond to an hazardous condition . Ensure that all SISs are segmented from operational networks to prevent them from being targeted by additional adversarial behavior.",
+   "controls": []
+  },
+  "M0813": {
+   "name": "Software Process and Device Authentication",
+   "url": "https://attack.mitre.org/mitigations/M0813",
+   "description": "Require the authentication of devices and software processes where appropriate. Devices that connect remotely to other systems should require strong authentication to prevent spoofing of communications. Furthermore, software processes should also require authentication when accessing APIs.",
+   "controls": [
+    "IEC 62443-3-3:2013 - SR 1.2",
+    "IEC 62443-4-2:2019 - CR 1.2",
+    "NIST SP 800-53 Rev. 5 - IA-3"
+   ]
+  },
+  "M0814": {
+   "name": "Static Network Configuration",
+   "url": "https://attack.mitre.org/mitigations/M0814",
+   "description": "Configure hosts and devices to use static network configurations when possible, protocols that require dynamic discovery/addressing (e.g., ARP, DHCP, DNS) can be used to manipulate network message forwarding and enable various AiTM attacks. This mitigation may not always be usable due to limited device features or challenges introduced with different network configurations.",
+   "controls": [
+    "IEC 62443-3-3:2013 - SR 7.7",
+    "IEC 62443-4-2:2019 - CR 7.7",
+    "NIST SP 800-53 Rev. 5 - CM-7"
+   ]
+  },
+  "M0815": {
+   "name": "Watchdog Timers",
+   "url": "https://attack.mitre.org/mitigations/M0815",
+   "description": "Utilize watchdog timers to ensure devices can quickly detect whether a system is unresponsive.",
+   "controls": [
+    "IEC 62443-4-2:2019 - CR 7.2"
+   ]
+  },
+  "M0817": {
+   "name": "Supply Chain Management",
+   "url": "https://attack.mitre.org/mitigations/M0817",
+   "description": "Implement a supply chain management program, including policies and procedures to ensure all devices and components originate from a trusted supplier and are tested to verify their integrity.",
+   "controls": [
+    "NIST SP 800-53 Rev. 4 - SA-12",
+    "NIST SP 800-53 Rev. 5 - SR-1"
+   ]
+  },
+  "M0818": {
+   "name": "Validate Program Inputs",
+   "url": "https://attack.mitre.org/mitigations/M0818",
+   "description": "Devices and programs designed to interact with control system parameters should validate the format and content of all user inputs and actions to ensure the values are within intended operational ranges. These values should be evaluated and further enforced through the program logic running on the field controller. If a problematic or invalid input is identified, the programs should either utilize a predetermined safe value or enter a known safe state, while also logging or alerting on the event.",
+   "controls": [
+    "IEC 62443-3-3:2013 - SR 3.5",
+    "IEC 62443-3-3:2013 - SR 3.6",
+    "IEC 62443-4-2:2019 - CR 3.5",
+    "IEC 62443-4-2:2019 - CR 3.6",
+    "NIST SP 800-53 Rev. 5 - SI-10"
+   ]
+  },
+  "M0913": {
+   "name": "Application Developer Guidance",
+   "url": "https://attack.mitre.org/mitigations/M0913",
+   "description": "This mitigation describes any guidance or training given to developers of applications to avoid introducing security weaknesses that an adversary may be able to take advantage of.",
+   "controls": [
+    "NIST SP 800-53 Rev. 4 - AT-3",
+    "NIST SP 800-53 Rev. 4 - AT-3"
+   ]
+  },
+  "M0915": {
+   "name": "Active Directory Configuration",
+   "url": "https://attack.mitre.org/mitigations/M0915",
+   "description": "Configure Active Directory to prevent use of certain techniques; use security identifier (SID) Filtering, etc.",
+   "controls": []
+  },
+  "M0916": {
+   "name": "Vulnerability Scanning",
+   "url": "https://attack.mitre.org/mitigations/M0916",
+   "description": "Vulnerability scanning is used to find potentially exploitable software vulnerabilities to remediate them.",
+   "controls": [
+    "NIST SP 800-53 Rev. 5 - RA-5"
+   ]
+  },
+  "M0917": {
+   "name": "User Training",
+   "url": "https://attack.mitre.org/mitigations/M0917",
+   "description": "Train users to be aware of access or manipulation attempts by an adversary to reduce the risk of successful spearphishing, social engineering, and other techniques that involve user interaction.",
+   "controls": [
+    "NIST SP 800-53 Rev. 5 - AT-2"
+   ]
+  },
+  "M0918": {
+   "name": "User Account Management",
+   "url": "https://attack.mitre.org/mitigations/M0918",
+   "description": "Manage the creation, modification, use, and permissions associated to user accounts.",
+   "controls": [
+    "IEC 62443-3-3:2013 - SR 1.3",
+    "IEC 62443-4-2:2019 - CR 1.3",
+    "NIST SP 800-53 Rev. 5 - AC-2"
+   ]
+  },
+  "M0919": {
+   "name": "Threat Intelligence Program",
+   "url": "https://attack.mitre.org/mitigations/M0919",
+   "description": "A threat intelligence program helps an organization generate their own threat intelligence information and track trends to inform defensive priorities to mitigate risk.",
+   "controls": []
+  },
+  "M0920": {
+   "name": "SSL/TLS Inspection",
+   "url": "https://attack.mitre.org/mitigations/M0920",
+   "description": "Break and inspect SSL/TLS sessions to look at encrypted web traffic for adversary activity.",
+   "controls": []
+  },
+  "M0921": {
+   "name": "Restrict Web-Based Content",
+   "url": "https://attack.mitre.org/mitigations/M0921",
+   "description": "Restrict use of certain websites, block downloads/attachments, block Javascript, restrict browser extensions, etc.",
+   "controls": [
+    "IEC 62443-3-3:2013 - SR 2.4",
+    "IEC 62443-4-2:2019 - HDR 2.4",
+    "NIST SP 800-53 Rev. 5 - SC-18"
+   ]
+  },
+  "M0922": {
+   "name": "Restrict File and Directory Permissions",
+   "url": "https://attack.mitre.org/mitigations/M0922",
+   "description": "Restrict access by setting directory and file permissions that are not specific to users or privileged accounts.",
+   "controls": [
+    "IEC 62443-3-3:2013 - SR 2.1",
+    "IEC 62443-4-2:2019 - CR 2.1",
+    "NIST SP 800-53 Rev. 5 - AC-6"
+   ]
+  },
+  "M0924": {
+   "name": "Restrict Registry Permissions",
+   "url": "https://attack.mitre.org/mitigations/M0924",
+   "description": "Restrict the ability to modify certain hives or keys in the Windows Registry.",
+   "controls": [
+    "IEC 62443-3-3:2013 - SR 2.1",
+    "IEC 62443-4-2:2019 - CR 2.1",
+    "NIST SP 800-53 Rev. 5 - AC-6"
+   ]
+  },
+  "M0926": {
+   "name": "Privileged Account Management",
+   "url": "https://attack.mitre.org/mitigations/M0926",
+   "description": "Manage the creation, modification, use, and permissions associated to privileged accounts, including SYSTEM and root.",
+   "controls": [
+    "IEC 62443-3-3:2013 - SR 1.3",
+    "IEC 62443-4-2:2019 - CR 1.3",
+    "NIST SP 800-53 Rev. 5 - AC-2"
+   ]
+  },
+  "M0927": {
+   "name": "Password Policies",
+   "url": "https://attack.mitre.org/mitigations/M0927",
+   "description": "Set and enforce secure password policies for accounts.",
+   "controls": [
+    "IEC 62443-3-3:2013 - SR 1.5",
+    "IEC 62443-4-2:2019 - CR 1.5",
+    "NIST SP 800-53 Rev. 5 - IA-5"
+   ]
+  },
+  "M0928": {
+   "name": "Operating System Configuration",
+   "url": "https://attack.mitre.org/mitigations/M0928",
+   "description": "Make configuration changes related to the operating system or a common feature of the operating system that result in system hardening against techniques.",
+   "controls": [
+    "IEC 62443-3-3:2013 - SR 7.7",
+    "IEC 62443-4-2:2019 - CR 7.7",
+    "NIST SP 800-53 Rev. 5 - CM-7"
+   ]
+  },
+  "M0930": {
+   "name": "Network Segmentation",
+   "url": "https://attack.mitre.org/mitigations/M0930",
+   "description": "Architect sections of the network to isolate critical systems, functions, or resources. Use physical and logical segmentation to prevent access to potentially sensitive systems and information. Use a DMZ to contain any internet-facing services that should not be exposed from the internal network. Restrict network access to only required systems and services. In addition, prevent systems from other networks or business functions (e.g., enterprise) from accessing critical process control systems. For example, in IEC 62443, systems within the same secure level should be grouped into a zone, and access to that zone is restricted by a conduit, or mechanism to restrict data flows between zones by segmenting the network.",
+   "controls": [
+    "IEC 62443-3-3:2013 - SR 5.1",
+    "IEC 62443-4-2:2019 - CR 5.1",
+    "NIST SP 800-53 Rev. 5 - AC-3"
+   ]
+  },
+  "M0931": {
+   "name": "Network Intrusion Prevention",
+   "url": "https://attack.mitre.org/mitigations/M0931",
+   "description": "Use intrusion detection signatures to block traffic at network boundaries. In industrial control environments, network intrusion prevention should be configured so it will not disrupt protocols and communications responsible for real-time functions related to control or safety.",
+   "controls": [
+    "IEC 62443-3-3:2013 - SR 6.2",
+    "IEC 62443-4-2:2019 - CR 6.2",
+    "NIST SP 800-53 Rev. 5 - SI-4"
+   ]
+  },
+  "M0932": {
+   "name": "Multi-factor Authentication",
+   "url": "https://attack.mitre.org/mitigations/M0932",
+   "description": "Use two or more pieces of evidence to authenticate to a system; such as username and password in addition to a token from a physical smart card or token generator. Within industrial control environments assets such as low-level controllers, workstations, and HMIs have real-time operational control and safety requirements which may restrict the use of multi-factor.",
+   "controls": [
+    "IEC 62443-3-3:2013 - SR 1.7",
+    "IEC 62443-4-2:2019 - CR 1.7",
+    "NIST SP 800-53 Rev. 5 - IA-2"
+   ]
+  },
+  "M0934": {
+   "name": "Limit Hardware Installation",
+   "url": "https://attack.mitre.org/mitigations/M0934",
+   "description": "Block users or groups from installing or using unapproved hardware on systems, including USB devices.",
+   "controls": [
+    "IEC 62443-3-3:2013 - SR 3.2",
+    "IEC 62443-4-2:2019 - EDR 3.2",
+    "NIST SP 800-53 Rev. 5 - MP-7"
+   ]
+  },
+  "M0935": {
+   "name": "Limit Access to Resource Over Network",
+   "url": "https://attack.mitre.org/mitigations/M0935",
+   "description": "Prevent access to file shares, remote access to systems, unnecessary services. Mechanisms to limit access may include use of network concentrators, RDP gateways, etc.",
+   "controls": [
+    "IEC 62443-3-3:2013 - SR 5.1",
+    "IEC 62443-4-2:2019 - CR 5.1",
+    "NIST SP 800-53 Rev. 5 - AC-3; SC-7"
+   ]
+  },
+  "M0936": {
+   "name": "Account Use Policies",
+   "url": "https://attack.mitre.org/mitigations/M0936",
+   "description": "Configure features related to account use like login attempt lockouts, specific login times, etc.",
+   "controls": [
+    "IEC 62443-3-3:2013 - SR 1.11",
+    "IEC 62443-4-2:2019 - CR 1.11",
+    "NIST SP 800-53 Rev. 5 - IA-5"
+   ]
+  },
+  "M0937": {
+   "name": "Filter Network Traffic",
+   "url": "https://attack.mitre.org/mitigations/M0937",
+   "description": "Use network appliances to filter ingress or egress traffic and perform protocol-based filtering. Configure software on endpoints to filter network traffic. Perform inline allow/denylisting of network messages based on the application layer (OSI Layer 7) protocol, especially for automation protocols. Application allowlists are beneficial when there are well-defined communication sequences, types, rates, or patterns needed during expected system operations. Application denylists may be needed if all acceptable communication sequences cannot be defined, but instead a set of known malicious uses can be denied (e.g., excessive communication attempts, shutdown messages, invalid commands). Devices performing these functions are often referred to as deep-packet inspection (DPI) firewalls, context-aware firewalls, or firewalls blocking specific automation/SCADA protocol aware firewalls.",
+   "controls": [
+    "IEC 62443-3-3:2013 - SR 5.1",
+    "IEC 62443-4-2:2019 - CR 5.1",
+    "NIST SP 800-53 Rev. 5 - AC-3; SC-7"
+   ]
+  },
+  "M0938": {
+   "name": "Execution Prevention",
+   "url": "https://attack.mitre.org/mitigations/M0938",
+   "description": "Block execution of code on a system through application control, and/or script blocking.",
+   "controls": [
+    "IEC 62443-3-3:2013 - SR 3.2",
+    "IEC 62443-4-2:2019 - CR 3.2",
+    "NIST SP 800-53 Rev. 5 - SI-3"
+   ]
+  },
+  "M0941": {
+   "name": "Encrypt Sensitive Information",
+   "url": "https://attack.mitre.org/mitigations/M0941",
+   "description": "Protect sensitive data-at-rest with strong encryption.",
+   "controls": [
+    "IEC 62443-3-3:2013 - SR 4.1",
+    "IEC 62443-4-2:2019 - CR 4.1",
+    "NIST SP 800-53 Rev. 5 - SC-28"
+   ]
+  },
+  "M0942": {
+   "name": "Disable or Remove Feature or Program",
+   "url": "https://attack.mitre.org/mitigations/M0942",
+   "description": "Remove or deny access to unnecessary and potentially vulnerable software to prevent abuse by adversaries.",
+   "controls": [
+    "IEC 62443-3-3:2013 - SR 7.7",
+    "IEC 62443-4-2:2019 - CR 7.7",
+    "NIST SP 800-53 Rev. 5 - CM-7"
+   ]
+  },
+  "M0944": {
+   "name": "Restrict Library Loading",
+   "url": "https://attack.mitre.org/mitigations/M0944",
+   "description": "Prevent abuse of library loading mechanisms in the operating system and software to load untrusted code by configuring appropriate library loading mechanisms and investigating potential vulnerable software.",
+   "controls": [
+    "IEC 62443-3-3:2013 - SR 7.7",
+    "IEC 62443-4-2:2019 - CR 7.7",
+    "NIST SP 800-53 Rev. 5 - CM-7"
+   ]
+  },
+  "M0945": {
+   "name": "Code Signing",
+   "url": "https://attack.mitre.org/mitigations/M0945",
+   "description": "Enforce binary and application integrity with digital signature verification to prevent untrusted code from executing.",
+   "controls": [
+    "IEC 62443-3-3:2013 - SR 3.4",
+    "IEC 62443-4-2:2019 - CR 3.4",
+    "NIST SP 800-53 Rev. 5 - SI-7"
+   ]
+  },
+  "M0946": {
+   "name": "Boot Integrity",
+   "url": "https://attack.mitre.org/mitigations/M0946",
+   "description": "Use secure methods to boot a system and verify the integrity of the operating system and loading mechanisms.",
+   "controls": [
+    "IEC 62443-4-2:2019 - CR 3.14",
+    "NIST SP 800-53 Rev. 5 - SI-7"
+   ]
+  },
+  "M0947": {
+   "name": "Audit",
+   "url": "https://attack.mitre.org/mitigations/M0947",
+   "description": "Perform audits or scans of systems, permissions, insecure software, insecure configurations, etc. to identify potential weaknesses. Perform periodic integrity checks of the device to validate the correctness of the firmware, software, programs, and configurations. Integrity checks, which typically include cryptographic hashes or digital signatures, should be compared to those obtained at known valid states, especially after events like device reboots, program downloads, or program restarts.",
+   "controls": [
+    "IEC 62443-3-3:2013 - SR 3.4",
+    "IEC 62443-4-2:2019 - CR 3.4",
+    "NIST SP 800-53 Rev. 4 - SI-7",
+    "NIST SP 800-53 Rev. 5 - SI-7"
+   ]
+  },
+  "M0948": {
+   "name": "Application Isolation and Sandboxing",
+   "url": "https://attack.mitre.org/mitigations/M0948",
+   "description": "Restrict the execution of code to a virtual environment on or in-transit to an endpoint system.",
+   "controls": [
+    "IEC 62443-3-3:2013 - SR 5.4",
+    "IEC 62443-4-2:2019 - CR 5.4",
+    "NIST SP 800-53 Rev. 5 - SI-3"
+   ]
+  },
+  "M0949": {
+   "name": "Antivirus/Antimalware",
+   "url": "https://attack.mitre.org/mitigations/M0949",
+   "description": "Use signatures or heuristics to detect malicious software. Within industrial control environments, antivirus/antimalware installations should be limited to assets that are not involved in critical or real-time operations. To minimize the impact to system availability, all products should first be validated within a representative test environment before deployment to production systems.",
+   "controls": [
+    "IEC 62443-3-3:2013 - SR 3.2",
+    "IEC 62443-4-2:2019 - CR 3.2",
+    "NIST SP 800-53 Rev. 4 - SI-3",
+    "NIST SP 800-53 Rev. 5 - SI-3"
+   ]
+  },
+  "M0950": {
+   "name": "Exploit Protection",
+   "url": "https://attack.mitre.org/mitigations/M0950",
+   "description": "Use capabilities to detect and block conditions that may lead to or be indicative of a software exploit occurring.",
+   "controls": [
+    "IEC 62443-3-3:2013 - SR 3.2",
+    "IEC 62443-4-2:2019 - CR 3.2",
+    "NIST SP 800-53 Rev. 5 - SI-16"
+   ]
+  },
+  "M0951": {
+   "name": "Update Software",
+   "url": "https://attack.mitre.org/mitigations/M0951",
+   "description": "Perform regular software updates to mitigate exploitation risk. Software updates may need to be scheduled around operational down times.",
+   "controls": [
+    "IEC 62443-4-2:2019 - CR 3.10",
+    "NIST SP 800-53 Rev. 5 - SI-2"
+   ]
+  },
+  "M0953": {
+   "name": "Data Backup",
+   "url": "https://attack.mitre.org/mitigations/M0953",
+   "description": "Take and store data backups from end user systems and critical servers. Ensure backup and storage systems are hardened and kept separate from the corporate network to prevent compromise. Maintain and exercise incident response plans, including the management of 'gold-copy' back-up images and configurations for key systems to enable quick recovery and response from adversarial activities that impact control, view, or availability.",
+   "controls": [
+    "IEC 62443-3-3:2013 - SR 7.3",
+    "IEC 62443-4-2:2019 - CR 7.3",
+    "NIST SP 800-53 Rev. 5 - CP-9"
+   ]
+  },
+  "M0954": {
+   "name": "Software Configuration",
+   "url": "https://attack.mitre.org/mitigations/M0954",
+   "description": "Implement configuration changes to software (other than the operating system) to mitigate security risks associated with how the software operates.",
+   "controls": [
+    "IEC 62443-3-3:2013 - SR 7.7",
+    "IEC 62443-4-2:2019 - CR 7.7",
+    "NIST SP 800-53 Rev. 5 - CM-7"
+   ]
+  },
+  "M1061": {
+   "name": "Limit Software/Package Installation",
+   "url": "https://attack.mitre.org/mitigations/M1061",
+   "description": "Prevent unauthorized installation of software on ICS assets.",
+   "controls": [
+    "IEC 62443-3-3:2013 - SR 3.4",
+    "IEC 62443-4-2:2019 - CR 3.4",
+    "NIST SP 800-53 Rev. 5 - CM-7"
+   ]
+  }
+ }
+}

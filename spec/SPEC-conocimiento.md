@@ -29,7 +29,9 @@ Cada una funciona sin las siguientes.
 - 47 de las 53 medidas de ATT&CK indican su control en IEC 62443 y NIST SP 800-53. Se copian tal cual.
 - NIST SP 800-82r3 no publica una tabla que un programa pueda leer. Se enlaza por los controles de SP 800-53, que son los que adapta a OT en su apéndice F.
 - 14 reglas no tienen técnica, como `cleartext_control` u `old_tls`. Sus medidas van en una tabla propia, escrita a mano y con identificadores de ATT&CK.
-- El repositorio guarda un extracto con lo que se usa, no el fichero de 5 MB. Un guion lo genera a partir del oficial. Lleva el aviso de copyright que exige MITRE.
+- El repositorio guarda un extracto de 132 KB, no el fichero de 5 MB: las 104 técnicas vigentes, 52 medidas y cómo se aplica cada una a cada técnica. Lo genera `tools/extract_attack.py` a partir del oficial. Lleva la licencia y el aviso de copyright que exige MITRE.
+- Se deja fuera `M0816`, que no es una medida: dice que mitigar es difícil o no sirve.
+- `masters_not_declared` e `incomplete_audit` son informativas y no llevan medidas.
 
 ### 2. CVE, con `--cve`
 

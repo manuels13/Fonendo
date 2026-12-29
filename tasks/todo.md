@@ -254,10 +254,10 @@ Una rama (`datos-de-red`) y un commit por tarea.
 Spec: `spec/SPEC-conocimiento.md`. Plan: `tasks/plan.md`.
 
 ## 1. Tablas de técnicas y medidas
-- [ ] Extracto de ATT&CK y tabla de las reglas sin técnica
+- [x] Extracto de ATT&CK y tabla de las reglas sin técnica
 - Acepta: criterios 2 y 3; el extracto lleva el aviso de copyright de MITRE y se instala con el paquete
 - Verifica: `pytest tests/test_knowledge_tables.py`
-- Ficheros: `tools/extract_attack.py`, `knowledge/attack.json`, `knowledge/measures.py`, `pyproject.toml`, `tests/test_knowledge_tables.py`
+- Ficheros: `tools/extract_attack.py`, `knowledge/attack.json`, `knowledge/tables.py`, `pyproject.toml`, `tests/test_knowledge_tables.py`
 - Depende de: nada
 
 ## 2. Comando `explain` sin conexión

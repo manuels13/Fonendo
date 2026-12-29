@@ -135,4 +135,4 @@ Sin `tshark` instalado, las pruebas de integración se saltan. Las capturas de p
 
 ## Licencia
 
-[MIT](LICENSE)
+[MIT](LICENSE). `src/fonendo/knowledge/attack.json` procede de MITRE ATT&CK® y tiene [su propia licencia](src/fonendo/knowledge/ATTACK-LICENSE.txt): © 2026 The MITRE Corporation. This work is reproduced and distributed with the permission of The MITRE Corporation.
