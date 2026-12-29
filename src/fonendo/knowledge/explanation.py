@@ -22,20 +22,44 @@ IDENTIFIERS = re.compile(
     r"|(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}",
     re.IGNORECASE,
 )
-ADDRESS = re.compile(r"[0-9a-f:.]{3,}", re.IGNORECASE)
+IPV4 = re.compile(r"\d{1,3}(?:\.\d{1,3}){3}")
+IPV6 = re.compile(r"[0-9a-f:]*:[0-9a-f:]*:[0-9a-f:]*", re.IGNORECASE)
+# Solo las formas más directas: no sustituye a leer la explicación.
 ATTACK = re.compile(
     r"\b(?:ha habido|hubo|ha ocurrido|se ha producido|(?:ha|han|habéis) sufrido"
-    r"|(?:está|están) sufriendo) un (?:ciber)?ataque",
+    r"|(?:está|están) sufriendo|es|se trata de) un (?:ciber)?ataque|\batacantes? han?\b",
     re.IGNORECASE,
+)
+DOUBT = re.compile(
+    r"\b(?:no|si|sin|nunca|tampoco|quizás?|tal vez|pod\w+|pued\w+|posib\w+)\b", re.IGNORECASE
 )
 
 
-def _is_address(text: str) -> bool:
-    try:
-        ip_address(text.strip("."))
-    except ValueError:
-        return False
-    return True
+def _identifiers(text: str) -> set[str]:
+    return {found.casefold() for found in IDENTIFIERS.findall(text)}
+
+
+def _has_address(text: str) -> bool:
+    if IPV4.search(text):
+        return True
+    for found in IPV6.findall(text):
+        # Los dos puntos del final pueden ser de la frase.
+        for candidate in (found, found.removesuffix(":")):
+            try:
+                ip_address(candidate)
+            except ValueError:
+                continue
+            return True
+    return False
+
+
+def _claims_attack(text: str) -> bool:
+    """«No se sabe si ha habido un ataque» no lo afirma."""
+    for sentence in re.split(r"[.;:\n]", text):
+        found = ATTACK.search(sentence)
+        if found and not DOUBT.search(sentence[: found.start()]):
+            return True
+    return False
 
 
 def _text(value: object) -> str:
@@ -57,13 +81,13 @@ def _keys(value: object, expected: set[str]) -> dict:
 
 
 def _check_words(texts: list[str], given: str) -> None:
-    known = set(IDENTIFIERS.findall(given))
+    known = _identifiers(given)
     for text in texts:
-        if set(IDENTIFIERS.findall(text)) - known:
+        if _identifiers(text) - known:
             raise ValueError("cita algo que no se le dio")
-        if any(map(_is_address, ADDRESS.findall(text))):
+        if _has_address(text):
             raise ValueError("cita una dirección")
-        if ATTACK.search(text):
+        if _claims_attack(text):
             raise ValueError("afirma que ha habido un ataque")
 
 
@@ -103,13 +127,15 @@ def _explain(request: dict, key: str) -> tuple[dict | None, str | None]:
             continue
         try:
             return check(text, request), None
-        except (ValueError, TypeError):
+        except (ValueError, TypeError, RecursionError):
             reason = "la respuesta del modelo no superó las comprobaciones"
     return None, reason
 
 
 def explain_all(findings: list[dict], inventory: dict, model: str) -> dict:
     """Una petición por hallazgo. Si el servicio no responde, no insiste con los demás."""
+    # Todas antes de enviar la primera: si un hallazgo está mal, no sale nada.
+    requests = [build_request(finding, inventory, model) for finding in findings]
     results: dict[str, dict] = {}
     missing: dict[str, list[str]] = {}
     key, down = "", None
@@ -117,11 +143,11 @@ def explain_all(findings: list[dict], inventory: dict, model: str) -> dict:
         key = gemini.read_key()
     except web.WebError as error:
         down = str(error)
-    for finding in findings:
+    for finding, request in zip(findings, requests, strict=True):
         explanation, reason = None, down
         if not down:
             try:
-                explanation, reason = _explain(build_request(finding, inventory, model), key)
+                explanation, reason = _explain(request, key)
             except web.WebError as error:
                 reason = down = str(error)
         if explanation:

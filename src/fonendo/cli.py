@@ -108,8 +108,8 @@ def _knowledge_summary(document: dict) -> str:
         if exploited:
             summary += f" ({_count(exploited, 'ya explotado', 'ya explotados')})"
     if document["meta"]["model"]:
-        summary += f", {sum(map(bool, (f['explanation'] for f in document['findings'])))}"
-        summary += " explicados por el modelo"
+        explained = sum(item["explanation"] is not None for item in document["findings"])
+        summary += f", {_count(explained, 'explicado', 'explicados')} por el modelo"
     return summary
 
 
@@ -218,6 +218,10 @@ def main(argv: list[str] | None = None) -> int:
         inputs = [path for path in (args.source, args.assets, args.inventory) if path]
         if args.out and any(_same_file(args.out, path) for path in inputs):
             print("error: la salida no puede sobrescribir la entrada", file=sys.stderr)
+            return 1
+        # Antes de empezar: `explain --llm` tarda minutos y gasta cuota.
+        if args.out and (args.out.is_dir() or not args.out.parent.is_dir()):
+            print(f"error: no se puede escribir en '{args.out}'", file=sys.stderr)
             return 1
         document = args.run(args)
         # En pantalla se escapan los caracteres que la consola podría no admitir.

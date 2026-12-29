@@ -162,6 +162,8 @@ def test_unknown_details_are_not_sent():
 @pytest.mark.parametrize(
     ("name", "value"),
     [
+        ("nuevo", []),
+        ("macs", []),
         ("peak", ORDER),
         ("peak", None),
         ("peak", [ORDER]),

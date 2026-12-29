@@ -129,9 +129,10 @@ def _details(details: dict) -> dict:
         values = value if isinstance(value, list) else [value]
         if name in NUMBERS:
             allowed = all(map(_is_number, values))
+        elif name in TEXTS:
+            allowed = all(isinstance(item, str) and item in TEXTS[name] for item in values)
         else:
-            known = TEXTS.get(name, ())
-            allowed = all(isinstance(item, str) and item in known for item in values)
+            allowed = False
         if allowed:
             sent[name] = value
     return sent

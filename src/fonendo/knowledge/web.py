@@ -61,6 +61,10 @@ def _saved(path: Path) -> dict | None:
 def _save(path: Path, answer: object) -> None:
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
+        # Lo caducado se borra: dice qué modelos de equipo hay en la planta.
+        for old in path.parent.glob("?" * 64 + ".*"):
+            if time.time() - old.stat().st_mtime >= DAY:
+                old.unlink()
         # Se cambia de nombre al final, para no dejar nunca un fichero a medias.
         partial = path.with_suffix(f".{os.getpid()}")
         partial.write_text(json.dumps({"saved": time.time(), "answer": answer}), encoding="utf-8")
@@ -106,7 +110,7 @@ def _download(request: Request, server: str) -> object:
         raise WebError(f"{server} dio una respuesta demasiado grande")
     try:
         return json.loads(body)
-    except ValueError as error:
+    except (ValueError, RecursionError) as error:
         raise WebError(f"{server} dio una respuesta que no se entiende") from error
 
 

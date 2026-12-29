@@ -57,7 +57,7 @@ cpe = "cpe:2.3:o:schneider-electric:modicon_m340_firmware:2.7"
 - La salida y la pantalla llevan el aviso que exigen las condiciones de NVD.
 - NVD da los CVE de esa versión y su CVSS; EPSS, la probabilidad de que se exploten; y el catálogo KEV de CISA, si ya se han explotado.
 - Orden: primero los de KEV, después por EPSS y por último por CVSS.
-- Las respuestas se guardan un día en una caché local, fuera del repositorio.
+- Las respuestas se guardan un día en una caché local, fuera del repositorio. Las caducadas se borran en la siguiente consulta.
 - **Que no salgan CVE no significa que el equipo sea seguro.** Desde abril de 2026, NVD ya no asigna productos a todos los CVE. La salida lo dice siempre.
 
 ### 3. Explicación, con `--llm`
@@ -77,7 +77,7 @@ Para cada hallazgo, el modelo recibe los datos y las medidas de la parte 1, y de
 - todas las medidas estaban en la lista enviada;
 - no menciona técnicas, CVE, normas ni direcciones que no se le dieron.
 
-También se rechaza si afirma que ha habido un ataque.
+También se rechaza si afirma que ha habido un ataque, en sus formas más directas. «No se sabe si ha habido un ataque» sí se admite.
 
 Si no lo cumple, se pide una segunda vez. Si vuelve a fallar, no hay cuota o el servicio no responde, ese hallazgo queda sin explicación del modelo, con sus tablas y el motivo. El comando termina bien.
 

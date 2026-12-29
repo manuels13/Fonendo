@@ -2,6 +2,7 @@
 
 import io
 import json
+import os
 from email.message import Message
 from urllib.error import HTTPError, URLError
 
@@ -127,6 +128,24 @@ def test_damaged_cache_is_ignored(internet, content):
     assert len(internet.requests) == 2
 
 
+def test_old_answers_are_deleted(internet):
+    # Dicen qué modelos de equipo hay en la planta: no deben quedarse para siempre.
+    web.get_json(NVD, {"q": "1"})
+    web.get_json(NVD, {"q": "2"})
+    first, second = web.cache_folder().iterdir()
+    os.utime(first, (internet.now - web.DAY, internet.now - web.DAY))
+    os.utime(second, (internet.now, internet.now))
+    other = web.cache_folder() / "notas.txt"
+    other.write_text("no es de Fonendo", encoding="utf-8")
+    os.utime(other, (internet.now - 2 * web.DAY, internet.now - 2 * web.DAY))
+    web.get_json(NVD, {"q": "3"})
+
+    kept = set(web.cache_folder().iterdir()) - {other}
+    assert other.exists()
+    assert len(kept) == 2
+    assert first not in kept
+
+
 def test_works_without_a_place_for_the_cache(internet, monkeypatch, tmp_path):
     blocked = tmp_path / "fichero"
     blocked.write_text("x")
@@ -191,6 +210,7 @@ def test_error_text_is_not_shown(internet):
         (TimeoutError(), "no se pudo conectar con services.nvd.nist.gov"),
         (http_error(503), "services.nvd.nist.gov respondió con el error 503"),
         (b"<html>", "services.nvd.nist.gov dio una respuesta que no se entiende"),
+        (b"[" * 200_000, "services.nvd.nist.gov dio una respuesta que no se entiende"),
         (b"\xff", "services.nvd.nist.gov dio una respuesta que no se entiende"),
     ],
 )

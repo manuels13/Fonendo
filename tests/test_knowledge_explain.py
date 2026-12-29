@@ -78,6 +78,7 @@ def test_accepted_explanation(model):
     "bad",
     [
         "no es JSON",
+        "[" * 200_000,
         "[]",
         {},
         answer(extra="x"),
@@ -102,7 +103,11 @@ def test_accepted_explanation(model):
         answer(consequence="Aplica M0815."),
         answer(consequence="El equipo 10.0.0.20 podría parar."),
         answer(consequence="Podría parar el equipo 10.0.0.20."),
+        answer(consequence="El equipo 10.0.0.20:502 podría parar."),
+        answer(consequence="Equipo 10.0.0.20: podría parar."),
         answer(consequence="El equipo fe80::1 podría parar."),
+        answer(consequence="Equipo fe80::1: podría parar."),
+        answer(consequence="Podría parar la red 2001:db8::"),
         answer(measures=[{"id": "M0930", "how": "Corrige CVE-2015-5374."}]),
         answer(consequence="La MAC 02:00:00:00:00:66 es rara."),
         # Las medidas enviadas citan la IEC 62443, pero no esta.
@@ -111,6 +116,10 @@ def test_accepted_explanation(model):
         answer(legitimate_causes=["Mira https://example.com"]),
         answer(meaning="El equipo-7 escribe."),
         answer(meaning="Ha habido un ataque."),
+        answer(meaning="Esto es un ataque."),
+        answer(meaning="Esto es un ataque y no un fallo."),
+        answer(meaning="Un atacante ha tomado el control."),
+        answer(meaning="No es normal. Se trata de un ataque."),
         answer(consequence="La planta ha sufrido un ciberataque."),
     ],
 )
@@ -139,6 +148,12 @@ def test_second_answer_can_be_right(model):
             consequence="Podría ocurrir un ataque. El equipo-2 dejaría de responder a las 10:30."
         ),
         answer(legitimate_causes=[]),
+        answer(meaning="Equipo-1 envía órdenes."),
+        answer(consequence="Podría significar que un atacante ha entrado en la red."),
+        answer(consequence="Otra posibilidad es un ataque."),
+        answer(consequence="Conviene mirar si un atacante ha entrado."),
+        answer(meaning="No se puede saber si ha habido un ataque."),
+        answer(meaning="Esto no es un ataque: es un aviso de las 10:30:15."),
         answer(meaning="Usa IEC 104 e ISO-TSAP. La norma IEC 62443 pide separar las redes."),
         answer(measures=[{"id": m, "how": "a"} for m in ("M0930", "M0937", "M0807")]),
     ],
@@ -189,6 +204,15 @@ def many(count: int) -> tuple[list[dict], dict]:
     detection, inventory = documents()
     finding = next(f for f in detection["findings"] if f["rule"] == "unauthorized_write")
     return [finding | {"id": f"H{n:03}"} for n in range(1, count + 1)], inventory
+
+
+def test_nothing_is_sent_if_a_finding_is_wrong(model):
+    findings, inventory = many(1)
+    wrong = findings[0] | {"id": "H002", "rule": "inventada", "techniques": []}
+
+    with pytest.raises(KeyError):
+        explanation.explain_all([*findings, wrong], inventory, "m")
+    assert model[1] == []
 
 
 @pytest.mark.parametrize("code", [429, 500, 503])
@@ -257,6 +281,14 @@ def test_command(model, files, tmp_path, capsys):  # noqa: F811
     err = capsys.readouterr().err
     assert "explicados por el modelo" in err.splitlines()[0]
     assert KEY not in err + out.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("out", ["no/existe.json", "."])
+def test_wrong_output_is_seen_before_asking(model, files, tmp_path, capsys, out):  # noqa: F811
+    assert main(["explain", *files, "--llm", "--out", str(tmp_path / out)]) == 1
+
+    assert model[1] == []
+    assert "no se puede escribir en" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("failure", [web.WebError("error 400", 400), interaction("nada")])
