@@ -11,7 +11,7 @@ Solo lee ficheros: no envía paquetes, no captura en vivo y no resuelve nombres.
 | `ingesta`: captura → JSON (Modbus/TCP, conversaciones, TLS) | hecho |
 | `inventario`: qué equipos hay, qué hacen y con quién hablan | hecho |
 | `deteccion`: reglas que buscan problemas | hecho |
-| `conocimiento`: MITRE ATT&CK for ICS, NIST 800-82 y CVE, con un LLM que explica | en pruebas |
+| `conocimiento`: MITRE ATT&CK for ICS, NIST 800-82 y CVE, con un LLM que explica | hecho; las explicaciones con Gemini, en pruebas |
 | `informe`: resumen ejecutivo, detalle técnico y lista para el operador | pendiente |
 | `analista`: preguntas sobre la captura | pendiente |
 
